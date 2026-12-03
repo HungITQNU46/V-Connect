@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V-CONNECT | Kết Nối Trái Tim – Điều Phối Nguồn Lực Minh Bạch</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+
+  <!-- Google Fonts: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS utility classes -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/style.css">
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#059669',
+              teal: '#0d9488',
+              light: '#ecfdf5',
+              dark: '#064e3b',
+            },
+            accent: {
+              amber: '#f59e0b',
+              orange: '#ea580c',
+              light: '#fffbeb',
+            }
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(15 23 42 / 0.04)',
+            xs: '0 1px 2px 0 rgb(15 23 42 / 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" aria-pressed="false" title="Chuyển sang chế độ tối">
+    <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
+    <i data-lucide="moon" class="theme-icon theme-icon-moon" aria-hidden="true"></i>
+  </button>
+
+  <!-- ======================================================================= -->
+  <!-- 1. STICKY GLASSMORPHISM HEADER                                          -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20 gap-3 xl:gap-4">
+
+        <!-- Brand Logo -->
+        <a href="#trang-chu" class="flex items-center gap-3 group shrink-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="heart-handshake" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900">
+                V-<span class="text-emerald-600">CONNECT</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium hidden sm:block">
+              Kết nối Tình nguyện & Điều phối Nguồn lực
+            </p>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Menu -->
+        <nav class="hidden xl:flex flex-1 items-center justify-center">
+          <div class="flex items-center gap-1 2xl:gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-1.5 shadow-sm text-sm 2xl:text-base font-semibold text-slate-600">
+            <a href="#trang-chu" class="whitespace-nowrap px-3 2xl:px-4 py-2.5 rounded-xl text-emerald-700 bg-white shadow-sm transition">Trang chủ</a>
+            <a href="#hoat-dong" class="whitespace-nowrap px-3 2xl:px-4 py-2.5 rounded-xl hover:text-emerald-700 hover:bg-white/80 transition">Hoạt động tình nguyện</a>
+            <a href="#tiep-suc" class="whitespace-nowrap px-3 2xl:px-4 py-2.5 rounded-xl hover:text-emerald-700 hover:bg-white/80 transition">Tiếp sức yêu thương</a>
+            <a href="#don-vi-to-chuc" class="whitespace-nowrap px-3 2xl:px-4 py-2.5 rounded-xl hover:text-emerald-700 hover:bg-white/80 transition">Đơn vị tổ chức</a>
+          </div>
+        </nav>
+
+        <!-- Right CTA Buttons -->
+        <div class="hidden xl:flex items-center gap-2.5 shrink-0">
+          <button onclick="openAuthQuickModal('login')" class="px-4 2xl:px-5 py-2.5 2xl:py-3 rounded-xl text-sm 2xl:text-base font-bold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 border border-slate-200 transition">
+            Đăng nhập
+          </button>
+          <button onclick="openAuthQuickModal('register')" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Đăng ký tham gia</span>
+          </button>
+        </div>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="xl:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" aria-label="Mở menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Responsive Dropdown Menu -->
+    <div id="mobile-menu-drawer" class="hidden xl:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-3 shadow-lg">
+      <nav class="flex flex-col space-y-1 text-sm font-semibold text-slate-700">
+        <a href="#trang-chu" onclick="toggleMobileMenu()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700">Trang chủ</a>
+        <a href="#hoat-dong" onclick="toggleMobileMenu()" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Hoạt động tình nguyện</a>
+        <a href="#tiep-suc" onclick="toggleMobileMenu()" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Tiếp sức yêu thương</a>
+        <a href="#don-vi-to-chuc" onclick="toggleMobileMenu()" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Đơn vị tổ chức</a>
+      </nav>
+      <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+        <button onclick="toggleMobileMenu(); openAuthQuickModal('login')" class="py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+          Đăng nhập
+        </button>
+        <button onclick="toggleMobileMenu(); openAuthQuickModal('register')" class="py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs">
+          Đăng ký tham gia
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- 2. HERO SECTION & BỘ LỌC TÌM KIẾM THÔNG MINH                          -->
+    <!-- ===================================================================== -->
+    <section id="trang-chu" class="relative hero-bg-pattern border-b border-slate-200/80 overflow-hidden">
+      <div class="absolute inset-0 dot-pattern opacity-30 pointer-events-none"></div>
+      <div class="relative z-10 max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10 lg:py-12">
+        <div class="grid grid-cols-1 items-center">
+
+          <!-- Left Column: Headline, Description & Integrated Smart Filter -->
+          <div class="w-full max-w-screen-2xl mx-auto space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              <span>Khám phá hoạt động cộng đồng</span>
+            </div>
+
+            <h1 class="home-hero-title text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-slate-900 tracking-tight">
+              Kết Nối Trái Tim – <br class="hidden sm:inline" />
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">
+                Điều Phối Nguồn Lực Minh Bạch
+              </span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+              V-CONNECT kết nối <strong>Tình nguyện viên</strong>, <strong>Đơn vị tổ chức</strong> và cộng đồng, hỗ trợ khám phá hoạt động, theo dõi nguồn lực và hướng tới quy trình minh bạch.
+            </p>
+
+            <!-- Smart Search & Filter Box -->
+            <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200/90 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <!-- Keyword -->
+                <div class="sm:col-span-5 relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input
+                    type="text"
+                    id="hero-search-keyword"
+                    oninput="syncAndFilterActivities()"
+                    placeholder="Tên chiến dịch, kỹ năng, CLB..."
+                    class="w-full pl-10 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+                  />
+                </div>
+
+                <!-- Region Dropdown -->
+                <div class="sm:col-span-4 relative">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <select
+                    id="hero-filter-location"
+                    onchange="syncAndFilterActivities()"
+                    class="w-full pl-9 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+                  >
+                    <option value="">Tất cả khu vực</option>
+                    <option value="Quy Nhơn - Bình Định">Quy Nhơn - Bình Định</option>
+                    <option value="Phú Yên">Phú Yên</option>
+                    <option value="Đà Nẵng">Đà Nẵng</option>
+                    <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                    <option value="Hà Nội">Hà Nội</option>
+                    <option value="Tây Nguyên">Tây Nguyên</option>
+                  </select>
+                </div>
+
+                <!-- Category Dropdown -->
+                <div class="sm:col-span-3 relative">
+                  <select
+                    id="hero-filter-category"
+                    onchange="syncAndFilterActivities()"
+                    class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+                  >
+                    <option value="">Tất cả lĩnh vực</option>
+                    <option value="Cứu trợ khẩn cấp">Cứu trợ khẩn cấp</option>
+                    <option value="Môi trường">Môi trường</option>
+                    <option value="Giáo dục">Giáo dục</option>
+                    <option value="Y tế cộng đồng">Y tế cộng đồng</option>
+                    <option value="An sinh xã hội">An sinh xã hội</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                  <span class="font-semibold text-slate-700">Gợi ý nhanh:</span>
+                  <button type="button" onclick="applyQuickHeroFilter('Quy Nhơn - Bình Định', '')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition">Quy Nhơn</button>
+                  <button type="button" onclick="applyQuickHeroFilter('', 'Cứu trợ khẩn cấp')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium transition">Cứu trợ khẩn cấp</button>
+                  <button type="button" onclick="applyQuickHeroFilter('', 'Môi trường')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition">Môi trường</button>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="executeHeroSearch()"
+                  class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2"
+                >
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                  <span>Tìm kiếm</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. PHÂN KHU "HOẠT ĐỘNG TÌNH NGUYỆN ĐANG MỞ TUYỂN"                     -->
+    <!-- ===================================================================== -->
+    <section id="hoat-dong" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Tuyển quân nhân sự cộng đồng</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Hoạt động Tình nguyện Đang Mở Tuyển
+          </h2>
+          <p class="text-sm text-slate-600 max-w-2xl">
+            Lựa chọn chiến dịch phù hợp với khu vực và kỹ năng của bạn. Đăng ký trực tuyến và nhận phân công nhiệm vụ rõ ràng.
+          </p>
+        </div>
+
+        <!-- Synchronized Category Filter Tabs -->
+        <div class="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs self-start">
+          <button type="button" onclick="selectCategoryTab('')" id="cat-tab-all" class="cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs transition">
+            Tất cả
+          </button>
+          <button type="button" onclick="selectCategoryTab('Môi trường')" id="cat-tab-env" class="cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            Môi trường
+          </button>
+          <button type="button" onclick="selectCategoryTab('Giáo dục')" id="cat-tab-edu" class="cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            Giáo dục
+          </button>
+          <button type="button" onclick="selectCategoryTab('Cứu trợ khẩn cấp')" id="cat-tab-relief" class="cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            Cứu trợ
+          </button>
+          <button type="button" onclick="selectCategoryTab('Y tế cộng đồng')" id="cat-tab-med" class="cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            Y tế
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Filter Indicator -->
+      <div id="active-filter-bar" class="hidden items-center justify-between bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-xl text-xs">
+        <span id="active-filter-summary" class="font-semibold text-emerald-900"></span>
+        <button type="button" onclick="resetAllActivityFilters()" class="font-bold text-emerald-700 hover:underline flex items-center gap-1">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Xóa bộ lọc
+        </button>
+      </div>
+
+      <!-- 6 Campaign Cards Grid -->
+      <div id="activities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. PHÂN KHU "TIẾP SỨC YÊU THƯƠNG" (GÂY QUỸ & HIỆN VẬT)                -->
+    <!-- ===================================================================== -->
+    <section id="tiep-suc" class="bg-white border-y border-slate-200/80 py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Chung tay điều phối nguồn lực</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Tiếp sức Yêu thương — Gây quỹ & Nhu yếu phẩm
+            </h2>
+            <p class="text-sm text-slate-600 max-w-2xl">
+              Ủng hộ hiện kim qua mã VietQR đối soát tự động hoặc đăng ký gửi hiện vật trực tiếp tới điểm tập kết. Nhận biên nhận điện tử ngay lập tức.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3 Fundraising Campaigns Grid -->
+        <div id="fundraising-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. PHÂN KHU "ĐƠN VỊ TỔ CHỨC UY TÍN" & DUAL CTA BANNER                 -->
+    <!-- ===================================================================== -->
+    <section id="don-vi-to-chuc" class="bg-white border-t border-slate-200/80 py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+
+        <!-- Trusted Organizations -->
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Mạng lưới đối tác cộng đồng</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+                Đơn vị Tổ chức Uy tín Đã Xác thực
+              </h2>
+            </div>
+            <span class="text-xs font-semibold text-slate-500">Được kiểm duyệt hồ sơ pháp lý bởi Admin V-CONNECT</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Org 1 -->
+            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center">TTX</div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
+                </span>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">CLB Tình nguyện Trái Tim Xanh</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Quy Nhơn • Cứu trợ & Môi trường</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">48 chiến dịch</span>
+                <span class="font-bold text-amber-600">4.9 ★ (312 đánh giá)</span>
+              </div>
+            </div>
+
+            <!-- Org 2 -->
+            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-teal-600 text-white font-extrabold text-sm flex items-center justify-center">QNU</div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
+                </span>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Đội CTXH Đại học Quy Nhơn</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Bình Định • Giáo dục vùng cao</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">62 chiến dịch</span>
+                <span class="font-bold text-amber-600">4.9 ★ (480 đánh giá)</span>
+              </div>
+            </div>
+
+            <!-- Org 3 -->
+            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white font-extrabold text-sm flex items-center justify-center">MT</div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
+                </span>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Mạng lưới Tình nguyện Miền Trung</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Đà Nẵng - Phú Yên • Ứng phó thiên tai</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">74 chiến dịch</span>
+                <span class="font-bold text-amber-600">5.0 ★ (529 đánh giá)</span>
+              </div>
+            </div>
+
+            <!-- Org 4 -->
+            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">NB</div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
+                </span>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Quỹ Nâng Bước Tuổi Thơ</h3>
+                <p class="text-xs text-slate-500 mt-0.5">TP.HCM & Tây Nguyên • Y tế & An sinh</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">91 chiến dịch</span>
+                <span class="font-bold text-amber-600">4.9 ★ (640 đánh giá)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- 6. PROFESSIONAL FOOTER                                                  -->
+  <!-- ======================================================================= -->
+  <footer class="bg-slate-950 text-slate-400 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800/90">
+        <!-- Brand Info -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2.5 text-white">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <span class="font-extrabold text-xl tracking-tight">V-<span class="text-emerald-400">CONNECT</span></span>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-400">
+            Hệ thống Quản lý Hoạt động Tình nguyện và Điều phối Nguồn lực Cộng đồng. Cầu nối số hóa minh bạch giữa Tình nguyện viên, Đơn vị tổ chức và Nhà hảo tâm.
+          </p>
+        </div>
+
+        <!-- Subsystems -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Phân hệ hệ thống</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="#hoat-dong" class="hover:text-emerald-400 transition">Cổng tìm kiếm hoạt động Tình nguyện viên</a></li>
+            <li><a href="#tiep-suc" class="hover:text-emerald-400 transition">Tiếp sức yêu thương (VietQR & Hiện vật)</a></li>
+            <li><button onclick="openAuthQuickModal('login', 'organizer')" class="hover:text-emerald-400 transition">Không gian điều phối Ban tổ chức</button></li>
+            <li><button onclick="openAuthQuickModal('login', 'admin')" class="hover:text-emerald-400 transition">Trung tâm kiểm duyệt Quản trị viên</button></li>
+          </ul>
+        </div>
+
+        <!-- Transparency Policy -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Minh bạch & Quy chế</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="#don-vi-to-chuc" class="hover:text-emerald-400 transition">Tiêu chuẩn xác thực Ban tổ chức</a></li>
+            <li><button onclick="openSampleCertModal()" class="hover:text-emerald-400 transition">Xác thực chứng nhận điện tử e-Certificate</button></li>
+            <li><span class="text-slate-500">Hỗ trợ đối soát: VietQR • MoMo • VNPAY</span></li>
+          </ul>
+        </div>
+
+        <!-- Contact -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Liên hệ hỗ trợ cộng đồng</h4>
+          <ul class="space-y-2 text-xs">
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-emerald-500 shrink-0"></i> Khu vực Quy Nhơn Nam, Gia Lai / Bình Định</li>
+            <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-emerald-500 shrink-0"></i> Hotline: 1900 6868 (Nhánh 1)</li>
+            <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-emerald-500 shrink-0"></i> hotro@vconnect.vn</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <p>© 2026 V-CONNECT — Hệ thống Quản lý Hoạt động Tình nguyện & Điều phối Nguồn lực Cộng đồng.</p>
+        <p>Thiết kế chuẩn Civic-Tech • Minh bạch tài chính & dữ liệu cộng đồng.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- INTERACTIVE MODAL BACKDROP                                              -->
+  <!-- ======================================================================= -->
+  <div id="modal-backdrop" onclick="closeModalOnBackdrop(event)" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-content" onclick="event.stopPropagation()" class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto animate-fade-up"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU MẪU THỰC TẾ CHO TRANG CHỦ V-CONNECT
+    // =========================================================================
+    const homeState = {
+      selectedCategoryTab: '',
+      activities: [
+        {
+          id: 'ACT-01',
+          title: 'Chiến dịch Làm sạch Bãi biển Quy Nhơn Xanh',
+          orgName: 'CLB Tình nguyện Trái Tim Xanh',
+          location: 'Quy Nhơn - Bình Định',
+          category: 'Môi trường',
+          date: '13/12/2026 (06:30 - 11:30)',
+          statusLabel: 'Đang mở đăng ký',
+          isUrgent: false,
+          gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+          icon: 'waves',
+          skills: ['Hậu cần', 'Truyền thông', 'Phân loại rác'],
+          filled: 24,
+          needed: 30,
+          description: 'Thu gom rác thải nhựa đại dương dọc tuyến bờ biển Xuân Diệu - Ghềnh Ráng, phân loại rác tái chế tại trạm cân và tuyên truyền giảm thiểu nhựa dùng một lần cho du khách.',
+          tasks: [
+            { id: 'T1', name: 'Thu gom & Phân loại rác thải nhựa ven biển', needed: 22, filled: 18, reqSkill: 'Hậu cần' },
+            { id: 'T2', name: 'Điều phối trạm cân rác & Truyền thông xanh', needed: 8, filled: 6, reqSkill: 'Truyền thông' }
+          ]
+        },
+        {
+          id: 'ACT-02',
+          title: 'Đội phản ứng nhanh Hỗ trợ mùa lũ Phú Yên',
+          orgName: 'Mạng lưới Tình nguyện Miền Trung',
+          location: 'Phú Yên',
+          category: 'Cứu trợ khẩn cấp',
+          date: '06/12/2026 - 08/12/2026',
+          statusLabel: 'Gấp - Thiếu nhân sự',
+          isUrgent: true,
+          gradient: 'from-orange-600 via-amber-600 to-red-600',
+          icon: 'life-buoy',
+          skills: ['Sơ cứu', 'Hậu cần', 'Lái xe'],
+          filled: 19,
+          needed: 30,
+          description: 'Đóng gói 1.000 túi an sinh khẩn cấp, vận chuyển nước sạch, lương thực và hỗ trợ dọn dẹp trường học sau mưa lũ tại các xã vùng trũng Phú Yên.',
+          tasks: [
+            { id: 'T3', name: 'Vận chuyển & Khảo sát hiện trường vùng ngập', needed: 14, filled: 7, reqSkill: 'Sơ cứu' },
+            { id: 'T4', name: 'Đóng gói nhu yếu phẩm tại điểm tập kết', needed: 16, filled: 12, reqSkill: 'Hậu cần' }
+          ]
+        },
+        {
+          id: 'ACT-03',
+          title: 'Lớp học Ánh Dương vùng cao Vân Canh',
+          orgName: 'Đội CTXH Đại học Quy Nhơn',
+          location: 'Tây Nguyên',
+          category: 'Giáo dục',
+          date: '19/12/2026 - 21/12/2026',
+          statusLabel: 'Đang mở đăng ký',
+          isUrgent: false,
+          gradient: 'from-blue-600 via-indigo-600 to-teal-600',
+          icon: 'book-open',
+          skills: ['Giảng dạy', 'CNTT', 'Tổ chức sự kiện'],
+          filled: 14,
+          needed: 18,
+          description: 'Lắp đặt 15 bộ máy tính học tập, trao tặng tủ sách thiếu nhi và tổ chức lớp học kỹ năng tin học cơ bản, an toàn mạng cho học sinh tiểu học vùng cao.',
+          tasks: [
+            { id: 'T5', name: 'Giảng dạy tin học & Kỹ năng sống cho thiếu nhi', needed: 12, filled: 9, reqSkill: 'Giảng dạy' },
+            { id: 'T6', name: 'Cài đặt phần mềm phòng máy tính cộng đồng', needed: 6, filled: 5, reqSkill: 'CNTT' }
+          ]
+        },
+        {
+          id: 'ACT-04',
+          title: 'Khám bệnh & Phát thuốc miễn phí Bà con miền núi',
+          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
+          location: 'Đà Nẵng',
+          category: 'Y tế cộng đồng',
+          date: '15/12/2026 (07:00 - 16:00)',
+          statusLabel: 'Gấp - Thiếu nhân sự',
+          isUrgent: true,
+          gradient: 'from-teal-700 via-emerald-600 to-green-600',
+          icon: 'stethoscope',
+          skills: ['Y tế / Điều dưỡng', 'Sơ cứu', 'Hậu cần'],
+          filled: 16,
+          needed: 25,
+          description: 'Phối hợp cùng đội ngũ y bác sĩ trẻ khám tầm soát bệnh lý người cao tuổi, đo huyết áp, tư vấn dinh dưỡng và cấp phát 400 túi thuốc gia đình miễn phí.',
+          tasks: [
+            { id: 'T7', name: 'Hỗ trợ bàn đo sinh hiệu & Phân loại phiếu khám', needed: 15, filled: 9, reqSkill: 'Sơ cứu' },
+            { id: 'T8', name: 'Cấp phát túi thuốc & Hướng dẫn sử dụng', needed: 10, filled: 7, reqSkill: 'Y tế / Điều dưỡng' }
+          ]
+        },
+        {
+          id: 'ACT-05',
+          title: 'Bếp ăn 0 đồng Bệnh viện Đa khoa Trung ương',
+          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
+          location: 'TP. Hồ Chí Minh',
+          category: 'An sinh xã hội',
+          date: '10/12/2026 (05:30 - 11:00)',
+          statusLabel: 'Đang mở đăng ký',
+          isUrgent: false,
+          gradient: 'from-amber-600 via-orange-500 to-teal-600',
+          icon: 'utensils',
+          skills: ['Hậu cần', 'Sơ chế thực phẩm', 'Điều phối'],
+          filled: 22,
+          needed: 25,
+          description: 'Chế biến, đóng hộp và trao tặng 650 suất cơm nóng dinh dưỡng miễn phí tận tay bệnh nhân nghèo và người nhà đang điều trị nội trú.',
+          tasks: [
+            { id: 'T9', name: 'Sơ chế & Đóng gói 650 suất cơm dinh dưỡng', needed: 17, filled: 15, reqSkill: 'Hậu cần' },
+            { id: 'T10', name: 'Phát phiếu & Điều phối trật tự tại sảnh', needed: 8, filled: 7, reqSkill: 'Điều phối' }
+          ]
+        },
+        {
+          id: 'ACT-06',
+          title: 'Trồng 5.000 cây xanh chắn sóng ven biển',
+          orgName: 'CLB Tình nguyện Trái Tim Xanh',
+          location: 'Hà Nội',
+          category: 'Môi trường',
+          date: '26/12/2026 (07:00 - 15:00)',
+          statusLabel: 'Đang mở đăng ký',
+          isUrgent: false,
+          gradient: 'from-emerald-700 via-green-600 to-teal-600',
+          icon: 'sprout',
+          skills: ['Hậu cần', 'Truyền thông', 'Sức khỏe tốt'],
+          filled: 32,
+          needed: 40,
+          description: 'Trồng mới 5.000 cây phi lao và rừng ngập mặn phòng hộ chống sạt lở bờ biển, kết hợp gắn bảng mã QR theo dõi sinh trưởng từng khu vực.',
+          tasks: [
+            { id: 'T11', name: 'Đào hố, trồng cây & Cố định cọc chắn gió', needed: 32, filled: 26, reqSkill: 'Hậu cần' },
+            { id: 'T12', name: 'Ghi nhận tọa độ & Truyền thông chiến dịch', needed: 8, filled: 6, reqSkill: 'Truyền thông' }
+          ]
+        }
+      ],
+      fundraising: [
+        {
+          id: 'FUND-01',
+          title: 'Quỹ Cứu trợ Khẩn cấp Đồng bào Vùng lũ Miền Trung',
+          orgName: 'Mạng lưới Tình nguyện Miền Trung',
+          daysLeft: 12,
+          isUrgent: true,
+          raised: 145500000,
+          target: 200000000,
+          items: [
+            { name: 'Thùng mì gói & Lương khô', current: 320, target: 500, unit: 'thùng' },
+            { name: 'Áo ấm & Chăn nỉ mùa đông', current: 150, target: 200, unit: 'chiếc' }
+          ],
+          description: 'Cung cấp lương thực, nước sạch, thuốc y tế thiết yếu và hỗ trợ sửa chữa nhà tốc mái cho 350 hộ dân chịu ảnh hưởng nặng nề bởi mưa lũ.'
+        },
+        {
+          id: 'FUND-02',
+          title: 'Tủ sách & Phòng máy tính ước mơ vùng cao Vân Canh',
+          orgName: 'Đội CTXH Đại học Quy Nhơn',
+          daysLeft: 25,
+          isUrgent: false,
+          raised: 94000000,
+          target: 120000000,
+          items: [
+            { name: 'Sách giáo khoa & Truyện thiếu nhi', current: 780, target: 1000, unit: 'cuốn' },
+            { name: 'Cặp sách & Dụng cụ học tập', current: 120, target: 150, unit: 'bộ' }
+          ],
+          description: 'Trang bị 15 bộ máy tính học tập và 1.000 đầu sách mới giúp học sinh tiểu học miền núi tiếp cận tri thức số.'
+        },
+        {
+          id: 'FUND-03',
+          title: 'Túi thuốc Y tế & Suất ăn 0 đồng Bệnh nhân nghèo',
+          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
+          daysLeft: 18,
+          isUrgent: false,
+          raised: 68500000,
+          target: 90000000,
+          items: [
+            { name: 'Túi y tế gia đình cơ bản', current: 290, target: 400, unit: 'túi' },
+            { name: 'Gạo thơm ST25 & Dầu ăn', current: 810, target: 1000, unit: 'kg' }
+          ],
+          description: 'Duy trì bếp ăn thiện nguyện và trao tặng 400 túi thuốc thiết yếu cho người cao tuổi neo đơn, bệnh nhân chạy thận có hoàn cảnh khó khăn.'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. TIỆN ÍCH ĐỊNH DẠNG & TOAST PHẢN HỒI
+    // =========================================================================
+    function formatVND(num) {
+      return new Intl.NumberFormat('vi-VN').format(num) + 'đ';
+    }
+
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const borderClass = type === 'success' ? 'border-emerald-500' : type === 'warning' ? 'border-amber-500' : 'border-blue-500';
+      const iconBg = type === 'success' ? 'bg-emerald-50 text-emerald-600' : type === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600';
+      const iconName = type === 'success' ? 'check-circle-2' : type === 'warning' ? 'alert-triangle' : 'info';
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 border-l-4 ${borderClass} shadow-xl animate-fade-up`;
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+          <i data-lucide="${iconName}" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold text-slate-900">${title}</p>
+          <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${message}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3800);
+    }
+
+    function toggleMobileMenu() {
+      const drawer = document.getElementById('mobile-menu-drawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // 3. BỘ LỌC TÌM KIẾM HERO & PHÂN KHU HOẠT ĐỘNG TÌNH NGUYỆN
+    // =========================================================================
+    function syncAndFilterActivities() {
+      const catSelect = document.getElementById('hero-filter-category').value;
+      homeState.selectedCategoryTab = catSelect;
+      updateCategoryTabUI(catSelect);
+      renderActivitiesGrid();
+    }
+
+    function selectCategoryTab(category) {
+      homeState.selectedCategoryTab = category;
+      document.getElementById('hero-filter-category').value = category;
+      updateCategoryTabUI(category);
+      renderActivitiesGrid();
+    }
+
+    function updateCategoryTabUI(category) {
+      const map = {
+        '': 'cat-tab-all',
+        'Môi trường': 'cat-tab-env',
+        'Giáo dục': 'cat-tab-edu',
+        'Cứu trợ khẩn cấp': 'cat-tab-relief',
+        'Y tế cộng đồng': 'cat-tab-med'
+      };
+      document.querySelectorAll('.cat-tab-btn').forEach(btn => {
+        btn.className = 'cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+      });
+      const activeId = map[category];
+      if (activeId && document.getElementById(activeId)) {
+        document.getElementById(activeId).className = 'cat-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
+      }
+    }
+
+    function applyQuickHeroFilter(loc, cat) {
+      document.getElementById('hero-filter-location').value = loc;
+      document.getElementById('hero-filter-category').value = cat;
+      syncAndFilterActivities();
+      document.getElementById('hoat-dong').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function executeHeroSearch() {
+      syncAndFilterActivities();
+      document.getElementById('hoat-dong').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetAllActivityFilters() {
+      document.getElementById('hero-search-keyword').value = '';
+      document.getElementById('hero-filter-location').value = '';
+      document.getElementById('hero-filter-category').value = '';
+      selectCategoryTab('');
+    }
+
+    function renderActivitiesGrid() {
+      const kw = document.getElementById('hero-search-keyword').value.toLowerCase().trim();
+      const loc = document.getElementById('hero-filter-location').value;
+      const cat = homeState.selectedCategoryTab;
+
+      const filtered = homeState.activities.filter(act => {
+        const matchKw = !kw ||
+          act.title.toLowerCase().includes(kw) ||
+          act.orgName.toLowerCase().includes(kw) ||
+          act.skills.some(s => s.toLowerCase().includes(kw));
+        const matchLoc = !loc || act.location === loc;
+        const matchCat = !cat || act.category === cat;
+        return matchKw && matchLoc && matchCat;
+      });
+
+      const filterBar = document.getElementById('active-filter-bar');
+      if (kw || loc || cat) {
+        filterBar.classList.remove('hidden');
+        filterBar.classList.add('flex');
+        const parts = [];
+        if (kw) parts.push(`Từ khóa: "${kw}"`);
+        if (loc) parts.push(`Khu vực: ${loc}`);
+        if (cat) parts.push(`Lĩnh vực: ${cat}`);
+        document.getElementById('active-filter-summary').textContent = `Đang lọc (${filtered.length} kết quả): ${parts.join(' • ')}`;
+      } else {
+        filterBar.classList.add('hidden');
+        filterBar.classList.remove('flex');
+      }
+
+      const grid = document.getElementById('activities-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Chưa tìm thấy hoạt động phù hợp</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn "Tất cả khu vực" để khám phá các chiến dịch đang mở tuyển.</p>
+            <button type="button" onclick="resetAllActivityFilters()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Hiển thị tất cả chiến dịch</button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      grid.innerHTML = filtered.map(act => {
+        const pct = Math.min(100, Math.round((act.filled / act.needed) * 100));
+        return `
+          <article class="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col">
+            <!-- Visual Banner -->
+            <div class="relative h-40 bg-gradient-to-br ${act.gradient} p-5 text-white flex flex-col justify-between overflow-hidden">
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-black/25 backdrop-blur-xs">
+                  ${act.category}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${act.isUrgent ? 'bg-white text-orange-600 shadow-xs' : 'bg-emerald-950/50 text-emerald-100 border border-white/20'}">
+                  ${act.isUrgent ? '🔥 ' + act.statusLabel : '● ' + act.statusLabel}
+                </span>
+              </div>
+
+              <div class="relative z-10 flex items-center gap-1.5 text-xs font-semibold text-white/95">
+                <i data-lucide="building-2" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">${act.orgName}</span>
+                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-200 shrink-0" title="Trạng thái tổ chức minh họa"></i>
+              </div>
+
+              <!-- Decorative SVG Shapes -->
+              <svg class="absolute -right-6 -bottom-6 w-36 h-36 text-white/10 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+                <circle cx="70" cy="70" r="50" />
+                <circle cx="25" cy="85" r="30" />
+              </svg>
+            </div>
+
+            <!-- Content -->
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <h3 onclick="openActivityModal('${act.id}')" class="text-base font-extrabold text-slate-900 hover:text-emerald-700 cursor-pointer leading-snug line-clamp-2">
+                  ${act.title}
+                </h3>
+
+                <div class="space-y-1.5 text-xs text-slate-600">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>${act.location}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                    <span>${act.date}</span>
+                  </div>
+                </div>
+
+                <!-- Skill Tags -->
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${act.skills.map(sk => `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">${sk}</span>`).join('')}
+                </div>
+              </div>
+
+              <!-- Progress & Dual Action Buttons -->
+              <div class="pt-3 border-t border-slate-100 space-y-3">
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-500">Tiến độ tuyển quân</span>
+                    <span class="${act.isUrgent ? 'text-orange-600' : 'text-emerald-700'}">${act.filled}/${act.needed} TNV (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${act.isUrgent ? 'bg-orange-500' : 'bg-emerald-600'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="openActivityModal('${act.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition text-center">
+                    Chi tiết & Đầu việc
+                  </button>
+                  <button type="button" onclick="openActivityModal('${act.id}', true)" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition text-center">
+                    Đăng ký ngay
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openActivityModal(activityId, focusForm = false) {
+      const act = homeState.activities.find(a => a.id === activityId);
+      if (!act) return;
+
+      const modal = document.getElementById('modal-content');
+      modal.innerHTML = `
+        <div class="bg-gradient-to-r ${act.gradient} p-6 text-white flex items-start justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-black/25">${act.category} • ${act.location}</span>
+            <h3 class="text-lg sm:text-xl font-extrabold mt-2 leading-snug">${act.title}</h3>
+            <p class="text-xs text-white/90 mt-1 flex items-center gap-1.5">
+              <i data-lucide="badge-check" class="w-4 h-4"></i> ${act.orgName} • ${act.date}
+            </p>
+          </div>
+          <button type="button" onclick="closeModalDirect()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="submitQuickVolunteerSignup(event, '${act.id}')" class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          <div>
+            <h4 class="text-xs font-extrabold text-slate-500 uppercase mb-1">Mô tả chi tiết chiến dịch</h4>
+            <p class="text-sm text-slate-700 leading-relaxed">${act.description}</p>
+          </div>
+
+          <!-- Tasks List -->
+          <div class="space-y-2.5">
+            <h4 class="text-xs font-extrabold text-slate-500 uppercase">Danh sách đầu việc cụ thể (Chọn 1 đầu việc)</h4>
+            ${act.tasks.map((t, idx) => `
+              <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-500 bg-slate-50/50 cursor-pointer transition">
+                <input type="radio" name="quick-task-select" value="${t.id}" ${idx === 0 ? 'checked' : ''} class="mt-1 accent-emerald-600" />
+                <div class="flex-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold text-slate-900">${t.name}</span>
+                    <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">${t.filled}/${t.needed} TNV</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-1">Kỹ năng bắt buộc: <strong class="text-slate-700">${t.reqSkill}</strong></p>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+
+          <!-- Quick Registration Form -->
+          <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 space-y-3">
+            <h4 class="text-xs font-extrabold text-emerald-900 uppercase">Thông tin xác nhận đăng ký nhanh</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Họ và tên Tình nguyện viên *</label>
+                <input type="text" id="quick-vol-name" required placeholder="VD: Nguyễn Minh Anh" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Số điện thoại liên hệ *</label>
+                <input type="tel" id="quick-vol-phone" required placeholder="0905 xxx xxx" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-600" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModalDirect()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Xác nhận đăng ký tham gia</span>
+            </button>
+          </div>
+        </form>
+      `;
+      openModalBackdrop();
+      if (focusForm) {
+        setTimeout(() => document.getElementById('quick-vol-name')?.focus(), 100);
+      }
+    }
+
+    function submitQuickVolunteerSignup(e, activityId) {
+      e.preventDefault();
+      showToast('Chức năng đang hoàn thiện', 'Đăng ký tình nguyện chưa được kết nối với hệ thống.', 'warning');
+    }
+
+    // =========================================================================
+    // 4. PHÂN KHU "TIẾP SỨC YÊU THƯƠNG" (VIETQR & HIỆN VẬT)
+    // =========================================================================
+    function renderFundraisingGrid() {
+      const grid = document.getElementById('fundraising-grid');
+      grid.innerHTML = homeState.fundraising.map(fc => {
+        const pct = Math.min(100, Math.round((fc.raised / fc.target) * 100));
+        return `
+          <article class="bg-slate-50/70 rounded-3xl border border-slate-200/90 hover:border-emerald-400 hover:bg-white shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col overflow-hidden">
+            <div class="p-5 bg-gradient-to-r ${fc.isUrgent ? 'from-orange-600 to-amber-500' : 'from-emerald-600 to-teal-600'} text-white space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span class="px-2.5 py-0.5 rounded-lg bg-black/20">⏳ Còn ${fc.daysLeft} ngày</span>
+                <span class="px-2.5 py-0.5 rounded-lg ${fc.isUrgent ? 'bg-white text-orange-600' : 'bg-white/20'}">
+                  ${fc.isUrgent ? 'Tiếp sức khẩn cấp' : 'Đang kêu gọi'}
+                </span>
+              </div>
+              <h3 class="text-base font-extrabold leading-snug">${fc.title}</h3>
+              <p class="text-xs text-white/90 flex items-center gap-1">
+                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${fc.orgName}
+              </p>
+            </div>
+
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-3.5">
+                <p class="text-xs text-slate-600 leading-relaxed">${fc.description}</p>
+
+                <!-- Financial Progress -->
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-sm font-extrabold text-emerald-700">${formatVND(fc.raised)}</span>
+                    <span class="text-xs font-extrabold text-slate-700">${pct}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${fc.isUrgent ? 'bg-orange-500' : 'bg-emerald-600'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                  </div>
+                  <p class="text-[11px] text-slate-500">Mục tiêu: <strong>${formatVND(fc.target)}</strong></p>
+                </div>
+
+                <!-- Needed Supplies -->
+                <div class="space-y-2">
+                  <p class="text-[11px] font-extrabold text-slate-500 uppercase">Hiện vật / Nhu yếu phẩm đang cần</p>
+                  ${fc.items.map(it => {
+                    const iPct = Math.min(100, Math.round((it.current / it.target) * 100));
+                    return `
+                      <div class="text-xs">
+                        <div class="flex justify-between mb-0.5">
+                          <span class="font-medium text-slate-700">${it.name}</span>
+                          <span class="font-bold text-slate-900">${it.current}/${it.target} ${it.unit}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                          <div class="h-full bg-amber-500 rounded-full" style="width: ${iPct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-200/70 flex gap-2">
+                <button type="button" onclick="openSupportModal('${fc.id}')" class="flex-1 py-3 px-4 rounded-xl ${fc.isUrgent ? 'bg-orange-600 hover:bg-orange-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                  <span>Tiếp sức ngay</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openSupportModal(campaignId) {
+      const fc = homeState.fundraising.find(c => c.id === campaignId);
+      if (!fc) return;
+
+      const modal = document.getElementById('modal-content');
+      modal.innerHTML = `
+        <div class="p-5 bg-emerald-700 text-white flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Tiếp sức yêu thương • Minh họa quy trình</span>
+            <h3 class="text-base sm:text-lg font-extrabold mt-0.5">${fc.title}</h3>
+          </div>
+          <button type="button" onclick="closeModalDirect()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          <!-- Mode Switcher -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+            <button type="button" id="sup-tab-money" onclick="switchSupportTab('money')" class="py-2.5 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition">
+              💳 Ủng hộ Tài chính (VietQR)
+            </button>
+            <button type="button" id="sup-tab-item" onclick="switchSupportTab('item')" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">
+              📦 Đăng ký gửi Hiện vật
+            </button>
+          </div>
+
+          <!-- TAB 1: MONEY DONATION -->
+          <form id="sup-form-money" onsubmit="submitHomeMoneySupport(event, '${fc.id}')" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Chọn nhanh mức ủng hộ (VNĐ)</label>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" onclick="setSupportAmount(50000)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-xs font-bold text-slate-800">50.000đ</button>
+                <button type="button" onclick="setSupportAmount(100000)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-xs font-bold text-slate-800">100.000đ</button>
+                <button type="button" onclick="setSupportAmount(200000)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-xs font-bold text-slate-800">200.000đ</button>
+                <button type="button" onclick="setSupportAmount(500000)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-xs font-bold text-slate-800">500.000đ</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Số tiền ủng hộ (VNĐ) *</label>
+                <input type="number" id="sup-amount-input" value="200000" min="10000" step="1000" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tên hiển thị sao kê *</label>
+                <input type="text" id="sup-donor-name" placeholder="Tên hiển thị" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lời nhắn gửi yêu thương</label>
+              <input type="text" id="sup-note-input" value="Chung tay tiếp sức cùng bà con!" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600" />
+            </div>
+
+            <!-- Dynamic VietQR Card -->
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 bg-white p-2 rounded-xl border border-slate-200 shrink-0">
+                <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900">
+                  <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="13" y="13" width="12" height="12" fill="currentColor"/>
+                  <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="75" y="13" width="12" height="12" fill="currentColor"/>
+                  <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="13" y="75" width="12" height="12" fill="currentColor"/>
+                  <rect x="42" y="12" width="16" height="10" fill="currentColor"/>
+                  <rect x="14" y="44" width="72" height="12" fill="#059669"/>
+                  <rect x="42" y="64" width="44" height="12" fill="currentColor"/>
+                  <rect x="42" y="82" width="28" height="10" fill="#ea580c"/>
+                </svg>
+              </div>
+              <div class="text-xs space-y-1 text-center sm:text-left">
+                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">QR MINH HỌA • KHÔNG DÙNG CHUYỂN KHOẢN</span>
+                <p class="font-bold text-slate-900 pt-1">Chưa kết nối cổng thanh toán</p>
+                <p class="text-slate-700">Thông tin tiếp nhận sẽ được cập nhật khi hệ thống hoàn thiện.</p>
+                <p class="text-[11px] text-slate-500">Không thực hiện chuyển khoản từ mã QR minh họa này.</p>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModalDirect()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Hủy</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Xác nhận ủng hộ & Nhận e-Receipt</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- TAB 2: IN-KIND ITEM DONATION -->
+          <form id="sup-form-item" onsubmit="submitHomeItemSupport(event, '${fc.id}')" class="hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Loại hiện vật đóng góp</label>
+                <select id="sup-item-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                  ${fc.items.map(i => `<option value="${i.name}|${i.unit}">${i.name} (${i.unit})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Số lượng gửi tặng</label>
+                <input type="number" id="sup-item-qty" value="15" min="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Người gửi / Đơn vị tài trợ *</label>
+              <input type="text" id="sup-item-donor" placeholder="Tên người gửi hoặc đơn vị" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Hình thức vận chuyển</label>
+              <select id="sup-item-method" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                <option value="Giao trực tiếp tại điểm tập kết">Giao trực tiếp tại điểm tập kết</option>
+                <option value="Gửi chuyển phát nhanh / Chành xe">Gửi chuyển phát nhanh / Chành xe</option>
+              </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModalDirect()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Hủy</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-md">
+                Xác nhận gửi hiện vật
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      openModalBackdrop();
+    }
+
+    function switchSupportTab(mode) {
+      const mForm = document.getElementById('sup-form-money');
+      const iForm = document.getElementById('sup-form-item');
+      const mBtn = document.getElementById('sup-tab-money');
+      const iBtn = document.getElementById('sup-tab-item');
+
+      if (mode === 'money') {
+        mForm.classList.remove('hidden');
+        iForm.classList.add('hidden');
+        mBtn.className = 'py-2.5 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition';
+        iBtn.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-600 transition';
+      } else {
+        mForm.classList.add('hidden');
+        iForm.classList.remove('hidden');
+        iBtn.className = 'py-2.5 rounded-xl text-xs font-bold bg-white text-orange-600 shadow-xs transition';
+        mBtn.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-600 transition';
+      }
+    }
+
+    function setSupportAmount(val) {
+      document.getElementById('sup-amount-input').value = val;
+    }
+
+    function submitHomeMoneySupport(e, campaignId) {
+      e.preventDefault();
+      showToast('Chức năng đang hoàn thiện', 'Thanh toán chưa được kết nối. Không có khoản ủng hộ nào được thực hiện.', 'warning');
+    }
+
+    function submitHomeItemSupport(e, campaignId) {
+      e.preventDefault();
+      showToast('Chức năng đang hoàn thiện', 'Đăng ký gửi hiện vật chưa được kết nối với hệ thống.', 'warning');
+    }
+
+    // =========================================================================
+    // 5. SAMPLE e-CERTIFICATE MODAL & QUICK AUTH MODAL
+    // =========================================================================
+    function openSampleCertModal() {
+      const modal = document.getElementById('modal-content');
+      modal.innerHTML = `
+        <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Mẫu Chứng nhận Tình nguyện Điện tử (e-Certificate)</span>
+          <button type="button" onclick="closeModalDirect()" class="p-1.5 rounded-lg bg-white/10 text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-6 sm:p-8 bg-emerald-50/30">
+          <div class="border-4 border-double border-emerald-700 rounded-2xl p-6 bg-white text-center space-y-3 shadow-inner">
+            <div class="flex items-center justify-center gap-2 text-emerald-700 font-extrabold text-xs uppercase tracking-widest">
+              <i data-lucide="award" class="w-5 h-5"></i>
+              <span>HỆ THỐNG TÌNH NGUYỆN CỘNG ĐỒNG V-CONNECT</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-slate-900">GIẤY CHỨNG NHẬN</h3>
+            <p class="text-xs text-slate-500">Trân trọng chứng nhận Tình nguyện viên:</p>
+            <p class="text-2xl font-extrabold text-emerald-800 border-b-2 border-emerald-200 inline-block px-6 pb-1">ĐOÀN NGUYỄN GIA HƯNG</p>
+            <p class="text-xs text-slate-700 max-w-md mx-auto leading-relaxed">
+              Đã tích cực tham gia và hoàn thành xuất sắc nhiệm vụ trong chiến dịch <strong>"Làm sạch Bãi biển Quy Nhơn Xanh"</strong> với tổng thời gian xác minh: <strong>16 giờ</strong>.
+            </p>
+            <div class="pt-4 flex items-center justify-between text-left border-t border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-12 h-12 p-1 border border-slate-300 rounded-lg bg-white">
+                  <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900">
+                    <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="42" y="42" width="16" height="16" fill="#059669"/>
+                    <rect x="20" y="44" width="60" height="12" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div class="text-[10px] text-slate-500">
+                  <p class="font-bold text-slate-800">Mã xác thực QR: VC-CERT-2026-8841</p>
+                  <p>Quét mã để kiểm tra tính hợp lệ trực tuyến</p>
+                </div>
+              </div>
+              <div class="text-center">
+                <span class="inline-block px-3 py-1 rounded-full border-2 border-rose-600/80 text-rose-600 text-[10px] font-extrabold rotate-[-5deg]">
+                  ĐÃ KÝ SỐ XÁC THỰC
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      openModalBackdrop();
+    }
+
+    function openAuthQuickModal(mode = 'login') {
+      window.location.href = mode === 'login' ? '/auth/login' : '/auth/register';
+    }
+
+    function openModalBackdrop() {
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModalDirect() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-backdrop') {
+        closeModalDirect();
+      }
+    }
+
+    // =========================================================================
+    // 7. KHỞI TẠO TRANG CHỦ
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderActivitiesGrid();
+      renderFundraisingGrid();
+      lucide.createIcons();
+    });
+  </script>
+    <script src="/js/theme.js" defer></script>
+</body>
+</html>

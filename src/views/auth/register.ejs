@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f0fdf4" />
+  <title>Đăng ký | V-CONNECT</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a class="auth-brand" href="/" aria-label="V-CONNECT - Trang chủ">
+      <span class="auth-brand-mark"><i data-lucide="heart-handshake"></i></span>
+      <span class="auth-brand-copy">
+        <span class="auth-brand-name">V-<strong>CONNECT</strong></span>
+        <span class="auth-brand-tagline">Kết nối Tình nguyện & Điều phối Nguồn lực</span>
+      </span>
+    </a>
+    <a class="auth-home-link" href="/">
+      <i data-lucide="arrow-left"></i>
+      <span>Về trang chủ</span>
+    </a>
+  </header>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" aria-pressed="false" title="Chuyển sang chế độ tối">
+    <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
+    <i data-lucide="moon" class="theme-icon theme-icon-moon" aria-hidden="true"></i>
+  </button>
+
+  <main class="auth-main auth-main-register">
+    <section class="auth-story" aria-labelledby="auth-story-title">
+      <div class="auth-story-orbit auth-story-orbit-one"></div>
+      <div class="auth-story-orbit auth-story-orbit-two"></div>
+      <div class="auth-story-content">
+        <span class="auth-story-label"><i data-lucide="sparkles"></i> Bắt đầu hành trình</span>
+        <h1 id="auth-story-title">Góp một bàn tay, lan tỏa ngàn yêu thương.</h1>
+        <p>Cùng V-CONNECT kết nối cộng đồng và tạo nên những thay đổi tích cực theo cách của bạn.</p>
+        <ul class="auth-story-points">
+          <li><i data-lucide="check"></i><span>Tham gia hoạt động cộng đồng phù hợp</span></li>
+          <li><i data-lucide="check"></i><span>Đồng hành cùng những người sẻ chia</span></li>
+          <li><i data-lucide="check"></i><span>Cùng nhau tạo nên thay đổi tích cực</span></li>
+        </ul>
+      </div>
+      <div class="auth-story-symbol" aria-hidden="true">
+        <i data-lucide="hand-heart"></i>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="register-step-title">
+      <div class="auth-role-step" id="register-role-step">
+        <div class="auth-card-heading">
+          <span class="auth-card-kicker">Tham gia cộng đồng</span>
+          <h2 id="register-step-title">Chọn loại tài khoản</h2>
+          <p>Chọn vai trò phù hợp để xem biểu mẫu đăng ký dành riêng cho bạn.</p>
+        </div>
+
+        <div class="auth-role-options">
+          <button class="auth-role-card" type="button" data-register-role="volunteer">
+            <span class="auth-role-icon"><i data-lucide="heart-handshake"></i></span>
+            <span class="auth-role-copy">
+              <strong>Tình nguyện viên</strong>
+              <span>Tham gia hoạt động, nhận nhiệm vụ và ghi lại hành trình sẻ chia.</span>
+            </span>
+            <i class="auth-role-arrow" data-lucide="arrow-right"></i>
+          </button>
+
+          <button class="auth-role-card" type="button" data-register-role="organizer">
+            <span class="auth-role-icon auth-role-icon-organizer"><i data-lucide="users-round"></i></span>
+            <span class="auth-role-copy">
+              <strong>Ban tổ chức</strong>
+              <span>Đại diện câu lạc bộ hoặc tổ chức tạo và điều phối chiến dịch.</span>
+            </span>
+            <i class="auth-role-arrow" data-lucide="arrow-right"></i>
+          </button>
+        </div>
+
+        <p class="auth-switch">Bạn đã có tài khoản? <a href="/auth/login">Đăng nhập</a></p>
+      </div>
+
+      <div class="auth-form-step" id="register-form-step" hidden>
+        <button class="auth-step-back" type="button" id="register-back">
+          <i data-lucide="arrow-left"></i>
+          <span>Chọn vai trò khác</span>
+        </button>
+        <div class="auth-card-heading">
+          <span class="auth-card-kicker" id="register-kicker"></span>
+          <h2 id="register-form-title"></h2>
+          <p id="register-description"></p>
+        </div>
+
+        <form class="auth-form auth-register-form" action="/auth/register" method="post" data-role-form="volunteer" hidden>
+          <input type="hidden" name="role" value="volunteer">
+          <div class="auth-field">
+            <label for="volunteer-name">Họ và tên</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="user-round" aria-hidden="true"></i>
+              <input id="volunteer-name" name="name" type="text" placeholder="Nguyễn Văn An" autocomplete="name" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="volunteer-email">Email</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="mail" aria-hidden="true"></i>
+              <input id="volunteer-email" name="email" type="email" placeholder="ban@email.com" autocomplete="email" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="volunteer-password">Mật khẩu</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="lock-keyhole" aria-hidden="true"></i>
+              <input id="volunteer-password" name="password" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" minlength="8" data-password required>
+              <button class="auth-password-toggle" type="button" data-toggle-password="volunteer-password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="volunteer-confirm-password">Nhập lại mật khẩu</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="shield-check" aria-hidden="true"></i>
+              <input id="volunteer-confirm-password" name="confirmPassword" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="8" data-confirm-password required>
+              <button class="auth-password-toggle" type="button" data-toggle-password="volunteer-confirm-password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+          </div>
+
+          <label class="auth-consent">
+            <input type="checkbox" name="agreeToCreateAccount" required>
+            <span>Tôi đồng ý sử dụng thông tin này để tạo tài khoản V-CONNECT.</span>
+          </label>
+
+          <button class="auth-submit" type="submit">
+            <span>Tạo tài khoản tình nguyện viên</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <form class="auth-form auth-register-form" action="/auth/register" method="post" data-role-form="organizer" hidden>
+          <input type="hidden" name="role" value="organizer">
+          <div class="auth-field">
+            <label for="organizer-organization">Tên câu lạc bộ / tổ chức</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="building-2" aria-hidden="true"></i>
+              <input id="organizer-organization" name="organizationName" type="text" placeholder="Tên đơn vị của bạn" autocomplete="organization" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="organizer-name">Người đại diện</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="user-round" aria-hidden="true"></i>
+              <input id="organizer-name" name="name" type="text" placeholder="Họ và tên người đại diện" autocomplete="name" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="organizer-email">Email liên hệ</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="mail" aria-hidden="true"></i>
+              <input id="organizer-email" name="email" type="email" placeholder="donvi@email.com" autocomplete="email" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="organizer-phone">Số điện thoại liên hệ</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="phone" aria-hidden="true"></i>
+              <input id="organizer-phone" name="phone" type="tel" placeholder="09xx xxx xxx" autocomplete="tel" required>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="organizer-password">Mật khẩu</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="lock-keyhole" aria-hidden="true"></i>
+              <input id="organizer-password" name="password" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" minlength="8" data-password required>
+              <button class="auth-password-toggle" type="button" data-toggle-password="organizer-password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="organizer-confirm-password">Nhập lại mật khẩu</label>
+            <div class="auth-input-wrap">
+              <i data-lucide="shield-check" aria-hidden="true"></i>
+              <input id="organizer-confirm-password" name="confirmPassword" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="8" data-confirm-password required>
+              <button class="auth-password-toggle" type="button" data-toggle-password="organizer-confirm-password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+          </div>
+
+          <label class="auth-consent">
+            <input type="checkbox" name="agreeToCreateAccount" required>
+            <span>Tôi đồng ý sử dụng thông tin này để tạo tài khoản V-CONNECT.</span>
+          </label>
+
+          <button class="auth-submit" type="submit">
+            <span>Tạo tài khoản ban tổ chức</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <p class="auth-switch">Bạn đã có tài khoản? <a href="/auth/login">Đăng nhập</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="auth-footer">
+    <span>© <%= new Date().getFullYear() %> V-CONNECT</span>
+    <span>Kết nối trái tim – Điều phối nguồn lực minh bạch</span>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    lucide.createIcons();
+    const roleStep = document.getElementById("register-role-step");
+    const formStep = document.getElementById("register-form-step");
+    const registerCard = document.querySelector(".auth-card");
+    const registerTitle = document.getElementById("register-form-title");
+    const registerKicker = document.getElementById("register-kicker");
+    const registerDescription = document.getElementById("register-description");
+    const roleContent = {
+      volunteer: {
+        kicker: "Dành cho tình nguyện viên",
+        title: "Đăng ký tình nguyện viên",
+        description: "Tạo tài khoản cá nhân để bắt đầu hành trình sẻ chia."
+      },
+      organizer: {
+        kicker: "Dành cho ban tổ chức",
+        title: "Đăng ký ban tổ chức",
+        description: "Tạo tài khoản đại diện cho câu lạc bộ hoặc tổ chức của bạn."
+      }
+    };
+
+    document.querySelectorAll("[data-register-role]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const role = button.dataset.registerRole;
+        const content = roleContent[role];
+        roleStep.hidden = true;
+        formStep.hidden = false;
+        registerCard.setAttribute("aria-labelledby", "register-form-title");
+        registerKicker.textContent = content.kicker;
+        registerTitle.textContent = content.title;
+        registerDescription.textContent = content.description;
+        document.querySelectorAll("[data-role-form]").forEach((form) => {
+          form.hidden = form.dataset.roleForm !== role;
+        });
+        formStep.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+
+    document.getElementById("register-back").addEventListener("click", () => {
+      formStep.hidden = true;
+      roleStep.hidden = false;
+      registerCard.setAttribute("aria-labelledby", "register-step-title");
+    });
+
+    document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const input = document.getElementById(button.dataset.togglePassword);
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        button.textContent = isHidden ? "Ẩn" : "Hiện";
+        button.setAttribute("aria-label", isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+      });
+    });
+
+    document.querySelectorAll(".auth-register-form").forEach((form) => {
+      const password = form.querySelector("[data-password]");
+      const confirmPassword = form.querySelector("[data-confirm-password]");
+      const validatePasswordMatch = () => {
+        confirmPassword.setCustomValidity(
+          confirmPassword.value && confirmPassword.value !== password.value
+            ? "Mật khẩu nhập lại chưa khớp."
+            : ""
+        );
+      };
+
+      password.addEventListener("input", validatePasswordMatch);
+      confirmPassword.addEventListener("input", validatePasswordMatch);
+      form.addEventListener("submit", validatePasswordMatch);
+    });
+  </script>
+  <script src="/js/theme.js" defer></script>
+</body>
+</html>
