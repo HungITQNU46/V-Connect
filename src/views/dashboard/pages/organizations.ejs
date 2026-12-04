@@ -1,0 +1,9 @@
+<section class="page-heading"><div><p class="eyebrow">ADMIN · TỔ CHỨC</p><h1>Quản lý tổ chức</h1><p class="page-description">Danh sách tài khoản đã đăng ký vai trò organizer.</p></div><span class="total-pill"><%= total %> tổ chức</span></section>
+<div class="notice notice-info"><i data-lucide="info"></i><span>Hệ thống chưa có trạng thái hồ sơ hoặc quy trình duyệt tổ chức. Danh sách dưới đây chỉ phản ánh tài khoản organizer đã đăng ký.</span></div>
+<section class="content-card">
+  <form class="filter-form" action="/admin/organizations" method="get"><label class="search-field"><i data-lucide="search"></i><input type="search" name="q" value="<%= query %>" placeholder="Tìm tổ chức, đại diện, email..." aria-label="Tìm tổ chức"></label><button class="button button-primary" type="submit"><i data-lucide="search"></i>Tìm kiếm</button></form>
+  <% if (organizations.length) { %><div class="table-wrap"><table><thead><tr><th>Tổ chức</th><th>Đại diện</th><th>Email</th><th>Điện thoại</th><th>Đăng ký</th></tr></thead><tbody>
+    <% organizations.forEach((item) => { %><tr><td class="primary-cell"><%= item.organizationName || "Chưa cập nhật tên tổ chức" %></td><td><%= item.name %></td><td><%= item.email %></td><td><%= item.phone || "—" %></td><td><%= new Date(item.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
+  </tbody></table></div><% } else { %><div class="empty-state"><i data-lucide="building-2"></i><strong>Chưa có tổ chức</strong><span>Tổ chức đăng ký mới sẽ xuất hiện tại đây.</span></div><% } %>
+  <%- include("../partials/pagination", { pagination }) %>
+</section>

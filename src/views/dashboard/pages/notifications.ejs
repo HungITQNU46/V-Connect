@@ -1,0 +1,7 @@
+<section class="page-heading"><div><p class="eyebrow">ADMIN · THÔNG BÁO</p><h1>Thông báo hệ thống</h1><p class="page-description">Thông tin được đọc từ collection Notification.</p></div><span class="total-pill"><%= total %> thông báo</span></section>
+<div class="notice notice-info"><i data-lucide="info"></i><span>Backend hiện chưa có giao diện tạo, sửa hoặc gửi thông báo.</span></div>
+<section class="content-card">
+  <% if (notifications.length) { %><div class="notification-list">
+    <% notifications.forEach((item) => { %><article class="notification-row"><span class="notification-icon"><i data-lucide="<%= item.isRead ? 'bell' : 'bell-ring' %>"></i></span><div class="notification-copy"><strong><%= item.message %></strong><span>Người nhận: <%= item.recipient ? `${item.recipient.name} · ${item.recipient.email}` : "Tài khoản không còn tồn tại" %></span><small><%= item.type %> · <%= new Date(item.createdAt).toLocaleString("vi-VN") %></small></div><span class="status-chip"><%= item.isRead ? "Đã đọc" : "Chưa đọc" %></span></article><% }) %>
+  </div><% } else { %><div class="empty-state"><i data-lucide="bell-off"></i><strong>Chưa có thông báo</strong><span>Không có bản ghi nào trong collection Notification.</span></div><% } %>
+</section>

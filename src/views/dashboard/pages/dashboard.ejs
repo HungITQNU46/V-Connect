@@ -1,0 +1,17 @@
+<section class="page-heading">
+  <div><p class="eyebrow">TỔNG QUAN HỆ THỐNG</p><h1>Chào mừng đến với Admin Console</h1><p class="page-description">Số liệu được truy vấn trực tiếp từ MongoDB.</p></div>
+  <span class="live-label"><span></span>Dữ liệu trực tiếp</span>
+</section>
+<section class="stat-grid" aria-label="Thống kê tổng quan">
+  <% stats.forEach((stat) => { %>
+    <article class="stat-card"><span class="stat-icon"><i data-lucide="<%= stat.icon %>"></i></span><div><p><%= stat.label %></p><strong><%= stat.value.toLocaleString("vi-VN") %></strong></div></article>
+  <% }) %>
+</section>
+<section class="content-card">
+  <div class="section-heading"><div><p class="eyebrow">TÀI KHOẢN MỚI</p><h2>Người dùng gần đây</h2></div><a class="text-link" href="/admin/users">Xem danh sách <i data-lucide="arrow-up-right"></i></a></div>
+  <% if (recentUsers.length) { %>
+    <div class="table-wrap"><table><thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Ngày tạo</th></tr></thead><tbody>
+      <% recentUsers.forEach((person) => { %><tr><td class="primary-cell"><%= person.name %></td><td><%= person.email %></td><td><span class="status-chip"><%= person.role %></span></td><td><%= new Date(person.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
+    </tbody></table></div>
+  <% } else { %><div class="empty-state"><i data-lucide="users-round"></i><strong>Chưa có tài khoản</strong><span>Người dùng mới sẽ xuất hiện tại đây.</span></div><% } %>
+</section>

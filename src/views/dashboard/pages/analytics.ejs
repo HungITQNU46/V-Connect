@@ -1,0 +1,10 @@
+<section class="page-heading"><div><p class="eyebrow">ADMIN · THỐNG KÊ</p><h1>Báo cáo thống kê</h1><p class="page-description">Tổng hợp bản ghi hiện có; không bao gồm các nghiệp vụ chưa được xây dựng.</p></div><span class="live-label"><span></span>MongoDB</span></section>
+<section class="stat-grid analytics-grid">
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="users-round"></i></span><div><p>Tổng tài khoản</p><strong><%= metrics.users.toLocaleString("vi-VN") %></strong></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="building-2"></i></span><div><p>Organizer</p><strong><%= metrics.organizers.toLocaleString("vi-VN") %></strong></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="heart-handshake"></i></span><div><p>Volunteer</p><strong><%= metrics.volunteers.toLocaleString("vi-VN") %></strong></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="files"></i></span><div><p>Bài viết</p><strong><%= metrics.posts.toLocaleString("vi-VN") %></strong></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="bell"></i></span><div><p>Thông báo</p><strong><%= metrics.notifications.toLocaleString("vi-VN") %></strong></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="bell-dot"></i></span><div><p>Chưa đọc</p><strong><%= metrics.unreadNotifications.toLocaleString("vi-VN") %></strong></div></article>
+</section>
+<div class="notice notice-info"><i data-lucide="chart-no-axes-column-increasing"></i><span>Chưa có dữ liệu chiến dịch, tình nguyện, quyên góp và tài chính để lập báo cáo nghiệp vụ tương ứng.</span></div>

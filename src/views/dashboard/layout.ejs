@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2faf7">
+  <title><%= title %> | V-CONNECT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body class="dashboard-body">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+      <a class="dashboard-brand" href="<%= role === 'admin' ? '/admin' : '/organizer' %>">
+        <span class="brand-mark">V</span>
+        <span><strong>V-CONNECT</strong><small><%= role === "admin" ? "ADMIN CONSOLE" : "ORGANIZER SPACE" %></small></span>
+      </a>
+      <div class="sidebar-caption">KHÔNG GIAN LÀM VIỆC</div>
+      <nav class="sidebar-nav" aria-label="Điều hướng chính">
+        <% nav.forEach((item) => { %>
+          <a class="sidebar-link <%= activePath === item.href ? 'is-active' : '' %>" href="<%= item.href %>">
+            <i data-lucide="<%= item.icon %>" aria-hidden="true"></i><span><%= item.label %></span>
+          </a>
+        <% }) %>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="sidebar-link sidebar-public-link" href="/"><i data-lucide="external-link"></i><span>Về trang chủ</span></a>
+        <div class="sidebar-account">
+          <span class="account-avatar"><%= (user.name || "V").slice(0, 1).toUpperCase() %></span>
+          <span class="account-copy"><strong><%= user.name %></strong><small><%= role === "admin" ? "Quản trị viên" : "Ban tổ chức" %></small></span>
+          <form action="/auth/logout" method="post"><button class="logout-button" type="submit" aria-label="Đăng xuất"><i data-lucide="log-out"></i></button></form>
+        </div>
+      </div>
+    </aside>
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <button class="mobile-menu" type="button" aria-label="Mở điều hướng" aria-expanded="false" aria-controls="dashboard-sidebar"><i data-lucide="menu"></i></button>
+        <div class="breadcrumb"><span>V-CONNECT</span><i data-lucide="chevron-right"></i><strong><%= title %></strong></div>
+        <div class="topbar-actions"><span class="role-pill"><i data-lucide="<%= role === 'admin' ? 'shield-check' : 'users-round' %>"></i><%= role === "admin" ? "Admin" : "Organizer" %></span></div>
+      </header>
+      <main class="dashboard-content">
+        <%- include(pageView) %>
+      </main>
+      <footer class="dashboard-footer">V-CONNECT · Kết nối tình nguyện & điều phối nguồn lực</footer>
+    </div>
+  </div>
+  <div class="sidebar-overlay" data-sidebar-overlay></div>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/js/dashboard.js" defer></script>
+</body>
+</html>

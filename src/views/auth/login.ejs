@@ -58,6 +58,7 @@
         <p>Nhập thông tin tài khoản để tiếp tục.</p>
       </div>
 
+      <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
       <form class="auth-form" action="/auth/login" method="post">
         <div class="auth-field">
           <label for="email">Email</label>

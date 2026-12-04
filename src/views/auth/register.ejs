@@ -59,6 +59,7 @@
           <p>Chọn vai trò phù hợp để xem biểu mẫu đăng ký dành riêng cho bạn.</p>
         </div>
 
+        <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
         <div class="auth-role-options">
           <button class="auth-role-card" type="button" data-register-role="volunteer">
             <span class="auth-role-icon"><i data-lucide="heart-handshake"></i></span>
