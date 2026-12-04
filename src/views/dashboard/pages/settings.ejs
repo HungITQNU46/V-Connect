@@ -1,0 +1,11 @@
+<section class="page-heading"><div><p class="eyebrow">ORGANIZER · HỒ SƠ</p><h1>Cài đặt tổ chức</h1><p class="page-description">Cập nhật hồ sơ organizer đang đăng nhập.</p></div></section>
+<% if (notice) { %><div class="notice <%= notice.startsWith('Vui lòng') ? 'notice-error' : 'notice-success' %>"><i data-lucide="<%= notice.startsWith('Vui lòng') ? 'circle-alert' : 'circle-check' %>"></i><span><%= notice %></span></div><% } %>
+<section class="content-card settings-card">
+  <form class="settings-form" action="/organizer/settings" method="post">
+    <div class="form-field"><label for="organizationName">Tên tổ chức</label><input id="organizationName" name="organizationName" maxlength="120" value="<%= account.organizationName || '' %>" required></div>
+    <div class="form-field"><label for="name">Người đại diện</label><input id="name" name="name" maxlength="120" value="<%= account.name || '' %>" required></div>
+    <div class="form-field"><label for="email">Email</label><input id="email" value="<%= account.email %>" readonly><small>Email đăng nhập chưa hỗ trợ thay đổi.</small></div>
+    <div class="form-field"><label for="phone">Số điện thoại</label><input id="phone" name="phone" type="tel" maxlength="30" value="<%= account.phone || '' %>" required></div>
+    <div class="form-actions"><button class="button button-primary" type="submit"><i data-lucide="save"></i>Lưu thông tin</button></div>
+  </form>
+</section>

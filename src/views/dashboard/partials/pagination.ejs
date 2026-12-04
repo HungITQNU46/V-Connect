@@ -1,0 +1,7 @@
+<% if (pagination && pagination.totalPages > 1) { %>
+  <nav class="pagination" aria-label="Phân trang">
+    <% if (pagination.previousHref) { %><a class="page-button" href="<%= pagination.previousHref %>"><i data-lucide="chevron-left"></i>Trước</a><% } else { %><span class="page-button is-disabled"><i data-lucide="chevron-left"></i>Trước</span><% } %>
+    <span>Trang <strong><%= pagination.currentPage %></strong> / <%= pagination.totalPages %></span>
+    <% if (pagination.nextHref) { %><a class="page-button" href="<%= pagination.nextHref %>">Sau<i data-lucide="chevron-right"></i></a><% } else { %><span class="page-button is-disabled">Sau<i data-lucide="chevron-right"></i></span><% } %>
+  </nav>
+<% } %>

@@ -1,0 +1,12 @@
+<section class="page-heading"><div><p class="eyebrow">ADMIN · TÀI KHOẢN</p><h1>Quản lý người dùng</h1><p class="page-description">Tra cứu tài khoản hiện có trong MongoDB. Chưa có API khóa, xóa hoặc đổi vai trò.</p></div><span class="total-pill"><%= total %> tài khoản</span></section>
+<section class="content-card">
+  <form class="filter-form" action="/admin/users" method="get">
+    <label class="search-field"><i data-lucide="search"></i><input type="search" name="q" value="<%= query %>" placeholder="Tìm tên, email, tổ chức..." aria-label="Tìm kiếm người dùng"></label>
+    <select name="role" aria-label="Lọc theo vai trò"><option value="">Tất cả vai trò</option><option value="admin" <%= selectedRole === "admin" ? "selected" : "" %>>Admin</option><option value="organizer" <%= selectedRole === "organizer" ? "selected" : "" %>>Organizer</option><option value="volunteer" <%= selectedRole === "volunteer" ? "selected" : "" %>>Volunteer</option></select>
+    <button class="button button-primary" type="submit"><i data-lucide="list-filter"></i>Lọc</button>
+  </form>
+  <% if (users.length) { %><div class="table-wrap"><table><thead><tr><th>Người dùng</th><th>Email</th><th>Tổ chức</th><th>Vai trò</th><th>Ngày tham gia</th></tr></thead><tbody>
+    <% users.forEach((person) => { %><tr><td class="primary-cell"><%= person.name %></td><td><%= person.email %></td><td><%= person.organizationName || "—" %></td><td><span class="status-chip"><%= person.role %></span></td><td><%= new Date(person.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
+  </tbody></table></div><% } else { %><div class="empty-state"><i data-lucide="search-x"></i><strong>Không tìm thấy người dùng</strong><span>Thử đổi từ khóa hoặc bộ lọc.</span></div><% } %>
+  <%- include("../partials/pagination", { pagination }) %>
+</section>

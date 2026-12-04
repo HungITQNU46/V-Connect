@@ -1,0 +1,12 @@
+<section class="page-heading"><div><p class="eyebrow">KHÔNG GIAN ORGANIZER</p><h1>Xin chào, <%= accountName || "Ban tổ chức" %></h1><p class="page-description"><%= accountOrganization || "Quản lý thông tin tổ chức và theo dõi các chức năng hiện có." %></p></div><a class="button button-primary" href="/organizer/campaigns/new"><i data-lucide="plus"></i>Tạo chiến dịch</a></section>
+<section class="stat-grid">
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="files"></i></span><div><p>Bài viết của bạn</p><strong><%= postCount.toLocaleString("vi-VN") %></strong><small>Dữ liệu từ collection Post</small></div></article>
+  <article class="stat-card"><span class="stat-icon"><i data-lucide="bell"></i></span><div><p>Thông báo</p><strong><%= notificationCount.toLocaleString("vi-VN") %></strong><small>Dữ liệu gửi tới tài khoản này</small></div></article>
+  <article class="stat-card stat-card-muted"><span class="stat-icon"><i data-lucide="megaphone"></i></span><div><p>Chiến dịch</p><strong>—</strong><small>Backend chưa có module chiến dịch</small></div></article>
+  <article class="stat-card stat-card-muted"><span class="stat-icon"><i data-lucide="hand-coins"></i></span><div><p>Quyên góp</p><strong>—</strong><small>Backend chưa có module quyên góp</small></div></article>
+</section>
+<section class="content-card">
+  <div class="section-heading"><div><p class="eyebrow">HOẠT ĐỘNG GẦN ĐÂY</p><h2>Bài viết của tổ chức</h2></div><span class="status-chip">Collection Post</span></div>
+  <% if (recentPosts.length) { %><div class="post-list"><% recentPosts.forEach((post) => { %><article class="post-row"><span class="post-icon"><i data-lucide="file-text"></i></span><div><p><%= post.content.slice(0, 200) %><%= post.content.length > 200 ? "…" : "" %></p><small><%= new Date(post.createdAt).toLocaleString("vi-VN") %></small></div></article><% }) %></div><% } else { %><div class="empty-state"><i data-lucide="files"></i><strong>Chưa có bài viết</strong><span>Không có bài viết nào được lưu với tài khoản này.</span></div><% } %>
+</section>
+<div class="notice notice-info"><i data-lucide="construction"></i><span>Quản lý chiến dịch, đăng ký, điểm danh, quyên góp và thu chi chưa có backend trong source hiện tại. Các mục này được đánh dấu rõ, không hiển thị số liệu giả.</span></div>
