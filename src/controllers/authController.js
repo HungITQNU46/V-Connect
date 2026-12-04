@@ -6,7 +6,8 @@ module.exports = {
   },
 
   login(req, res) {
-    res.redirect("/");
+    const role = (req.body && req.body.role) || req.query.role;
+    res.redirect(role === "volunteer" ? "/volunteer" : "/");
   },
 
   registerPage(req, res) {
@@ -14,6 +15,11 @@ module.exports = {
   },
 
   register(req, res) {
-    res.redirect("/auth/login");
+    const role = req.body && req.body.role;
+    res.redirect(role === "volunteer" ? "/volunteer" : "/");
+  },
+
+  logout(req, res) {
+    res.redirect("/");
   }
 };
