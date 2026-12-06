@@ -22,10 +22,7 @@
         <span class="auth-brand-tagline">Kết nối Tình nguyện & Điều phối Nguồn lực</span>
       </span>
     </a>
-    <a class="auth-home-link" href="/auth/logout">
-      <i data-lucide="log-out"></i>
-      <span>Đăng xuất</span>
-    </a>
+
   </header>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" aria-pressed="false" title="Chuyển sang chế độ tối">
     <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
@@ -59,6 +56,7 @@
           <p>Chọn vai trò phù hợp để xem biểu mẫu đăng ký dành riêng cho bạn.</p>
         </div>
 
+        <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
         <div class="auth-role-options">
           <button class="auth-role-card" type="button" data-register-role="volunteer">
             <span class="auth-role-icon"><i data-lucide="heart-handshake"></i></span>

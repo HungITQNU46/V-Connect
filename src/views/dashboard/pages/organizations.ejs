@@ -1,0 +1,30 @@
+<div class="vol-panel">
+  <div class="vol-section-heading">
+    <div>
+      <p class="vol-eyebrow">ADMIN · TỔ CHỨC</p>
+      <h2>Quản lý tổ chức</h2>
+      <p>Danh sách tài khoản đã đăng ký vai trò organizer.</p>
+    </div>
+    <span class="total-pill" style="padding:9px 12px;border:1px solid #e8eee9;border-radius:999px;color:#087c56;background:#edf8f2;font-size:10px;font-weight:700;"><%= total %> tổ chức</span>
+  </div>
+</div>
+
+<div class="notice notice-info" style="margin-top:12px;"><i data-lucide="info"></i><span>Hệ thống chưa có trạng thái hồ sơ hoặc quy trình duyệt tổ chức. Danh sách dưới đây chỉ phản ánh tài khoản organizer đã đăng ký.</span></div>
+
+<div class="vol-panel">
+  <form class="vol-filter-form" action="/admin/organizations" method="get" style="display:flex;align-items:center;gap:8px;">
+    <label class="vol-search-field" style="display:flex;align-items:center;gap:8px;height:39px;padding:0 11px;border:1px solid #e8eee9;border-radius:9px;color:#90a09a;background:#fff;">
+      <i data-lucide="search" style="width:15px;height:15px;"></i>
+      <input type="search" name="q" value="<%= query %>" placeholder="Tìm tổ chức, đại diện, email..." aria-label="Tìm tổ chức" style="width:100%;min-width:0;border:0;outline:0;color:#173c36;font-size:11px;background:transparent;">
+    </label>
+    <button class="vol-button vol-button-light" type="submit" style="min-height:39px;padding:0 13px;border:0;border-radius:9px;font-size:10px;font-weight:700;cursor:pointer;"><i data-lucide="search" style="width:15px;height:15px;margin-right:6px;"></i>Tìm kiếm</button>
+  </form>
+  <% if (organizations.length) { %>
+    <div class="vol-table-wrap"><table><thead><tr><th>Tổ chức</th><th>Đại diện</th><th>Email</th><th>Điện thoại</th><th>Đăng ký</th></tr></thead><tbody>
+      <% organizations.forEach((item) => { %><tr><td class="vol-primary-cell"><%= item.organizationName || "Chưa cập nhật tên tổ chức" %></td><td><%= item.name %></td><td><%= item.email %></td><td><%= item.phone || "—" %></td><td><%= new Date(item.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
+    </tbody></table></div>
+  <% } else { %>
+    <div class="vol-empty-state"><i data-lucide="building-2"></i><strong>Chưa có tổ chức</strong><span>Tổ chức đăng ký mới sẽ xuất hiện tại đây.</span></div>
+  <% } %>
+  <div style="margin-top:17px;"><%- include("../partials/pagination", { pagination }) %></div>
+</div>

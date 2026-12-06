@@ -52,8 +52,8 @@
   const storageKey = "vconnect-volunteer-dashboard";
   const defaults = {
     profile: {
-      name: "Minh Anh",
-      email: "minhanh@email.com",
+      name: "",
+      email: "",
       phone: "",
       region: "Quy Nhơn",
       skills: ["Truyền thông", "Môi trường"],

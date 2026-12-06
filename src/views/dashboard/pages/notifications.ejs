@@ -1,0 +1,22 @@
+<div class="vol-panel">
+  <div class="vol-section-heading">
+    <div>
+      <p class="vol-eyebrow">ADMIN · THÔNG BÁO</p>
+      <h2>Thông báo hệ thống</h2>
+      <p>Thông tin được đọc từ collection Notification.</p>
+    </div>
+    <span class="total-pill" style="padding:9px 12px;border:1px solid #e8eee9;border-radius:999px;color:#087c56;background:#edf8f2;font-size:10px;font-weight:700;"><%= total %> thông báo</span>
+  </div>
+</div>
+
+<div class="notice notice-info" style="margin-top:12px;"><i data-lucide="info"></i><span>Backend hiện chưa có giao diện tạo, sửa hoặc gửi thông báo.</span></div>
+
+<div class="vol-panel">
+  <% if (notifications.length) { %>
+    <div class="vol-notification-list">
+      <% notifications.forEach((item) => { %><article class="vol-notification-row"><span class="vol-notification-icon"><i data-lucide="<%= item.isRead ? 'bell' : 'bell-ring' %>"></i></span><div class="vol-notification-copy"><strong><%= item.message %></strong><span>Người nhận: <%= item.recipient ? `${item.recipient.name} · ${item.recipient.email}` : "Tài khoản không còn tồn tại" %></span><small><%= item.type %> · <%= new Date(item.createdAt).toLocaleString("vi-VN") %></small></div><span class="vol-status-chip"><%= item.isRead ? "Đã đọc" : "Chưa đọc" %></span></article><% }) %>
+    </div>
+  <% } else { %>
+    <div class="vol-empty-state"><i data-lucide="bell-off"></i><strong>Chưa có thông báo</strong><span>Không có bản ghi nào trong collection Notification.</span></div>
+  <% } %>
+</div>

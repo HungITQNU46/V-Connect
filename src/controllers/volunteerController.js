@@ -3,7 +3,8 @@ const QRCode = require("qrcode");
 module.exports = {
   dashboard(req, res) {
     return res.render("volunteers/dashboard", {
-      title: "Trang tình nguyện viên | V-CONNECT"
+      title: "Trang tình nguyện viên | V-CONNECT",
+      user: req.user
     });
   },
 

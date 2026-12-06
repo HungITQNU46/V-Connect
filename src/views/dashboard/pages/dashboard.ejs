@@ -1,0 +1,39 @@
+<div class="vol-panel">
+  <div class="vol-section-heading">
+    <div>
+      <p class="vol-eyebrow">TỔNG QUAN HỆ THỐNG</p>
+      <h2>Chào mừng đến với Admin Console</h2>
+      <p>Số liệu được truy vấn trực tiếp từ MongoDB.</p>
+    </div>
+    <span class="live-label" style="padding:6px 10px;border:1px solid #e8eee9;border-radius:999px;color:#637771;font-size:10px;font-weight:600;background:#fff;display:inline-flex;align-items:center;gap:8px;margin-left:16px;"><span style="width:7px;height:7px;border-radius:50%;background:#24b487;box-shadow:0 0 0 3px #e3f7ef;"></span>Dữ liệu trực tiếp</span>
+  </div>
+</div>
+
+<div class="vol-stats">
+  <% stats.forEach((stat) => { %>
+    <article class="vol-stat-card">
+      <span class="vol-stat-icon is-green"><i data-lucide="<%= stat.icon %>"></i></span>
+      <div>
+        <p class="vol-stat-label"><%= stat.label %></p>
+        <strong><%= stat.value.toLocaleString("vi-VN") %></strong>
+      </div>
+    </article>
+  <% }) %>
+</div>
+
+<div class="vol-panel">
+  <div class="vol-section-heading">
+    <div>
+      <p class="vol-eyebrow">TÀI KHOẢN MỚI</p>
+      <h2>Người dùng gần đây</h2>
+    </div>
+    <a class="vol-text-link" href="/admin/users">Xem danh sách <i data-lucide="arrow-up-right" style="width:13px;height:13px;"></i></a>
+  </div>
+  <% if (recentUsers.length) { %>
+    <div class="vol-table-wrap"><table><thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Ngày tạo</th></tr></thead><tbody>
+      <% recentUsers.forEach((person) => { %><tr><td class="vol-primary-cell"><%= person.name %></td><td><%= person.email %></td><td><span class="vol-status-chip"><%= person.role %></span></td><td><%= new Date(person.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
+    </tbody></table></div>
+  <% } else { %>
+    <div class="vol-empty-state"><i data-lucide="users-round"></i><strong>Chưa có tài khoản</strong><span>Người dùng mới sẽ xuất hiện tại đây.</span></div>
+  <% } %>
+</div>

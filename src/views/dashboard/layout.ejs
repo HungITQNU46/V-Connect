@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f0fdf4">
+  <title><%= title %> | V-CONNECT</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261206">
+  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261206">
+</head>
+<body class="volunteer-page">
+  <%
+    const userName = (user && user.name) ? user.name : (role === "organizer" ? "Ban tổ chức" : role === "admin" ? "Quản trị viên" : "Tài khoản");
+    const initials = userName.trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join("").toUpperCase() || "VC";
+    const roleLabel = role === "admin" ? "Quản trị viên" : role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên";
+    const spaceSubtitle = role === "admin" ? "Trang quản trị viên" : role === "organizer" ? "Trang ban tổ chức" : "Trang tình nguyện viên";
+  %>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" title="Chuyển sang chế độ tối" aria-pressed="false">
+    <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
+    <i data-lucide="moon" class="theme-icon theme-icon-moon" aria-hidden="true"></i>
+  </button>
+
+  <header class="vol-topbar">
+    <button class="vol-brand" type="button" data-toggle-toolbar aria-label="Mở hoặc đóng thanh công cụ" aria-expanded="true">
+      <span class="vol-brand-mark"><i data-lucide="heart-handshake" aria-hidden="true"></i></span>
+      <span><strong>V-<b>CONNECT</b></strong><small><%= spaceSubtitle %></small></span>
+    </button>
+    <% if (role === "organizer") { %>
+      <a class="vol-user-button" href="/organizer/settings" aria-label="Cài đặt hồ sơ tổ chức">
+        <span class="vol-avatar"><%= initials %></span>
+        <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
+        <i data-lucide="chevron-down" aria-hidden="true"></i>
+      </a>
+    <% } else { %>
+      <div class="vol-user-button">
+        <span class="vol-avatar"><%= initials %></span>
+        <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
+      </div>
+    <% } %>
+  </header>
+
+  <main class="vol-layout">
+    <aside class="vol-sidebar">
+      <div class="vol-sidebar-label">KHÔNG GIAN CỦA BẠN</div>
+      <nav aria-label="Điều hướng <%= roleLabel.toLowerCase() %>">
+        <% nav.forEach((item) => { %>
+          <% const isCurrent = activePath === item.href || (item.href !== `/${role}` && activePath.startsWith(`${item.href}/`)); %>
+          <a class="<%= isCurrent ? 'is-current' : '' %>" href="<%= item.href %>"<%- isCurrent ? ' aria-current="page"' : '' %>>
+            <i data-lucide="<%= item.icon %>" aria-hidden="true"></i><%= item.label %>
+          </a>
+        <% }) %>
+      </nav>
+      <div class="vol-sidebar-card">
+        <span class="vol-sidebar-card-icon"><i data-lucide="sparkles"></i></span>
+        <strong><%= role === "organizer" ? "Mỗi chiến dịch minh bạch đều tạo nên khác biệt." : "Mỗi giờ sẻ chia đều tạo nên khác biệt." %></strong>
+        <a href="/">Về trang chủ <i data-lucide="arrow-up-right"></i></a>
+      </div>
+      <a class="vol-back-home" href="/auth/logout"><i data-lucide="log-out"></i>Đăng xuất</a>
+    </aside>
+
+    <div class="vol-content">
+      <section class="vol-section vol-function-view">
+        <%- include(pageView) %>
+      </section>
+
+      <footer class="vol-footer">V-CONNECT <span>·</span> Kết nối trái tim, lan tỏa điều tử tế.</footer>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/js/dashboard.js?v=20261206" defer></script>
+  <script src="/js/theme.js?v=20261206" defer></script>
+</body>
+</html>

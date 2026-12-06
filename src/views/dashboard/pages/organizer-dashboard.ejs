@@ -1,0 +1,81 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">KHÔNG GIAN BAN TỔ CHỨC</span>
+    <h2>Xin chào, <%= accountName || "Ban tổ chức" %></h2>
+    <p><%= accountOrganization || "Quản lý thông tin tổ chức và theo dõi các hoạt động hiện có." %></p>
+  </div>
+  <a class="vol-button vol-button-primary" href="/organizer/activities/new">
+    <i data-lucide="plus"></i>Tạo hoạt động
+  </a>
+</div>
+
+<div class="vol-journey-toolbar" aria-label="Thống kê ban tổ chức">
+  <article class="vol-journey-summary-card">
+    <span class="vol-journey-summary-icon is-green"><i data-lucide="files"></i></span>
+    <div>
+      <small>Bài viết của bạn</small>
+      <strong><%= postCount.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption">Dữ liệu từ MongoDB</span>
+    </div>
+  </article>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-count"><i data-lucide="bell"></i></span>
+    <div>
+      <small>Thông báo</small>
+      <strong><%= notificationCount.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption">Gửi tới tài khoản này</span>
+    </div>
+  </article>
+  <article class="vol-support-stat is-muted">
+    <span class="vol-support-stat-icon is-goods"><i data-lucide="megaphone"></i></span>
+    <div>
+      <small>Hoạt động</small>
+      <strong>—</strong>
+      <span class="vol-stat-caption">Chưa có module hoạt động</span>
+    </div>
+  </article>
+  <article class="vol-support-stat is-muted">
+    <span class="vol-support-stat-icon is-money"><i data-lucide="heart-handshake"></i></span>
+    <div>
+      <small>Chiến dịch Tiếp sức</small>
+      <strong>—</strong>
+      <span class="vol-stat-caption">Chưa có module tiếp sức</span>
+    </div>
+  </article>
+</div>
+
+<article class="vol-journey-list-card">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">HOẠT ĐỘNG GẦN ĐÂY</span>
+      <h2>Bài viết của tổ chức</h2>
+    </div>
+    <a class="vol-text-link" href="/organizer/settings">Cài đặt tổ chức <i data-lucide="arrow-up-right"></i></a>
+  </div>
+
+  <% if (recentPosts.length) { %>
+    <div class="vol-journey-list">
+      <% recentPosts.forEach((post) => { %>
+        <article class="vol-journey-record">
+          <span class="vol-journey-record-icon"><i data-lucide="file-text"></i></span>
+          <div>
+            <strong><%= post.content.slice(0, 200) %><%= post.content.length > 200 ? "…" : "" %></strong>
+            <small><i data-lucide="calendar-days"></i><%= new Date(post.createdAt).toLocaleString("vi-VN") %></small>
+          </div>
+          <span class="vol-journey-record-status">Đã đăng</span>
+        </article>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="vol-empty-state">
+      <i data-lucide="files"></i>
+      <strong>Chưa có bài viết</strong>
+      <span>Không có bài viết nào được lưu với tài khoản này.</span>
+    </div>
+  <% } %>
+</article>
+
+<div class="notice notice-info vol-org-notice">
+  <i data-lucide="construction"></i>
+  <span>Các phân hệ Tổ chức hoạt động, Xét duyệt &amp; Phân công, Điểm danh &amp; Nghiệm thu, Chiến dịch Tiếp sức và Thống kê &amp; Báo cáo chưa có backend trong source hiện tại. Các mục này được đánh dấu rõ, không hiển thị số liệu giả.</span>
+</div>

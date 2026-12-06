@@ -26,8 +26,8 @@
       <span><strong>V-<b>CONNECT</b></strong><small>Trang tình nguyện viên</small></span>
     </button>
     <button class="vol-user-button" type="button" data-open-profile>
-      <span class="vol-avatar" data-avatar-fallback>MA</span>
-      <span class="vol-user-copy"><strong data-profile-name>Minh Anh</strong><small>Hồ sơ tình nguyện viên</small></span>
+      <span class="vol-avatar" data-avatar-fallback><%= (user && user.name ? user.name : "V").slice(0, 1).toUpperCase() %></span>
+      <span class="vol-user-copy"><strong data-profile-name><%= (user && user.name) ? user.name : "Tài khoản" %></strong><small><%= (user && user.role) ? (user.role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên") : "Tình nguyện viên" %></small></span>
       <i data-lucide="chevron-down" aria-hidden="true"></i>
     </button>
   </header>
