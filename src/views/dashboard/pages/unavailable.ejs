@@ -1,8 +1,24 @@
-<section class="page-heading"><div><p class="eyebrow"><%= role === "admin" ? "ADMIN CONSOLE" : "ORGANIZER SPACE" %></p><h1><%= featureTitle %></h1><p class="page-description">Trang thuộc phạm vi giao diện quản lý V-CONNECT.</p></div></section>
-<section class="feature-state">
-  <span class="feature-state-icon"><i data-lucide="construction"></i></span>
-  <p class="eyebrow">BACKEND CHƯA TRIỂN KHAI</p>
-  <h2>Chưa thể thực hiện chức năng này</h2>
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker"><%= role === "admin" ? "QUẢN TRỊ HỆ THỐNG" : "KHÔNG GIAN BAN TỔ CHỨC" %></span>
+    <h2><%= featureTitle %></h2>
+    <p><%= (typeof featureSubtitle !== "undefined" && featureSubtitle) ? featureSubtitle : "Trang thuộc phạm vi giao diện quản lý V-CONNECT." %></p>
+  </div>
+</div>
+
+<div class="vol-panel vol-unavailable-card">
+  <span class="vol-unavailable-icon"><i data-lucide="construction"></i></span>
+  <span class="vol-section-kicker">BACKEND CHƯA TRIỂN KHAI</span>
+  <h3>Chưa thể thực hiện chức năng này</h3>
   <p><%= limitation %></p>
-  <a class="button button-secondary" href="<%= role === 'admin' ? '/admin' : '/organizer' %>"><i data-lucide="arrow-left"></i>Quay lại tổng quan</a>
-</section>
+  <% if (typeof features !== "undefined" && Array.isArray(features) && features.length) { %>
+    <ul class="vol-scope-list">
+      <% features.forEach((item) => { %>
+        <li><i data-lucide="check-circle-2"></i><span><%= item %></span></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <a class="vol-button vol-button-primary" href="<%= role === 'admin' ? '/admin' : '/organizer' %>">
+    <i data-lucide="arrow-left"></i>Quay lại tổng quan
+  </a>
+</div>

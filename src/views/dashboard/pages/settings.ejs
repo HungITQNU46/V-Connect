@@ -1,11 +1,44 @@
-<section class="page-heading"><div><p class="eyebrow">ORGANIZER · HỒ SƠ</p><h1>Cài đặt tổ chức</h1><p class="page-description">Cập nhật hồ sơ organizer đang đăng nhập.</p></div></section>
-<% if (notice) { %><div class="notice <%= notice.startsWith('Vui lòng') ? 'notice-error' : 'notice-success' %>"><i data-lucide="<%= notice.startsWith('Vui lòng') ? 'circle-alert' : 'circle-check' %>"></i><span><%= notice %></span></div><% } %>
-<section class="content-card settings-card">
-  <form class="settings-form" action="/organizer/settings" method="post">
-    <div class="form-field"><label for="organizationName">Tên tổ chức</label><input id="organizationName" name="organizationName" maxlength="120" value="<%= account.organizationName || '' %>" required></div>
-    <div class="form-field"><label for="name">Người đại diện</label><input id="name" name="name" maxlength="120" value="<%= account.name || '' %>" required></div>
-    <div class="form-field"><label for="email">Email</label><input id="email" value="<%= account.email %>" readonly><small>Email đăng nhập chưa hỗ trợ thay đổi.</small></div>
-    <div class="form-field"><label for="phone">Số điện thoại</label><input id="phone" name="phone" type="tel" maxlength="30" value="<%= account.phone || '' %>" required></div>
-    <div class="form-actions"><button class="button button-primary" type="submit"><i data-lucide="save"></i>Lưu thông tin</button></div>
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">HỒ SƠ ĐƠN VỊ</span>
+    <h2>Cài đặt tổ chức</h2>
+    <p>Cập nhật thông tin đại diện và liên hệ của tài khoản ban tổ chức đang đăng nhập.</p>
+  </div>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= notice.startsWith('Vui lòng') ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= notice.startsWith('Vui lòng') ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-settings-panel">
+  <form class="vol-settings-form" action="/organizer/settings" method="post">
+    <div class="vol-form-grid vol-org-form-grid">
+      <label for="organizationName">
+        Tên câu lạc bộ / tổ chức
+        <input id="organizationName" name="organizationName" maxlength="120" value="<%= account.organizationName || '' %>" placeholder="Nhập tên tổ chức" required>
+      </label>
+      <label for="name">
+        Người đại diện
+        <input id="name" name="name" maxlength="120" value="<%= account.name || '' %>" placeholder="Họ và tên người đại diện" required>
+      </label>
+      <label for="email">
+        Email liên hệ
+        <input id="email" value="<%= account.email %>" readonly>
+        <small class="vol-field-hint">Email đăng nhập chưa hỗ trợ thay đổi.</small>
+      </label>
+      <label for="phone">
+        Số điện thoại liên hệ
+        <input id="phone" name="phone" type="tel" maxlength="30" value="<%= account.phone || '' %>" placeholder="09xx xxx xxx" required>
+      </label>
+    </div>
+    <div class="vol-dialog-actions">
+      <a class="vol-button vol-button-muted" href="/organizer">Quay lại</a>
+      <button class="vol-button vol-button-primary" type="submit">
+        <i data-lucide="save"></i>Lưu thông tin
+      </button>
+    </div>
   </form>
-</section>
+</div>

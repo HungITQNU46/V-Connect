@@ -17,26 +17,22 @@ const adminNav = [
 
 const organizerNav = [
   { label: "Tổng quan", href: "/organizer", icon: "layout-dashboard" },
-  { label: "Chiến dịch", href: "/organizer/campaigns", icon: "megaphone" },
-  { label: "Đăng ký", href: "/organizer/registrations", icon: "clipboard-list" },
-  { label: "Tình nguyện viên", href: "/organizer/volunteers", icon: "users-round" },
-  { label: "Điểm danh", href: "/organizer/attendance", icon: "list-checks" },
-  { label: "Quyên góp tiền", href: "/organizer/donations/money", icon: "hand-coins" },
-  { label: "Hiện vật & kho", href: "/organizer/donations/items", icon: "boxes" },
-  { label: "Phân bổ nguồn lực", href: "/organizer/resources", icon: "package-check" },
-  { label: "Thu chi", href: "/organizer/finance", icon: "receipt" },
-  { label: "Báo cáo", href: "/organizer/reports", icon: "chart-no-axes-column-increasing" },
-  { label: "Cài đặt tổ chức", href: "/organizer/settings", icon: "settings-2" }
+  { label: "Hoạt động & Điều phối", href: "/organizer/activities", icon: "megaphone" },
+  { label: "Xét duyệt & Phân công", href: "/organizer/assignments", icon: "clipboard-list" },
+  { label: "Điểm danh & Nghiệm thu", href: "/organizer/attendance", icon: "qr-code" },
+  { label: "Chiến dịch Tiếp sức", href: "/organizer/support", icon: "heart-handshake" },
+  { label: "Thống kê & Báo cáo", href: "/organizer/reports", icon: "chart-no-axes-column-increasing" }
 ];
 
 function renderDashboard(res, role, page, data = {}) {
   const nav = role === "admin" ? adminNav : organizerNav;
+  const fullPath = `${res.req.baseUrl || ""}${res.req.path === "/" ? "" : res.req.path}` || "/";
   return res.render("dashboard/layout", {
     title: data.title || page.title,
     role,
     user: res.req.user,
     nav,
-    activePath: data.activePath || res.req.path,
+    activePath: data.activePath || fullPath,
     pageView: page.view,
     ...data
   });
@@ -208,12 +204,14 @@ module.exports = {
     }
   },
 
-  organizerUnavailable(title) {
+  organizerUnavailable(title, options = {}) {
     return (req, res) => renderDashboard(res, "organizer", {
       title,
       view: "pages/unavailable"
     }, {
       featureTitle: title,
+      featureSubtitle: options.subtitle || "Trang thuộc phạm vi giao diện quản lý V-CONNECT.",
+      features: options.features || [],
       limitation: "Backend hiện chưa có model, API hoặc quy trình cho chức năng này. Trang không hiển thị dữ liệu mẫu và chưa gửi/lưu thao tác."
     });
   },

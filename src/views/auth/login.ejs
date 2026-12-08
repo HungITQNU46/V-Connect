@@ -12,6 +12,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .auth-input-wrap select {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      padding: 0 0.25rem;
+    }
+  </style>
 </head>
 <body class="auth-page">
   <header class="auth-topbar">
@@ -22,10 +32,7 @@
         <span class="auth-brand-tagline">Kết nối Tình nguyện & Điều phối Nguồn lực</span>
       </span>
     </a>
-    <a class="auth-home-link" href="/">
-      <i data-lucide="arrow-left"></i>
-      <span>Về trang chủ</span>
-    </a>
+
   </header>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" aria-pressed="false" title="Chuyển sang chế độ tối">
     <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
@@ -60,6 +67,17 @@
 
       <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
       <form class="auth-form" action="/auth/login" method="post">
+        <div class="auth-field">
+          <label for="role">Vai trò</label>
+          <div class="auth-input-wrap">
+            <i data-lucide="user-round" aria-hidden="true"></i>
+            <select id="role" name="role" required>
+              <option value="volunteer" selected>Tình nguyện viên</option>
+              <option value="organizer">Ban tổ chức</option>
+            </select>
+          </div>
+        </div>
+
         <div class="auth-field">
           <label for="email">Email</label>
           <div class="auth-input-wrap">

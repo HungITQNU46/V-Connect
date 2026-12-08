@@ -4,7 +4,7 @@ const jwt = require("../utils/jwt");
 function dashboardPath(role) {
   if (role === "admin") return "/admin";
   if (role === "organizer") return "/organizer";
-  return "/";
+  return "/volunteer";
 }
 
 function setSessionCookie(res, token) {
@@ -25,6 +25,7 @@ module.exports = {
     try {
       const email = String(req.body.email || "").trim().toLowerCase();
       const password = String(req.body.password || "");
+      const selectedRole = String(req.body.role || "").trim();
       if (!email || !password || password.length > 256) {
         return res.status(400).render("auth/login", { error: "Vui lòng nhập email và mật khẩu." });
       }
@@ -32,6 +33,14 @@ module.exports = {
       const user = await authService.login(email, password);
       if (!user) {
         return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác." });
+      }
+      if (
+        user.role !== "admin" &&
+        selectedRole &&
+        ["volunteer", "organizer", "admin"].includes(selectedRole) &&
+        user.role !== selectedRole
+      ) {
+        return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản." });
       }
 
       setSessionCookie(res, jwt.sign(user._id));

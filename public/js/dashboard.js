@@ -1,25 +1,20 @@
 (() => {
-  const sidebar = document.getElementById("dashboard-sidebar");
-  const menuButton = document.querySelector(".mobile-menu");
-  const overlay = document.querySelector("[data-sidebar-overlay]");
-  if (!sidebar || !menuButton || !overlay) return;
+  const toolbarToggle = document.querySelector("[data-toggle-toolbar]");
+  const toolbarLogo = toolbarToggle?.querySelector(".vol-brand-mark");
 
-  const closeMenu = () => {
-    sidebar.classList.remove("is-open");
-    overlay.classList.remove("is-visible");
-    menuButton.setAttribute("aria-expanded", "false");
-  };
-  const toggleMenu = () => {
-    const isOpen = sidebar.classList.toggle("is-open");
-    overlay.classList.toggle("is-visible", isOpen);
-    menuButton.setAttribute("aria-expanded", String(isOpen));
-  };
-
-  menuButton.addEventListener("click", toggleMenu);
-  overlay.addEventListener("click", closeMenu);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMenu();
+  toolbarToggle?.addEventListener("click", () => {
+    const isCollapsed = document.body.classList.toggle("vol-toolbar-collapsed");
+    toolbarToggle.setAttribute("aria-expanded", String(!isCollapsed));
+    toolbarLogo?.classList.remove("is-spinning");
+    void toolbarLogo?.offsetWidth;
+    toolbarLogo?.classList.add("is-spinning");
   });
 
-  if (window.lucide) window.lucide.createIcons();
+  toolbarLogo?.addEventListener("animationend", () => {
+    toolbarLogo.classList.remove("is-spinning");
+  });
+
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
 })();
