@@ -42,5 +42,16 @@ module.exports = {
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user || !(await verifyPassword(password, user.passwordHash))) return null;
     return user;
+  },
+
+  async changePassword(userId, currentPassword, newPassword) {
+    const user = await User.findById(userId).select("passwordHash");
+    if (!user) return { ok: false, reason: "NOT_FOUND" };
+    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+      return { ok: false, reason: "INVALID_CURRENT" };
+    }
+    const passwordHash = await hashPassword(newPassword);
+    await User.updateOne({ _id: userId }, { $set: { passwordHash } });
+    return { ok: true };
   }
 };

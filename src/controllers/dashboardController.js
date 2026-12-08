@@ -1,6 +1,7 @@
 const Notification = require("../models/Notification");
 const Post = require("../models/Post");
 const User = require("../models/User");
+const authService = require("../services/authService");
 
 const PAGE_SIZE = 10;
 
@@ -220,7 +221,7 @@ module.exports = {
     return renderDashboard(res, "organizer", {
       title: "Cài đặt tổ chức",
       view: "pages/settings"
-    }, { account: req.user, notice: null });
+    }, { account: req.user, notice: null, noticeType: null, passwordNotice: null, passwordNoticeType: null });
   },
 
   async updateOrganizerSettings(req, res, next) {
@@ -228,20 +229,46 @@ module.exports = {
       const organizationName = String(req.body.organizationName || "").trim();
       const name = String(req.body.name || "").trim();
       const phone = String(req.body.phone || "").trim();
+      const hasAvatarField = typeof req.body.avatar === "string";
+      const avatar = hasAvatarField ? req.body.avatar.trim() : undefined;
       if (!organizationName || !name || !phone || organizationName.length > 120 || name.length > 120 || phone.length > 30) {
         return renderDashboard(res.status(400), "organizer", {
           title: "Cài đặt tổ chức",
           view: "pages/settings"
-        }, { account: req.user, notice: "Vui lòng nhập tên tổ chức, người đại diện và số điện thoại hợp lệ." });
+        }, {
+          account: req.user,
+          notice: "Vui lòng nhập tên tổ chức, người đại diện và số điện thoại hợp lệ.",
+          noticeType: "error",
+          passwordNotice: null,
+          passwordNoticeType: null
+        });
       }
+      if (hasAvatarField && avatar) {
+        const match = avatar.match(/^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+        const byteLength = match ? Buffer.byteLength(match[2], "base64") : 0;
+        if (!match || byteLength === 0 || byteLength > 1024 * 1024) {
+          return renderDashboard(res.status(400), "organizer", {
+            title: "Cài đặt tổ chức",
+            view: "pages/settings"
+          }, {
+            account: req.user,
+            notice: "Vui lòng chọn ảnh PNG, JPG, WEBP hoặc GIF có dung lượng tối đa 1 MB.",
+            noticeType: "error",
+            passwordNotice: null,
+            passwordNoticeType: null
+          });
+        }
+      }
+      const updateFields = { organizationName, name, phone };
+      if (hasAvatarField) updateFields.avatar = avatar;
       const updateResult = await User.updateOne(
         { _id: req.user._id, role: "organizer" },
-        { $set: { organizationName, name, phone } }
+        { $set: updateFields }
       );
       if (!updateResult.matchedCount) {
         return res.status(404).type("text/plain").send("Không tìm thấy tài khoản Organizer.");
       }
-      const account = await User.findById(req.user._id).select("name email role organizationName phone");
+      const account = await User.findById(req.user._id).select("name email role organizationName phone avatar");
       if (!account) {
         return res.status(404).type("text/plain").send("Không tìm thấy tài khoản Organizer.");
       }
@@ -249,7 +276,51 @@ module.exports = {
       return renderDashboard(res, "organizer", {
         title: "Cài đặt tổ chức",
         view: "pages/settings"
-      }, { account, notice: "Thông tin tổ chức đã được cập nhật." });
+      }, {
+        account,
+        notice: "Thông tin tổ chức đã được cập nhật.",
+        noticeType: "success",
+        passwordNotice: null,
+        passwordNoticeType: null
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateOrganizerPassword(req, res, next) {
+    try {
+      const currentPassword = String(req.body.currentPassword || "");
+      const newPassword = String(req.body.newPassword || "");
+      const confirmPassword = String(req.body.confirmPassword || "");
+      const renderPasswordFeedback = (status, passwordNotice, passwordNoticeType) =>
+        renderDashboard(res.status(status), "organizer", {
+          title: "Cài đặt tổ chức",
+          view: "pages/settings"
+        }, { account: req.user, notice: null, noticeType: null, passwordNotice, passwordNoticeType });
+
+      if (!currentPassword || currentPassword.length > 256) {
+        return renderPasswordFeedback(400, "Vui lòng nhập mật khẩu hiện tại.", "error");
+      }
+      if (newPassword.length < 8 || newPassword.length > 256) {
+        return renderPasswordFeedback(400, "Mật khẩu mới phải có từ 8 đến 256 ký tự.", "error");
+      }
+      if (newPassword !== confirmPassword) {
+        return renderPasswordFeedback(400, "Mật khẩu nhập lại chưa khớp.", "error");
+      }
+      if (newPassword === currentPassword) {
+        return renderPasswordFeedback(400, "Mật khẩu mới phải khác mật khẩu hiện tại.", "error");
+      }
+
+      const result = await authService.changePassword(req.user._id, currentPassword, newPassword);
+      if (!result.ok) {
+        if (result.reason === "NOT_FOUND") {
+          return res.status(404).type("text/plain").send("Không tìm thấy tài khoản Organizer.");
+        }
+        return renderPasswordFeedback(400, "Mật khẩu hiện tại không chính xác.", "error");
+      }
+
+      return renderPasswordFeedback(200, "Mật khẩu đã được cập nhật thành công.", "success");
     } catch (error) {
       next(error);
     }

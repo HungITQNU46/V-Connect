@@ -70,6 +70,7 @@ organizer.get("/support", dashboardController.organizerUnavailable(organizerModu
 organizer.get("/reports", dashboardController.organizerUnavailable(organizerModules.reports.title, organizerModules.reports));
 organizer.get("/settings", dashboardController.organizerSettings);
 organizer.post("/settings", dashboardController.updateOrganizerSettings);
+organizer.post("/settings/password", dashboardController.updateOrganizerPassword);
 
 // Backward-compatible redirects for previous organizer paths
 organizer.get(["/campaigns", "/campaigns/new", "/campaigns/:id/edit"], (req, res) => res.redirect("/organizer/activities"));

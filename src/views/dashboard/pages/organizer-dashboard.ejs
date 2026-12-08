@@ -1,8 +1,8 @@
 <div class="vol-section-heading">
   <div>
     <span class="vol-section-kicker">KHÔNG GIAN BAN TỔ CHỨC</span>
-    <h2>Xin chào, <%= accountName || "Ban tổ chức" %></h2>
-    <p><%= accountOrganization || "Quản lý thông tin tổ chức và theo dõi các hoạt động hiện có." %></p>
+    <h2>Xin chào, <%= accountOrganization || accountName || "Ban tổ chức" %></h2>
+    <p><%= accountName ? `Người đại diện: ${accountName}` : "Quản lý thông tin tổ chức và theo dõi các hoạt động hiện có." %></p>
   </div>
   <a class="vol-button vol-button-primary" href="/organizer/activities/new">
     <i data-lucide="plus"></i>Tạo hoạt động

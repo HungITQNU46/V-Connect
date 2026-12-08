@@ -11,12 +11,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261206">
-  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261206">
+  <link rel="stylesheet" href="/css/style.css?v=20261209b">
+  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261209b">
 </head>
 <body class="volunteer-page">
   <%
-    const userName = (user && user.name) ? user.name : (role === "organizer" ? "Ban tổ chức" : role === "admin" ? "Quản trị viên" : "Tài khoản");
+    const userName = role === "organizer"
+      ? ((user && user.organizationName) || (user && user.name) || "Ban tổ chức")
+      : ((user && user.name) || (role === "admin" ? "Quản trị viên" : "Tài khoản"));
     const initials = userName.trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join("").toUpperCase() || "VC";
     const roleLabel = role === "admin" ? "Quản trị viên" : role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên";
     const spaceSubtitle = role === "admin" ? "Trang quản trị viên" : role === "organizer" ? "Trang ban tổ chức" : "Trang tình nguyện viên";
@@ -33,13 +35,13 @@
     </button>
     <% if (role === "organizer") { %>
       <a class="vol-user-button" href="/organizer/settings" aria-label="Cài đặt hồ sơ tổ chức">
-        <span class="vol-avatar"><%= initials %></span>
+        <span class="vol-avatar"><% if (user && user.avatar) { %><img src="<%= user.avatar %>" alt="Ảnh đại diện <%= userName %>"><% } else { %><%= initials %><% } %></span>
         <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
         <i data-lucide="chevron-down" aria-hidden="true"></i>
       </a>
     <% } else { %>
       <div class="vol-user-button">
-        <span class="vol-avatar"><%= initials %></span>
+        <span class="vol-avatar"><% if (user && user.avatar) { %><img src="<%= user.avatar %>" alt="Ảnh đại diện <%= userName %>"><% } else { %><%= initials %><% } %></span>
         <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
       </div>
     <% } %>
@@ -74,7 +76,7 @@
   </main>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/dashboard.js?v=20261206" defer></script>
-  <script src="/js/theme.js?v=20261206" defer></script>
+  <script src="/js/dashboard.js?v=20261209c" defer></script>
+  <script src="/js/theme.js?v=20261209c" defer></script>
 </body>
 </html>
