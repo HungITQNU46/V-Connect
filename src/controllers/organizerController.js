@@ -1,0 +1,1694 @@
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const QRCode = require("qrcode");
+const Activity = require("../models/Activity");
+const Contribution = require("../models/Contribution");
+const Notification = require("../models/Notification");
+const Registration = require("../models/Registration");
+const SupportCampaign = require("../models/SupportCampaign");
+const User = require("../models/User");
+const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
+
+const CATEGORIES = ["Môi trường", "Cứu trợ khẩn cấp", "Giáo dục", "Y tế cộng đồng", "An sinh xã hội"];
+const BADGES = [
+  "Tình nguyện viên xuất sắc",
+  "Nhiệt huyết cộng đồng",
+  "Người dẫn đầu",
+  "Trái tim xanh",
+  "Hỗ trợ tận tâm"
+];
+
+function isValidId(id) {
+  return mongoose.Types.ObjectId.isValid(String(id || ""));
+}
+
+function toArray(value) {
+  if (Array.isArray(value)) return value;
+  if (value === undefined || value === null) return [];
+  return [value];
+}
+
+function parseList(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+}
+
+function parseDateInput(value, fallback = null) {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? fallback : date;
+}
+
+function parseTasksFromBody(body) {
+  const names = toArray(body.taskName);
+  const neededList = toArray(body.taskNeeded);
+  const reqSkillsList = toArray(body.taskRequiredSkills);
+  const prefSkillsList = toArray(body.taskPreferredSkills);
+  const ids = toArray(body.taskId);
+
+  const tasks = [];
+  const count = Math.max(names.length, neededList.length);
+  for (let i = 0; i < count; i += 1) {
+    const name = String(names[i] || "").trim().slice(0, 140);
+    if (!name) continue;
+    const needed = Math.max(1, Math.min(5000, Number.parseInt(neededList[i], 10) || 1));
+    const task = {
+      name,
+      needed,
+      requiredSkills: parseList(reqSkillsList[i]),
+      preferredSkills: parseList(prefSkillsList[i])
+    };
+    if (ids[i] && isValidId(ids[i])) {
+      task._id = new mongoose.Types.ObjectId(String(ids[i]));
+    }
+    tasks.push(task);
+  }
+  return tasks;
+}
+
+function parseNeededItemsFromBody(body) {
+  const names = toArray(body.itemName);
+  const qtyList = toArray(body.itemTargetQty);
+  const units = toArray(body.itemUnit);
+  const ids = toArray(body.itemId);
+
+  const items = [];
+  const count = Math.max(names.length, qtyList.length);
+  for (let i = 0; i < count; i += 1) {
+    const name = String(names[i] || "").trim().slice(0, 140);
+    if (!name) continue;
+    const targetQty = Math.max(1, Math.min(1000000, Number.parseInt(qtyList[i], 10) || 1));
+    const unit = String(units[i] || "phần").trim().slice(0, 30) || "phần";
+    const item = { name, targetQty, unit };
+    if (ids[i] && isValidId(ids[i])) {
+      item._id = new mongoose.Types.ObjectId(String(ids[i]));
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+function validateDataImage(dataUrl) {
+  if (!dataUrl) return { ok: true, value: "" };
+  const trimmed = String(dataUrl).trim();
+  const match = trimmed.match(/^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+  const byteLength = match ? Buffer.byteLength(match[2], "base64") : 0;
+  if (!match || byteLength === 0 || byteLength > 1024 * 1024) {
+    return { ok: false, value: "" };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function normalizeSkill(skill) {
+  return String(skill || "").trim().toLocaleLowerCase("vi");
+}
+
+function computeCandidateMatch(skills, availability, task) {
+  const candidateSkills = new Set((skills || []).map(normalizeSkill).filter(Boolean));
+  const reqSkills = (task?.requiredSkills || []).map(normalizeSkill).filter(Boolean);
+  const prefSkills = (task?.preferredSkills || []).map(normalizeSkill).filter(Boolean);
+
+  let matchedRequired = 0;
+  reqSkills.forEach((s) => {
+    if (candidateSkills.has(s)) matchedRequired += 1;
+  });
+  let matchedPreferred = 0;
+  prefSkills.forEach((s) => {
+    if (candidateSkills.has(s)) matchedPreferred += 1;
+  });
+
+  const reqWeight = reqSkills.length ? (matchedRequired / reqSkills.length) * 65 : 50;
+  const prefWeight = prefSkills.length ? (matchedPreferred / prefSkills.length) * 20 : 15;
+  const availBonus = Array.isArray(availability) && availability.length ? 15 : 5;
+  const score = Math.min(100, Math.round(reqWeight + prefWeight + availBonus));
+
+  return {
+    score,
+    matchedRequired,
+    totalRequired: reqSkills.length,
+    matchedPreferred,
+    totalPreferred: prefSkills.length
+  };
+}
+
+function computeUnderstaffedTasks(activities, registrations) {
+  const counts = new Map();
+  registrations.forEach((reg) => {
+    if (!["approved", "completed"].includes(reg.status)) return;
+    if (!reg.taskId) return;
+    const key = `${String(reg.activity)}:${String(reg.taskId)}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+
+  const alerts = [];
+  activities.forEach((act) => {
+    if (act.status !== "open") return;
+    (act.tasks || []).forEach((task) => {
+      const key = `${String(act._id)}:${String(task._id)}`;
+      const assigned = counts.get(key) || 0;
+      const missing = Math.max(0, (task.needed || 0) - assigned);
+      if (missing > 0) {
+        alerts.push({
+          activityId: String(act._id),
+          activityTitle: act.title,
+          taskId: String(task._id),
+          taskName: task.name,
+          assigned,
+          needed: task.needed,
+          missing,
+          requiredSkills: task.requiredSkills || []
+        });
+      }
+    });
+  });
+  return alerts;
+}
+
+async function recalculateCampaignProgress(campaignId) {
+  const campaign = await SupportCampaign.findById(campaignId);
+  if (!campaign) return null;
+
+  const confirmed = await Contribution.find({
+    campaign: campaignId,
+    status: "confirmed"
+  }).lean();
+
+  let raisedAmount = 0;
+  const itemTotals = new Map();
+  confirmed.forEach((c) => {
+    if (c.kind === "money") {
+      raisedAmount += Number(c.amount) || 0;
+    } else if (c.kind === "items" && c.itemName) {
+      const key = c.itemName.trim().toLocaleLowerCase("vi");
+      itemTotals.set(key, (itemTotals.get(key) || 0) + (Number(c.itemQuantity) || 0));
+    }
+  });
+
+  campaign.raisedAmount = raisedAmount;
+  campaign.neededItems.forEach((item) => {
+    const key = item.name.trim().toLocaleLowerCase("vi");
+    item.receivedQty = itemTotals.get(key) || 0;
+  });
+  await campaign.save();
+  return campaign;
+}
+
+function csvCell(value) {
+  let text = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function buildCsv(headers, rows) {
+  const lines = [headers.map(csvCell).join(",")];
+  rows.forEach((row) => {
+    lines.push(row.map(csvCell).join(","));
+  });
+  return `\uFEFF${lines.join("\r\n")}`;
+}
+
+function formatDateVi(date) {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("vi-VN");
+}
+
+function formatDateInput(date) {
+  if (!date) return "";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
+}
+
+async function collectOrganizerReportData(organizerId) {
+  const [activities, registrations, campaigns, contributions] = await Promise.all([
+    Activity.find({ organizer: organizerId }).sort({ createdAt: -1 }).lean(),
+    Registration.find({ organizer: organizerId }).populate("activity", "title startDate location").sort({ createdAt: -1 }).lean(),
+    SupportCampaign.find({ organizer: organizerId }).sort({ createdAt: -1 }).lean(),
+    Contribution.find({ organizer: organizerId }).populate("campaign", "title").sort({ createdAt: -1 }).lean()
+  ]);
+
+  const approvedCount = registrations.filter((r) => ["approved", "completed"].includes(r.status)).length;
+  const completedCount = registrations.filter((r) => r.status === "completed").length;
+  const pendingCount = registrations.filter((r) => r.status === "pending").length;
+  const verifiedHours = registrations.reduce((sum, r) => sum + (Number(r.verifiedHours) || 0), 0);
+  const certificatesCount = registrations.filter((r) => Boolean(r.certificateCode)).length;
+
+  const totalRaised = campaigns.reduce((sum, c) => sum + (Number(c.raisedAmount) || 0), 0);
+  const totalTarget = campaigns.reduce((sum, c) => sum + (Number(c.targetAmount) || 0), 0);
+  const totalDisbursed = campaigns.reduce(
+    (sum, c) => sum + (c.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0),
+    0
+  );
+  const confirmedItemsCount = contributions
+    .filter((c) => c.kind === "items" && c.status === "confirmed")
+    .reduce((sum, c) => sum + (Number(c.itemQuantity) || 0), 0);
+
+  const activityRows = activities.map((act) => {
+    const actRegs = registrations.filter((r) => String(r.activity?._id || r.activity) === String(act._id));
+    const approved = actRegs.filter((r) => ["approved", "completed"].includes(r.status)).length;
+    const completed = actRegs.filter((r) => r.status === "completed").length;
+    const hours = actRegs.reduce((sum, r) => sum + (Number(r.verifiedHours) || 0), 0);
+    return {
+      ...act,
+      totalApplicants: actRegs.length,
+      approvedCount: approved,
+      completedCount: completed,
+      verifiedHours: hours
+    };
+  });
+
+  const campaignRows = campaigns.map((camp) => {
+    const campContribs = contributions.filter((c) => String(c.campaign?._id || c.campaign) === String(camp._id));
+    const confirmedContribs = campContribs.filter((c) => c.status === "confirmed");
+    const disbursed = (camp.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0);
+    const itemsReceived = confirmedContribs
+      .filter((c) => c.kind === "items")
+      .reduce((s, c) => s + (Number(c.itemQuantity) || 0), 0);
+    return {
+      ...camp,
+      contributionCount: campContribs.length,
+      confirmedCount: confirmedContribs.length,
+      disbursedAmount: disbursed,
+      itemsReceived
+    };
+  });
+
+  return {
+    activities,
+    registrations,
+    campaigns,
+    contributions,
+    activityRows,
+    campaignRows,
+    summary: {
+      totalActivities: activities.length,
+      openActivities: activities.filter((a) => a.status === "open").length,
+      totalRegistrations: registrations.length,
+      pendingRegistrations: pendingCount,
+      approvedParticipants: approvedCount,
+      completedParticipants: completedCount,
+      verifiedHours: Math.round(verifiedHours * 10) / 10,
+      certificatesCount,
+      totalCampaigns: campaigns.length,
+      activeCampaigns: campaigns.filter((c) => c.status === "active").length,
+      totalRaised,
+      totalTarget,
+      totalDisbursed,
+      confirmedItemsCount
+    }
+  };
+}
+
+module.exports = {
+  // =========================================================================
+  // 0. TỔNG QUAN BAN TỔ CHỨC
+  // =========================================================================
+  async dashboard(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const [report, notificationCount] = await Promise.all([
+        collectOrganizerReportData(organizerId),
+        Notification.countDocuments({ recipient: organizerId })
+      ]);
+      const understaffedAlerts = computeUnderstaffedTasks(report.activities, report.registrations);
+
+      return renderDashboard(res, "organizer", {
+        title: "Không gian tổ chức",
+        view: "pages/organizer-dashboard"
+      }, {
+        accountName: req.user.name,
+        accountOrganization: req.user.organizationName,
+        summary: report.summary,
+        notificationCount,
+        recentActivities: report.activityRows.slice(0, 4),
+        recentCampaigns: report.campaignRows.slice(0, 3),
+        understaffedAlerts: understaffedAlerts.slice(0, 4),
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 1. TỔ CHỨC & ĐIỀU PHỐI HOẠT ĐỘNG
+  // =========================================================================
+  async activitiesPage(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const statusFilter = ["open", "closed", "completed"].includes(req.query.status) ? req.query.status : "";
+      const query = String(req.query.q || "").trim().slice(0, 100);
+      const editId = isValidId(req.query.edit) ? req.query.edit : "";
+
+      const filter = { organizer: organizerId };
+      if (statusFilter) filter.status = statusFilter;
+      if (query) {
+        const regex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        filter.$or = [{ title: regex }, { location: regex }, { category: regex }];
+      }
+
+      const [activities, registrations, editingActivity] = await Promise.all([
+        Activity.find(filter).sort({ createdAt: -1 }).lean(),
+        Registration.find({ organizer: organizerId }).select("activity taskId status").lean(),
+        editId ? Activity.findOne({ _id: editId, organizer: organizerId }).lean() : Promise.resolve(null)
+      ]);
+
+      const regStatsByActivity = new Map();
+      const regStatsByTask = new Map();
+      registrations.forEach((reg) => {
+        const actKey = String(reg.activity);
+        const cur = regStatsByActivity.get(actKey) || { pending: 0, approved: 0, completed: 0 };
+        if (reg.status === "pending") cur.pending += 1;
+        if (reg.status === "approved") cur.approved += 1;
+        if (reg.status === "completed") cur.completed += 1;
+        regStatsByActivity.set(actKey, cur);
+
+        if (reg.taskId && ["approved", "completed"].includes(reg.status)) {
+          const tKey = `${actKey}:${String(reg.taskId)}`;
+          regStatsByTask.set(tKey, (regStatsByTask.get(tKey) || 0) + 1);
+        }
+      });
+
+      const enrichedActivities = activities.map((act) => {
+        const st = regStatsByActivity.get(String(act._id)) || { pending: 0, approved: 0, completed: 0 };
+        return {
+          ...act,
+          stats: { ...st, filled: st.approved + st.completed },
+          tasks: (act.tasks || []).map((t) => ({
+            ...t,
+            filled: regStatsByTask.get(`${String(act._id)}:${String(t._id)}`) || 0
+          }))
+        };
+      });
+
+      return renderDashboard(res, "organizer", {
+        title: "Tổ chức & Điều phối hoạt động",
+        view: "pages/organizer-activities"
+      }, {
+        ...readFlash(req),
+        activities: enrichedActivities,
+        editingActivity,
+        categories: CATEGORIES,
+        query,
+        statusFilter,
+        showCreateForm: req.query.new === "1" || Boolean(editingActivity),
+        formatDateVi,
+        formatDateInput
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createActivity(req, res, next) {
+    try {
+      const title = String(req.body.title || "").trim().slice(0, 160);
+      const description = String(req.body.description || "").trim().slice(0, 2000);
+      const category = CATEGORIES.includes(req.body.category) ? req.body.category : "An sinh xã hội";
+      const location = String(req.body.location || "").trim().slice(0, 200);
+      const startDate = parseDateInput(req.body.startDate);
+      const endDate = parseDateInput(req.body.endDate, startDate);
+      const timeRange = String(req.body.timeRange || "").trim().slice(0, 60);
+      const tasks = parseTasksFromBody(req.body);
+      const taskSum = tasks.reduce((s, t) => s + t.needed, 0);
+      const totalNeeded = Math.max(
+        1,
+        Math.min(10000, Number.parseInt(req.body.totalNeeded, 10) || taskSum || 10)
+      );
+      const coverCheck = validateDataImage(req.body.coverImage);
+
+      if (!title || !location || !startDate) {
+        return redirectWithFlash(res, "/organizer/activities?new=1", "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
+      }
+      if (!coverCheck.ok) {
+        return redirectWithFlash(res, "/organizer/activities?new=1", "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+      }
+
+      const finalTasks = tasks.length
+        ? tasks
+        : [{ name: "Nhiệm vụ tình nguyện chung", needed: totalNeeded, requiredSkills: [], preferredSkills: [] }];
+
+      await Activity.create({
+        organizer: req.user._id,
+        title,
+        description,
+        coverImage: coverCheck.value,
+        category,
+        location,
+        startDate,
+        endDate,
+        timeRange,
+        totalNeeded: Math.max(totalNeeded, finalTasks.reduce((s, t) => s + t.needed, 0)),
+        tasks: finalTasks,
+        status: "open"
+      });
+
+      return redirectWithFlash(res, "/organizer/activities", "success", `Đã tạo hoạt động "${title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateActivity(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Mã hoạt động không hợp lệ.");
+      }
+
+      const activity = await Activity.findOne({ _id: id, organizer: req.user._id });
+      if (!activity) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động cần chỉnh sửa.");
+      }
+
+      const title = String(req.body.title || "").trim().slice(0, 160);
+      const description = String(req.body.description || "").trim().slice(0, 2000);
+      const category = CATEGORIES.includes(req.body.category) ? req.body.category : activity.category;
+      const location = String(req.body.location || "").trim().slice(0, 200);
+      const startDate = parseDateInput(req.body.startDate, activity.startDate);
+      const endDate = parseDateInput(req.body.endDate, startDate);
+      const timeRange = String(req.body.timeRange || "").trim().slice(0, 60);
+      const tasks = parseTasksFromBody(req.body);
+      const hasCoverField = typeof req.body.coverImage === "string";
+      const coverCheck = hasCoverField ? validateDataImage(req.body.coverImage) : { ok: true, value: activity.coverImage || "" };
+
+      if (!title || !location || !startDate) {
+        return redirectWithFlash(res, `/organizer/activities?edit=${id}`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
+      }
+      if (!coverCheck.ok) {
+        return redirectWithFlash(res, `/organizer/activities?edit=${id}`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+      }
+
+      const finalTasks = tasks.length ? tasks : activity.tasks;
+      const taskSum = finalTasks.reduce((s, t) => s + (Number(t.needed) || 0), 0);
+      const totalNeeded = Math.max(
+        1,
+        Math.min(10000, Number.parseInt(req.body.totalNeeded, 10) || taskSum || activity.totalNeeded)
+      );
+
+      activity.title = title;
+      activity.description = description;
+      if (hasCoverField) activity.coverImage = coverCheck.value;
+      activity.category = category;
+      activity.location = location;
+      activity.startDate = startDate;
+      activity.endDate = endDate;
+      activity.timeRange = timeRange;
+      activity.totalNeeded = Math.max(totalNeeded, taskSum);
+      activity.tasks = finalTasks;
+      await activity.save();
+
+      // Sync task names on existing registrations if task title was edited
+      for (const task of activity.tasks) {
+        await Registration.updateMany(
+          { activity: activity._id, taskId: task._id },
+          { $set: { taskName: task.name } }
+        );
+      }
+
+      return redirectWithFlash(res, "/organizer/activities", "success", `Đã cập nhật hoạt động "${title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateActivityStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const status = ["open", "closed", "completed"].includes(req.body.status) ? req.body.status : null;
+      if (!isValidId(id) || !status) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Yêu cầu thay đổi trạng thái không hợp lệ.");
+      }
+
+      const updated = await Activity.findOneAndUpdate(
+        { _id: id, organizer: req.user._id },
+        { $set: { status } },
+        { new: true }
+      );
+      if (!updated) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động.");
+      }
+
+      const label = status === "open" ? "mở đăng ký" : status === "closed" ? "đóng đăng ký" : "hoàn thành";
+      return redirectWithFlash(res, "/organizer/activities", "success", `Đã chuyển hoạt động "${updated.title}" sang trạng thái ${label}.`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async deleteActivity(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Mã hoạt động không hợp lệ.");
+      }
+
+      const deleted = await Activity.findOneAndDelete({ _id: id, organizer: req.user._id });
+      if (!deleted) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động cần xóa.");
+      }
+      await Registration.deleteMany({ activity: id, organizer: req.user._id });
+      return redirectWithFlash(res, "/organizer/activities", "success", `Đã xóa hoạt động "${deleted.title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async notifyActivityVolunteers(req, res, next) {
+    try {
+      const { id } = req.params;
+      const title = String(req.body.title || "Thông báo từ ban tổ chức").trim().slice(0, 120);
+      const message = String(req.body.message || "").trim().slice(0, 500);
+      if (!isValidId(id) || !message) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Vui lòng nhập nội dung thông báo gửi tình nguyện viên.");
+      }
+
+      const activity = await Activity.findOne({ _id: id, organizer: req.user._id });
+      if (!activity) {
+        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động.");
+      }
+
+      const regs = await Registration.find({
+        activity: activity._id,
+        organizer: req.user._id,
+        status: { $in: ["pending", "approved"] }
+      }).select("volunteer").lean();
+
+      const recipientIds = [...new Set(regs.map((r) => (r.volunteer ? String(r.volunteer) : null)).filter(Boolean))];
+      if (recipientIds.length) {
+        await Notification.insertMany(
+          recipientIds.map((recipient) => ({
+            recipient,
+            sender: req.user._id,
+            activity: activity._id,
+            type: "activity_update",
+            title: `[${activity.title}] ${title}`,
+            message
+          }))
+        );
+      }
+
+      activity.announcements.unshift({
+        title,
+        message,
+        recipientCount: regs.length,
+        sentAt: new Date()
+      });
+      await activity.save();
+
+      return redirectWithFlash(
+        res,
+        "/organizer/activities",
+        "success",
+        `Đã gửi thông báo "${title}" tới ${regs.length} tình nguyện viên của hoạt động (${recipientIds.length} thông báo hệ thống).`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 2. XÉT DUYỆT & PHÂN CÔNG
+  // =========================================================================
+  async assignmentsPage(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const selectedActivityId = isValidId(req.query.activityId) ? req.query.activityId : "";
+      const statusFilter = ["pending", "approved", "rejected", "completed"].includes(req.query.status)
+        ? req.query.status
+        : "";
+
+      const [activities, allRegistrations, volunteerUsers] = await Promise.all([
+        Activity.find({ organizer: organizerId }).sort({ createdAt: -1 }).lean(),
+        Registration.find({ organizer: organizerId })
+          .populate("activity", "title location startDate tasks status")
+          .sort({ createdAt: -1 })
+          .lean(),
+        User.find({ role: "volunteer" })
+          .select("name email phone skills availability region")
+          .sort({ createdAt: -1 })
+          .limit(50)
+          .lean()
+      ]);
+
+      const understaffedAlerts = computeUnderstaffedTasks(activities, allRegistrations);
+
+      const filteredRegistrations = allRegistrations.filter((reg) => {
+        const actId = String(reg.activity?._id || reg.activity || "");
+        if (selectedActivityId && actId !== selectedActivityId) return false;
+        if (statusFilter && reg.status !== statusFilter) return false;
+        return true;
+      });
+
+      const enrichedRegistrations = filteredRegistrations.map((reg) => {
+        const actTasks = reg.activity?.tasks || [];
+        const assignedTask = actTasks.find((t) => String(t._id) === String(reg.taskId)) || actTasks[0] || null;
+        const match = computeCandidateMatch(reg.skills, reg.availability, assignedTask);
+        return { ...reg, match };
+      });
+
+      // Suggest top matching volunteers for the selected or first open activity's understaffed task
+      const focusActivity =
+        activities.find((a) => String(a._id) === selectedActivityId) ||
+        activities.find((a) => a.status === "open") ||
+        activities[0] ||
+        null;
+
+      const suggestions = [];
+      if (focusActivity) {
+        const registeredVolunteerIds = new Set(
+          allRegistrations
+            .filter((r) => String(r.activity?._id || r.activity) === String(focusActivity._id) && r.volunteer)
+            .map((r) => String(r.volunteer))
+        );
+        const focusTask = (focusActivity.tasks || [])[0] || null;
+        volunteerUsers.forEach((vol) => {
+          if (registeredVolunteerIds.has(String(vol._id))) return;
+          const match = computeCandidateMatch(vol.skills, vol.availability, focusTask);
+          suggestions.push({
+            volunteer: vol,
+            match,
+            recommendedTask: focusTask
+          });
+        });
+        suggestions.sort((a, b) => b.match.score - a.match.score);
+      }
+
+      return renderDashboard(res, "organizer", {
+        title: "Xét duyệt & Phân công",
+        view: "pages/organizer-assignments"
+      }, {
+        ...readFlash(req),
+        activities,
+        registrations: enrichedRegistrations,
+        understaffedAlerts,
+        suggestions: suggestions.slice(0, 6),
+        volunteerUsers,
+        focusActivity,
+        selectedActivityId,
+        statusFilter,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async addAssignment(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const activityId = req.body.activityId;
+      const taskId = req.body.taskId;
+      const volunteerId = isValidId(req.body.volunteerId) ? req.body.volunteerId : null;
+      const status = ["pending", "approved"].includes(req.body.status) ? req.body.status : "pending";
+
+      if (!isValidId(activityId)) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Vui lòng chọn hoạt động hợp lệ.");
+      }
+
+      const activity = await Activity.findOne({ _id: activityId, organizer: organizerId });
+      if (!activity) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hoạt động.");
+      }
+
+      let applicantName = String(req.body.applicantName || "").trim().slice(0, 120);
+      let applicantEmail = String(req.body.applicantEmail || "").trim().toLowerCase().slice(0, 120);
+      let applicantPhone = String(req.body.applicantPhone || "").trim().slice(0, 30);
+      let skills = parseList(req.body.skills);
+      let availability = parseList(req.body.availability);
+      let linkedVolunteer = null;
+
+      if (volunteerId) {
+        const volUser = await User.findOne({ _id: volunteerId, role: "volunteer" }).lean();
+        if (volUser) {
+          linkedVolunteer = volUser._id;
+          applicantName = applicantName || volUser.name;
+          applicantEmail = applicantEmail || volUser.email;
+          applicantPhone = applicantPhone || volUser.phone || "";
+          if (!skills.length && Array.isArray(volUser.skills)) skills = volUser.skills;
+          if (!availability.length && Array.isArray(volUser.availability)) availability = volUser.availability;
+        }
+      }
+
+      if (!applicantName) {
+        return redirectWithFlash(res, `/organizer/assignments?activityId=${activityId}`, "error", "Vui lòng chọn tài khoản tình nguyện viên hoặc nhập họ tên ứng viên.");
+      }
+
+      const chosenTask =
+        activity.tasks.find((t) => String(t._id) === String(taskId)) || activity.tasks[0] || null;
+
+      await Registration.create({
+        activity: activity._id,
+        organizer: organizerId,
+        volunteer: linkedVolunteer,
+        applicantName,
+        applicantEmail,
+        applicantPhone,
+        skills,
+        availability,
+        taskId: chosenTask ? chosenTask._id : null,
+        taskName: chosenTask ? chosenTask.name : "Nhiệm vụ chung",
+        status,
+        note: String(req.body.note || "").trim().slice(0, 300)
+      });
+
+      if (linkedVolunteer && status === "approved") {
+        await Notification.create({
+          recipient: linkedVolunteer,
+          type: "assignment",
+          message: `Bạn đã được phân công nhiệm vụ "${chosenTask ? chosenTask.name : "Nhiệm vụ chung"}" trong hoạt động "${activity.title}".`
+        }).catch(() => {});
+      }
+
+      return redirectWithFlash(
+        res,
+        `/organizer/assignments?activityId=${activityId}`,
+        "success",
+        `Đã thêm ứng viên "${applicantName}" vào hoạt động "${activity.title}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async decideRegistration(req, res, next) {
+    try {
+      const { id } = req.params;
+      const decision = ["approved", "rejected", "pending"].includes(req.body.status) ? req.body.status : null;
+      if (!isValidId(id) || !decision) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Yêu cầu xét duyệt không hợp lệ.");
+      }
+
+      const reg = await Registration.findOne({ _id: id, organizer: req.user._id }).populate("activity", "title");
+      if (!reg) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hồ sơ đăng ký.");
+      }
+
+      reg.status = decision;
+      await reg.save();
+
+      if (reg.volunteer && (decision === "approved" || decision === "rejected")) {
+        const msg =
+          decision === "approved"
+            ? `Hồ sơ đăng ký hoạt động "${reg.activity?.title || ""}" của bạn đã được duyệt (${reg.taskName || "Nhiệm vụ chung"}).`
+            : `Hồ sơ đăng ký hoạt động "${reg.activity?.title || ""}" của bạn chưa được duyệt lần này.`;
+        await Notification.create({
+          recipient: reg.volunteer,
+          type: "registration_status",
+          message: msg
+        }).catch(() => {});
+      }
+
+      const label = decision === "approved" ? "duyệt" : decision === "rejected" ? "từ chối" : "đưa về chờ duyệt";
+      return redirectWithFlash(res, "/organizer/assignments", "success", `Đã ${label} ứng viên "${reg.applicantName}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async assignTask(req, res, next) {
+    try {
+      const { id } = req.params;
+      const taskId = req.body.taskId;
+      if (!isValidId(id) || !isValidId(taskId)) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Thông tin phân công đầu việc không hợp lệ.");
+      }
+
+      const reg = await Registration.findOne({ _id: id, organizer: req.user._id });
+      if (!reg) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hồ sơ đăng ký.");
+      }
+
+      const activity = await Activity.findOne({ _id: reg.activity, organizer: req.user._id });
+      const task = activity?.tasks.find((t) => String(t._id) === String(taskId));
+      if (!task) {
+        return redirectWithFlash(res, "/organizer/assignments", "error", "Đầu việc không tồn tại trong hoạt động này.");
+      }
+
+      reg.taskId = task._id;
+      reg.taskName = task.name;
+      await reg.save();
+
+      if (reg.volunteer) {
+        await Notification.create({
+          recipient: reg.volunteer,
+          type: "assignment",
+          message: `Phân công của bạn trong "${activity.title}" đã được cập nhật sang đầu việc "${task.name}".`
+        }).catch(() => {});
+      }
+
+      return redirectWithFlash(res, "/organizer/assignments", "success", `Đã điều chỉnh phân công cho "${reg.applicantName}" → "${task.name}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 3. ĐIỂM DANH & NGHIỆM THU HOẠT ĐỘNG
+  // =========================================================================
+  async attendancePage(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const activities = await Activity.find({ organizer: organizerId }).sort({ startDate: -1 }).lean();
+      const selectedActivityId = isValidId(req.query.activityId)
+        ? req.query.activityId
+        : activities[0]
+          ? String(activities[0]._id)
+          : "";
+
+      const selectedActivity = activities.find((a) => String(a._id) === selectedActivityId) || null;
+      const participants = selectedActivity
+        ? await Registration.find({
+            organizer: organizerId,
+            activity: selectedActivity._id,
+            status: { $in: ["approved", "completed"] }
+          })
+            .sort({ createdAt: -1 })
+            .lean()
+        : [];
+
+      return renderDashboard(res, "organizer", {
+        title: "Điểm danh & Nghiệm thu hoạt động",
+        view: "pages/organizer-attendance"
+      }, {
+        ...readFlash(req),
+        activities,
+        selectedActivity,
+        participants,
+        badges: BADGES,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async attendanceQr(req, res, next) {
+    try {
+      const { activityId } = req.params;
+      if (!isValidId(activityId)) return res.status(404).send("Không tìm thấy mã điểm danh.");
+
+      const activity = await Activity.findOne({ _id: activityId, organizer: req.user._id });
+      if (!activity) return res.status(404).send("Không tìm thấy hoạt động.");
+
+      if (!activity.attendanceToken) {
+        activity.attendanceToken = crypto.randomBytes(12).toString("hex");
+        await activity.save();
+      }
+
+      const payload = JSON.stringify({
+        type: "V-CONNECT_ATTENDANCE",
+        activityId: String(activity._id),
+        title: activity.title,
+        token: activity.attendanceToken
+      });
+      const png = await QRCode.toBuffer(payload, {
+        type: "png",
+        width: 360,
+        margin: 2,
+        errorCorrectionLevel: "M"
+      });
+      res.set("Content-Type", "image/png");
+      res.set("Cache-Control", "no-store");
+      return res.send(png);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async regenerateAttendanceQr(req, res, next) {
+    try {
+      const { activityId } = req.params;
+      if (!isValidId(activityId)) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Mã hoạt động không hợp lệ.");
+      }
+
+      const activity = await Activity.findOneAndUpdate(
+        { _id: activityId, organizer: req.user._id },
+        { $set: { attendanceToken: crypto.randomBytes(12).toString("hex") } },
+        { new: true }
+      );
+      if (!activity) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy hoạt động.");
+      }
+
+      return redirectWithFlash(
+        res,
+        `/organizer/attendance?activityId=${activityId}`,
+        "success",
+        `Đã làm mới mã QR điểm danh cho "${activity.title}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async manualCheckIn(req, res, next) {
+    try {
+      const { registrationId } = req.params;
+      const action = req.body.action === "checkout" ? "checkout" : "checkin";
+      if (!isValidId(registrationId)) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Hồ sơ không hợp lệ.");
+      }
+
+      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id });
+      if (!reg) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy tình nguyện viên.");
+      }
+
+      const now = new Date();
+      if (action === "checkin") {
+        reg.checkedInAt = reg.checkedInAt || now;
+        reg.attendanceMode = "manual";
+      } else {
+        reg.checkedInAt = reg.checkedInAt || now;
+        reg.checkedOutAt = now;
+        reg.attendanceMode = reg.attendanceMode === "none" ? "manual" : reg.attendanceMode;
+        const diffHours = Math.max(0.5, Math.round(((now - reg.checkedInAt) / 3600000) * 10) / 10);
+        if (!reg.verifiedHours) reg.verifiedHours = diffHours;
+      }
+      await reg.save();
+
+      return redirectWithFlash(
+        res,
+        `/organizer/attendance?activityId=${reg.activity}`,
+        "success",
+        action === "checkin"
+          ? `Đã ghi nhận check-in cho "${reg.applicantName}".`
+          : `Đã ghi nhận check-out cho "${reg.applicantName}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async completeAndCertify(req, res, next) {
+    try {
+      const { registrationId } = req.params;
+      if (!isValidId(registrationId)) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Hồ sơ không hợp lệ.");
+      }
+
+      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id }).populate("activity", "title");
+      if (!reg) {
+        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy tình nguyện viên.");
+      }
+
+      const verifiedHours = Math.max(0, Math.min(500, Number.parseFloat(req.body.verifiedHours) || 0));
+      const ratingNum = Number.parseInt(req.body.rating, 10);
+      const rating = ratingNum >= 1 && ratingNum <= 5 ? ratingNum : 5;
+      const evaluationNote = String(req.body.evaluationNote || "").trim().slice(0, 300);
+      const badge = String(req.body.badge || "").trim().slice(0, 80);
+      const issueCertificate = req.body.issueCertificate === "1" || req.body.issueCertificate === "on";
+
+      reg.verifiedHours = Math.round(verifiedHours * 10) / 10;
+      reg.rating = rating;
+      reg.evaluationNote = evaluationNote;
+      reg.badge = badge;
+      reg.status = "completed";
+      if (!reg.checkedInAt) {
+        reg.checkedInAt = new Date();
+        reg.attendanceMode = "manual";
+      }
+      if (!reg.checkedOutAt) {
+        reg.checkedOutAt = new Date();
+      }
+      if (issueCertificate && !reg.certificateCode) {
+        const year = new Date().getFullYear();
+        const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+        reg.certificateCode = `VC-CERT-${year}-${suffix}`;
+        reg.certificateIssuedAt = new Date();
+      }
+      await reg.save();
+
+      if (reg.volunteer) {
+        const certMsg = reg.certificateCode ? ` Đã cấp e-Certificate mã ${reg.certificateCode}.` : "";
+        const badgeMsg = badge ? ` Huy hiệu: ${badge}.` : "";
+        await Notification.create({
+          recipient: reg.volunteer,
+          type: "certificate",
+          message: `Bạn đã hoàn thành "${reg.activity?.title || "hoạt động"}" với ${reg.verifiedHours} giờ xác minh (${rating}/5★).${badgeMsg}${certMsg}`
+        }).catch(() => {});
+      }
+
+      return redirectWithFlash(
+        res,
+        `/organizer/attendance?activityId=${reg.activity?._id || reg.activity}`,
+        "success",
+        `Đã nghiệm thu cho "${reg.applicantName}" (${reg.verifiedHours} giờ${reg.certificateCode ? `, mã chứng nhận ${reg.certificateCode}` : ""}).`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async viewCertificate(req, res, next) {
+    try {
+      const { registrationId } = req.params;
+      if (!isValidId(registrationId)) return res.status(404).type("text/plain").send("Không tìm thấy chứng nhận.");
+
+      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id })
+        .populate("activity", "title location startDate endDate")
+        .lean();
+      if (!reg || !reg.certificateCode) {
+        return res.status(404).type("text/plain").send("Chứng nhận điện tử chưa được phát hành cho hồ sơ này.");
+      }
+
+      return res.render("dashboard/pages/organizer-certificate", {
+        title: `Chứng nhận ${reg.certificateCode}`,
+        registration: reg,
+        organizerName: req.user.organizationName || req.user.name,
+        representativeName: req.user.name,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async certificateQr(req, res, next) {
+    try {
+      const { registrationId } = req.params;
+      if (!isValidId(registrationId)) return res.status(404).send("Không tìm thấy mã xác thực.");
+
+      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id })
+        .populate("activity", "title")
+        .lean();
+      if (!reg || !reg.certificateCode) return res.status(404).send("Chưa có chứng nhận.");
+
+      const payload = JSON.stringify({
+        type: "V-CONNECT_CERTIFICATE",
+        code: reg.certificateCode,
+        volunteer: reg.applicantName,
+        activity: reg.activity?.title || "",
+        hours: reg.verifiedHours,
+        issuedAt: reg.certificateIssuedAt
+      });
+      const png = await QRCode.toBuffer(payload, { type: "png", width: 260, margin: 1, errorCorrectionLevel: "M" });
+      res.set("Content-Type", "image/png");
+      res.set("Cache-Control", "no-store");
+      return res.send(png);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 4. QUẢN LÝ CHIẾN DỊCH TIẾP SỨC
+  // =========================================================================
+  async supportPage(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const editId = isValidId(req.query.edit) ? req.query.edit : "";
+      const selectedCampaignId = isValidId(req.query.campaignId) ? req.query.campaignId : "";
+
+      const [campaigns, contributions, editingCampaign] = await Promise.all([
+        SupportCampaign.find({ organizer: organizerId }).sort({ createdAt: -1 }).lean(),
+        Contribution.find({ organizer: organizerId })
+          .populate("campaign", "title")
+          .sort({ createdAt: -1 })
+          .lean(),
+        editId ? SupportCampaign.findOne({ _id: editId, organizer: organizerId }).lean() : Promise.resolve(null)
+      ]);
+
+      const filteredContributions = selectedCampaignId
+        ? contributions.filter((c) => String(c.campaign?._id || c.campaign) === selectedCampaignId)
+        : contributions;
+
+      return renderDashboard(res, "organizer", {
+        title: "Quản lý chiến dịch Tiếp sức",
+        view: "pages/organizer-support"
+      }, {
+        ...readFlash(req),
+        campaigns,
+        contributions: filteredContributions,
+        editingCampaign,
+        selectedCampaignId,
+        showCreateForm: req.query.new === "1" || Boolean(editingCampaign),
+        formatDateVi,
+        formatDateInput
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createSupportCampaign(req, res, next) {
+    try {
+      const title = String(req.body.title || "").trim().slice(0, 160);
+      const description = String(req.body.description || "").trim().slice(0, 2000);
+      const situation = String(req.body.situation || "").trim().slice(0, 1000);
+      const supportType = ["both", "money", "items"].includes(req.body.supportType) ? req.body.supportType : "both";
+      const targetAmount = Math.max(0, Number.parseInt(req.body.targetAmount, 10) || 0);
+      const deadline = parseDateInput(req.body.deadline);
+      const bankName = String(req.body.bankName || "").trim().slice(0, 100);
+      const accountName = String(req.body.accountName || "").trim().slice(0, 120);
+      const accountNumber = String(req.body.accountNumber || "").trim().slice(0, 50);
+      const receiveAddress = String(req.body.receiveAddress || "").trim().slice(0, 220);
+      const neededItems = parseNeededItemsFromBody(req.body);
+
+      if (!title || !deadline) {
+        return redirectWithFlash(res, "/organizer/support?new=1", "error", "Vui lòng nhập tên chiến dịch và thời hạn tiếp nhận.");
+      }
+
+      await SupportCampaign.create({
+        organizer: req.user._id,
+        title,
+        description,
+        situation,
+        supportType,
+        targetAmount,
+        deadline,
+        bankName,
+        accountName,
+        accountNumber,
+        receiveAddress,
+        neededItems,
+        status: "active"
+      });
+
+      return redirectWithFlash(res, "/organizer/support", "success", `Đã tạo chiến dịch Tiếp sức "${title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateSupportCampaign(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
+      if (!campaign) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+      }
+
+      const title = String(req.body.title || "").trim().slice(0, 160);
+      const deadline = parseDateInput(req.body.deadline, campaign.deadline);
+      if (!title || !deadline) {
+        return redirectWithFlash(res, `/organizer/support?edit=${id}`, "error", "Vui lòng nhập tên chiến dịch và thời hạn hợp lệ.");
+      }
+
+      campaign.title = title;
+      campaign.description = String(req.body.description || "").trim().slice(0, 2000);
+      campaign.situation = String(req.body.situation || "").trim().slice(0, 1000);
+      campaign.supportType = ["both", "money", "items"].includes(req.body.supportType)
+        ? req.body.supportType
+        : campaign.supportType;
+      campaign.targetAmount = Math.max(0, Number.parseInt(req.body.targetAmount, 10) || 0);
+      campaign.deadline = deadline;
+      campaign.bankName = String(req.body.bankName || "").trim().slice(0, 100);
+      campaign.accountName = String(req.body.accountName || "").trim().slice(0, 120);
+      campaign.accountNumber = String(req.body.accountNumber || "").trim().slice(0, 50);
+      campaign.receiveAddress = String(req.body.receiveAddress || "").trim().slice(0, 220);
+
+      const parsedItems = parseNeededItemsFromBody(req.body);
+      if (parsedItems.length) {
+        campaign.neededItems = parsedItems;
+      }
+      await campaign.save();
+      await recalculateCampaignProgress(campaign._id);
+
+      return redirectWithFlash(res, "/organizer/support", "success", `Đã cập nhật chiến dịch "${title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateSupportStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const status = ["active", "ended"].includes(req.body.status) ? req.body.status : null;
+      if (!isValidId(id) || !status) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Trạng thái không hợp lệ.");
+      }
+
+      const updated = await SupportCampaign.findOneAndUpdate(
+        { _id: id, organizer: req.user._id },
+        { $set: { status } },
+        { new: true }
+      );
+      if (!updated) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+      }
+
+      return redirectWithFlash(
+        res,
+        "/organizer/support",
+        "success",
+        status === "ended"
+          ? `Đã kết thúc chiến dịch "${updated.title}".`
+          : `Đã mở lại chiến dịch "${updated.title}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async deleteSupportCampaign(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const deleted = await SupportCampaign.findOneAndDelete({ _id: id, organizer: req.user._id });
+      if (!deleted) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+      }
+      await Contribution.deleteMany({ campaign: id, organizer: req.user._id });
+      return redirectWithFlash(res, "/organizer/support", "success", `Đã xóa chiến dịch "${deleted.title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async addContribution(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
+      if (!campaign) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+      }
+
+      const donorName = String(req.body.donorName || "").trim().slice(0, 120);
+      const donorContact = String(req.body.donorContact || "").trim().slice(0, 80);
+      const kind = req.body.kind === "items" ? "items" : "money";
+      const amount = kind === "money" ? Math.max(0, Number.parseInt(req.body.amount, 10) || 0) : 0;
+      const itemName = kind === "items" ? String(req.body.itemName || "").trim().slice(0, 120) : "";
+      const itemQuantity = kind === "items" ? Math.max(1, Number.parseInt(req.body.itemQuantity, 10) || 1) : 0;
+      const itemUnit = kind === "items" ? String(req.body.itemUnit || "phần").trim().slice(0, 30) : "";
+      const deliveryMethod = String(req.body.deliveryMethod || "").trim().slice(0, 100);
+      const note = String(req.body.note || "").trim().slice(0, 300);
+      const status = req.body.status === "confirmed" ? "confirmed" : "pending";
+
+      if (!donorName || (kind === "money" && amount <= 0) || (kind === "items" && !itemName)) {
+        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Vui lòng nhập tên nhà hảo tâm và số tiền hoặc hiện vật hợp lệ.");
+      }
+
+      await Contribution.create({
+        campaign: campaign._id,
+        organizer: req.user._id,
+        donorName,
+        donorContact,
+        kind,
+        amount,
+        itemName,
+        itemQuantity,
+        itemUnit,
+        deliveryMethod,
+        note,
+        status,
+        confirmedAt: status === "confirmed" ? new Date() : null
+      });
+
+      if (status === "confirmed") {
+        await recalculateCampaignProgress(campaign._id);
+      }
+
+      return redirectWithFlash(
+        res,
+        `/organizer/support?campaignId=${id}`,
+        "success",
+        `Đã ghi nhận đóng góp của "${donorName}" cho chiến dịch "${campaign.title}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async confirmContribution(req, res, next) {
+    try {
+      const { contributionId } = req.params;
+      if (!isValidId(contributionId)) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Bản ghi đóng góp không hợp lệ.");
+      }
+
+      const contribution = await Contribution.findOne({ _id: contributionId, organizer: req.user._id });
+      if (!contribution) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy bản ghi đóng góp.");
+      }
+
+      contribution.status = "confirmed";
+      contribution.confirmedAt = new Date();
+      await contribution.save();
+      await recalculateCampaignProgress(contribution.campaign);
+
+      return redirectWithFlash(
+        res,
+        `/organizer/support?campaignId=${contribution.campaign}`,
+        "success",
+        `Đã xác nhận tiếp nhận đóng góp của "${contribution.donorName}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async addDisbursement(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
+      if (!campaign) {
+        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+      }
+
+      const title = String(req.body.title || "").trim().slice(0, 140);
+      const amount = Math.max(0, Number.parseInt(req.body.amount, 10) || 0);
+      const itemSummary = String(req.body.itemSummary || "").trim().slice(0, 200);
+      const note = String(req.body.note || "").trim().slice(0, 500);
+      const disbursedAt = parseDateInput(req.body.disbursedAt, new Date());
+      const imgCheck = validateDataImage(req.body.evidenceImage);
+
+      if (!title || (!amount && !itemSummary)) {
+        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Vui lòng nhập tiêu đề đợt giải ngân và số tiền hoặc hiện vật phân phát.");
+      }
+      if (!imgCheck.ok) {
+        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Ảnh chứng từ/hiện trường không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+      }
+
+      campaign.disbursements.unshift({
+        title,
+        amount,
+        itemSummary,
+        note,
+        evidenceImage: imgCheck.value,
+        disbursedAt
+      });
+      await campaign.save();
+
+      return redirectWithFlash(
+        res,
+        `/organizer/support?campaignId=${id}`,
+        "success",
+        `Đã cập nhật đợt giải ngân & sao kê "${title}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async supportQr(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) return res.status(404).send("Không tìm thấy chiến dịch.");
+
+      const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id }).lean();
+      if (!campaign) return res.status(404).send("Không tìm thấy chiến dịch.");
+
+      const payload = `2|99|${campaign.accountNumber || "0000000000"}|${campaign.accountName || req.user.organizationName || "V-CONNECT"}|${campaign.bankName || "V-CONNECT"}|0|TIEP SUC ${String(campaign._id).slice(-6).toUpperCase()}`;
+      const png = await QRCode.toBuffer(payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
+      res.set("Content-Type", "image/png");
+      res.set("Cache-Control", "no-store");
+      return res.send(png);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 5B. TẠO & GỬI THÔNG BÁO
+  // =========================================================================
+  async notificationsPage(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const [sent, activities, volunteerUsers] = await Promise.all([
+        Notification.find({ sender: organizerId })
+          .populate("recipient", "name email organizationName")
+          .populate("activity", "title")
+          .sort({ createdAt: -1 })
+          .limit(40)
+          .lean(),
+        Activity.find({ organizer: organizerId }).select("title status startDate").sort({ createdAt: -1 }).lean(),
+        User.find({ role: "volunteer" }).select("name email").sort({ name: 1 }).limit(100).lean()
+      ]);
+
+      return renderDashboard(res, "organizer", {
+        title: "Tạo & gửi thông báo",
+        view: "pages/organizer-notifications"
+      }, {
+        ...readFlash(req),
+        sent,
+        activities,
+        volunteerUsers
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createNotification(req, res, next) {
+    try {
+      const organizerId = req.user._id;
+      const title = String(req.body.title || "").trim().slice(0, 140);
+      const message = String(req.body.message || "").trim().slice(0, 800);
+      const allowedTypes = ["general", "reminder", "activity_update", "urgent"];
+      const type = allowedTypes.includes(req.body.type) ? req.body.type : "general";
+      const target = String(req.body.target || "").trim();
+
+      if (!title || !message || !target) {
+        return redirectWithFlash(res, "/organizer/notifications", "error", "Vui lòng nhập đầy đủ tiêu đề, người nhận và nội dung thông báo.");
+      }
+
+      let recipientIds = [];
+      let linkedActivity = null;
+
+      if (target === "all_my_volunteers") {
+        const regs = await Registration.find({
+          organizer: organizerId,
+          volunteer: { $ne: null },
+          status: { $in: ["pending", "approved", "completed"] }
+        }).select("volunteer").lean();
+        recipientIds = [...new Set(regs.map((r) => String(r.volunteer)))];
+      } else if (target.startsWith("activity:")) {
+        const activityId = target.slice("activity:".length);
+        if (!isValidId(activityId)) {
+          return redirectWithFlash(res, "/organizer/notifications", "error", "Hoạt động được chọn không hợp lệ.");
+        }
+        const activity = await Activity.findOne({ _id: activityId, organizer: organizerId });
+        if (!activity) {
+          return redirectWithFlash(res, "/organizer/notifications", "error", "Không tìm thấy hoạt động.");
+        }
+        linkedActivity = activity._id;
+        const regs = await Registration.find({
+          activity: activity._id,
+          organizer: organizerId,
+          volunteer: { $ne: null },
+          status: { $in: ["pending", "approved", "completed"] }
+        }).select("volunteer").lean();
+        recipientIds = [...new Set(regs.map((r) => String(r.volunteer)))];
+
+        activity.announcements.unshift({
+          title,
+          message,
+          recipientCount: recipientIds.length,
+          sentAt: new Date()
+        });
+        await activity.save();
+      } else if (target.startsWith("user:")) {
+        const userId = target.slice("user:".length);
+        if (!isValidId(userId)) {
+          return redirectWithFlash(res, "/organizer/notifications", "error", "Tài khoản người nhận không hợp lệ.");
+        }
+        const vol = await User.findOne({ _id: userId, role: "volunteer" }).select("_id").lean();
+        if (!vol) {
+          return redirectWithFlash(res, "/organizer/notifications", "error", "Không tìm thấy tài khoản tình nguyện viên.");
+        }
+        recipientIds = [String(vol._id)];
+      } else {
+        return redirectWithFlash(res, "/organizer/notifications", "error", "Nhóm người nhận không hợp lệ.");
+      }
+
+      if (!recipientIds.length) {
+        return redirectWithFlash(
+          res,
+          "/organizer/notifications",
+          "error",
+          "Chưa có tài khoản tình nguyện viên nào thuộc nhóm nhận này để gửi thông báo."
+        );
+      }
+
+      await Notification.insertMany(
+        recipientIds.map((recipient) => ({
+          recipient,
+          sender: organizerId,
+          activity: linkedActivity,
+          type,
+          title,
+          message
+        }))
+      );
+
+      return redirectWithFlash(
+        res,
+        "/organizer/notifications",
+        "success",
+        `Đã tạo và gửi thông báo "${title}" tới ${recipientIds.length} tình nguyện viên.`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async deleteNotification(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, "/organizer/notifications", "error", "Thông báo không hợp lệ.");
+      }
+      await Notification.deleteOne({ _id: id, sender: req.user._id });
+      return redirectWithFlash(res, "/organizer/notifications", "success", "Đã xóa thông báo đã gửi.");
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 6. THỐNG KÊ & BÁO CÁO (EXCEL CSV + IN PDF)
+  // =========================================================================
+  async reportsPage(req, res, next) {
+    try {
+      const report = await collectOrganizerReportData(req.user._id);
+      return renderDashboard(res, "organizer", {
+        title: "Thống kê & Báo cáo",
+        view: "pages/organizer-reports"
+      }, {
+        ...readFlash(req),
+        summary: report.summary,
+        activityRows: report.activityRows,
+        campaignRows: report.campaignRows,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async exportReportCsv(req, res, next) {
+    try {
+      const type = String(req.params.type || "");
+      const report = await collectOrganizerReportData(req.user._id);
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      let filename = `vconnect-${type}-${stamp}.csv`;
+      let csv = "";
+
+      if (type === "assignments") {
+        filename = `danh-sach-phan-cong-${stamp}.csv`;
+        csv = buildCsv(
+          ["Hoạt động", "Tình nguyện viên", "Email", "Số điện thoại", "Đầu việc", "Kỹ năng", "Trạng thái", "Ngày đăng ký"],
+          report.registrations.map((r) => [
+            r.activity?.title || "",
+            r.applicantName,
+            r.applicantEmail,
+            r.applicantPhone,
+            r.taskName,
+            (r.skills || []).join("; "),
+            r.status,
+            formatDateVi(r.createdAt)
+          ])
+        );
+      } else if (type === "attendance") {
+        filename = `bang-diem-danh-nghiem-thu-${stamp}.csv`;
+        csv = buildCsv(
+          ["Hoạt động", "Tình nguyện viên", "Đầu việc", "Hình thức", "Giờ check-in", "Giờ check-out", "Giờ xác minh", "Đánh giá (sao)", "Huy hiệu", "Mã chứng nhận", "Nhận xét"],
+          report.registrations
+            .filter((r) => ["approved", "completed"].includes(r.status))
+            .map((r) => [
+              r.activity?.title || "",
+              r.applicantName,
+              r.taskName,
+              r.attendanceMode,
+              r.checkedInAt ? new Date(r.checkedInAt).toLocaleString("vi-VN") : "",
+              r.checkedOutAt ? new Date(r.checkedOutAt).toLocaleString("vi-VN") : "",
+              r.verifiedHours,
+              r.rating || "",
+              r.badge || "",
+              r.certificateCode || "",
+              r.evaluationNote || ""
+            ])
+        );
+      } else if (type === "donations") {
+        filename = `danh-sach-ung-ho-sao-ke-${stamp}.csv`;
+        csv = buildCsv(
+          ["Chiến dịch", "Nhà hảo tâm", "Liên hệ", "Loại", "Số tiền (VNĐ)", "Hiện vật", "Số lượng", "Đơn vị", "Hình thức", "Trạng thái", "Ghi chú", "Ngày ghi nhận"],
+          report.contributions.map((c) => [
+            c.campaign?.title || "",
+            c.donorName,
+            c.donorContact,
+            c.kind === "money" ? "Tài chính" : "Hiện vật",
+            c.amount || 0,
+            c.itemName || "",
+            c.itemQuantity || 0,
+            c.itemUnit || "",
+            c.deliveryMethod || "",
+            c.status === "confirmed" ? "Đã xác nhận" : "Chờ xác nhận",
+            c.note || "",
+            formatDateVi(c.createdAt)
+          ])
+        );
+      } else if (type === "summary") {
+        filename = `bao-cao-tong-ket-${stamp}.csv`;
+        csv = buildCsv(
+          ["Chỉ tiêu", "Giá trị"],
+          [
+            ["Đơn vị tổ chức", req.user.organizationName || req.user.name],
+            ["Tổng số hoạt động", report.summary.totalActivities],
+            ["Hoạt động đang mở", report.summary.openActivities],
+            ["Tổng lượt đăng ký", report.summary.totalRegistrations],
+            ["Tình nguyện viên đã duyệt/hoàn thành", report.summary.approvedParticipants],
+            ["Tổng giờ tình nguyện đã xác minh", report.summary.verifiedHours],
+            ["Số giấy chứng nhận đã cấp", report.summary.certificatesCount],
+            ["Tổng số chiến dịch Tiếp sức", report.summary.totalCampaigns],
+            ["Tổng tiền huy động (VNĐ)", report.summary.totalRaised],
+            ["Tổng tiền đã giải ngân (VNĐ)", report.summary.totalDisbursed],
+            ["Tổng hiện vật đã tiếp nhận", report.summary.confirmedItemsCount]
+          ]
+        );
+      } else {
+        return res.status(404).type("text/plain").send("Loại báo cáo không hỗ trợ.");
+      }
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.send(csv);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async printReportPage(req, res, next) {
+    try {
+      const report = await collectOrganizerReportData(req.user._id);
+      return res.render("dashboard/pages/organizer-report-print", {
+        title: "Báo cáo tổng kết Ban tổ chức",
+        organizerName: req.user.organizationName || req.user.name,
+        representativeName: req.user.name,
+        generatedAt: new Date().toLocaleString("vi-VN"),
+        summary: report.summary,
+        activityRows: report.activityRows,
+        campaignRows: report.campaignRows,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+};

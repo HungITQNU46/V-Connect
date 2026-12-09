@@ -13,6 +13,9 @@ const router = express.Router();
 
 router.use(authMiddleware.attachUser);
 router.get("/", postController.index);
+router.post("/api/public/activities/:id/register", postController.publicRegisterActivity);
+router.post("/api/public/support/:id/contribute", postController.publicContributeSupport);
+router.get("/api/public/support/:id/qr.png", postController.publicSupportQr);
 router.get("/volunteer", authMiddleware.requireRole("volunteer"), volunteerController.dashboard);
 router.get("/volunteer/attendance/:activityId/qr.png", volunteerController.attendanceQr);
 router.get("/volunteer/donation/:campaignId/qr.png", volunteerController.donationQr);

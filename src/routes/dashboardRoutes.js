@@ -1,9 +1,11 @@
 const express = require("express");
 const dashboardController = require("../controllers/dashboardController");
+const organizerController = require("../controllers/organizerController");
 
 const admin = express.Router();
 const organizer = express.Router();
 
+// Admin routes
 admin.get("/", dashboardController.adminDashboard);
 admin.get("/users", dashboardController.adminUsers);
 admin.get("/organizations", dashboardController.adminOrganizations);
@@ -11,65 +13,63 @@ admin.get("/campaigns", dashboardController.adminUnavailable("Quản lý chiến
 admin.get("/reports", dashboardController.adminUnavailable("Báo cáo vi phạm"));
 admin.get("/activity", dashboardController.adminUnavailable("Nhật ký hoạt động"));
 admin.get("/notifications", dashboardController.adminNotifications);
+admin.post("/notifications", dashboardController.adminCreateNotification);
 admin.get("/analytics", dashboardController.adminAnalytics);
 
-const organizerModules = {
-  activities: {
-    title: "Tổ chức & Điều phối hoạt động",
-    subtitle: "Quản lý hoạt động, đầu việc, chỉ tiêu nhân sự, kỹ năng và thông báo tới tình nguyện viên.",
-    features: [
-      "Tạo, chỉnh sửa và đóng hoạt động; quản lý thời gian, địa điểm, số lượng cần tuyển.",
-      "Chia đầu việc cụ thể, quy định số người cần và kỹ năng bắt buộc/ưu tiên.",
-      "Gửi thông báo nhắc lịch hoặc cập nhật thay đổi tới tình nguyện viên."
-    ]
-  },
-  assignments: {
-    title: "Xét duyệt & Phân công",
-    subtitle: "Duyệt hồ sơ đăng ký, nhận gợi ý ứng viên phù hợp và điều phối phân công.",
-    features: [
-      "Theo dõi danh sách đăng ký, duyệt hoặc từ chối ứng viên.",
-      "Gợi ý ứng viên phù hợp dựa trên kỹ năng và lịch rảnh.",
-      "Xác nhận, điều chỉnh phân công và cảnh báo đầu việc thiếu người."
-    ]
-  },
-  attendance: {
-    title: "Điểm danh & Nghiệm thu hoạt động",
-    subtitle: "Điểm danh bằng mã QR, chốt giờ tình nguyện, đánh giá và cấp chứng nhận điện tử.",
-    features: [
-      "Tạo mã QR điểm danh theo hoạt động/ca làm việc; hỗ trợ điểm danh thủ công và chỉnh giờ ngoại lệ.",
-      "Xác nhận hoàn thành nhiệm vụ, chốt giờ tình nguyện và đánh giá thái độ/kỹ năng.",
-      "Cấp e-Certificate kèm mã QR xác thực và trao huy hiệu thành tích."
-    ]
-  },
-  support: {
-    title: "Quản lý chiến dịch Tiếp sức",
-    subtitle: "Tạo và điều phối chiến dịch kêu gọi tài chính, hiện vật và cập nhật sao kê minh bạch.",
-    features: [
-      "Tạo, chỉnh sửa, kết thúc chiến dịch ủng hộ tiền/hiện vật kèm mục tiêu, thời hạn và phương thức tiếp nhận.",
-      "Theo dõi danh sách đóng góp, tiến độ gây quỹ và xác nhận tiếp nhận hiện vật.",
-      "Cập nhật tiến độ giải ngân, hình ảnh thực tế và sao kê minh bạch sau chiến dịch."
-    ]
-  },
-  reports: {
-    title: "Thống kê & Báo cáo",
-    subtitle: "Tổng hợp số liệu hoạt động, giờ tình nguyện, nguồn lực huy động và xuất báo cáo.",
-    features: [
-      "Thống kê tổng hoạt động, lượt tham gia, giờ tình nguyện đã xác minh và nguồn lực tiếp sức.",
-      "Xuất danh sách phân công, bảng điểm danh, danh sách ủng hộ và báo cáo tổng kết (Excel/PDF)."
-    ]
-  }
-};
+// Organizer dashboard
+organizer.get("/", organizerController.dashboard);
 
-organizer.get("/", dashboardController.organizerDashboard);
-organizer.get("/activities", dashboardController.organizerUnavailable(organizerModules.activities.title, organizerModules.activities));
-organizer.get("/activities/new", dashboardController.organizerUnavailable(organizerModules.activities.title, organizerModules.activities));
-organizer.get("/activities/:id/edit", dashboardController.organizerUnavailable(organizerModules.activities.title, organizerModules.activities));
-organizer.get("/assignments", dashboardController.organizerUnavailable(organizerModules.assignments.title, organizerModules.assignments));
-organizer.get("/attendance", dashboardController.organizerUnavailable(organizerModules.attendance.title, organizerModules.attendance));
-organizer.get("/support", dashboardController.organizerUnavailable(organizerModules.support.title, organizerModules.support));
-organizer.get("/reports", dashboardController.organizerUnavailable(organizerModules.reports.title, organizerModules.reports));
+// 1. Tổ chức & Điều phối hoạt động
+organizer.get("/activities", organizerController.activitiesPage);
+organizer.get("/activities/new", (req, res) => res.redirect("/organizer/activities?new=1"));
+organizer.get("/activities/:id/edit", (req, res) => res.redirect(`/organizer/activities?edit=${encodeURIComponent(req.params.id)}`));
+organizer.post("/activities", organizerController.createActivity);
+organizer.post("/activities/:id/edit", organizerController.updateActivity);
+organizer.post("/activities/:id/status", organizerController.updateActivityStatus);
+organizer.post("/activities/:id/delete", organizerController.deleteActivity);
+organizer.post("/activities/:id/notify", organizerController.notifyActivityVolunteers);
+
+// 2. Xét duyệt & Phân công
+organizer.get("/assignments", organizerController.assignmentsPage);
+organizer.post("/assignments/add", organizerController.addAssignment);
+organizer.post("/assignments/:id/decision", organizerController.decideRegistration);
+organizer.post("/assignments/:id/assign", organizerController.assignTask);
+
+// 3. Điểm danh & Nghiệm thu hoạt động
+organizer.get("/attendance", organizerController.attendancePage);
+organizer.get("/attendance/:activityId/qr.png", organizerController.attendanceQr);
+organizer.post("/attendance/:activityId/regenerate-qr", organizerController.regenerateAttendanceQr);
+organizer.post("/attendance/:registrationId/checkin", organizerController.manualCheckIn);
+organizer.post("/attendance/:registrationId/complete", organizerController.completeAndCertify);
+organizer.get("/attendance/:registrationId/certificate", organizerController.viewCertificate);
+organizer.get("/attendance/:registrationId/certificate-qr.png", organizerController.certificateQr);
+
+// 4. Quản lý chiến dịch Tiếp sức
+organizer.get("/support", organizerController.supportPage);
+organizer.get("/support/new", (req, res) => res.redirect("/organizer/support?new=1"));
+organizer.post("/support", organizerController.createSupportCampaign);
+organizer.post("/support/:id/edit", organizerController.updateSupportCampaign);
+organizer.post("/support/:id/status", organizerController.updateSupportStatus);
+organizer.post("/support/:id/delete", organizerController.deleteSupportCampaign);
+organizer.post("/support/:id/contributions", organizerController.addContribution);
+organizer.post("/support/contributions/:contributionId/confirm", organizerController.confirmContribution);
+organizer.post("/support/:id/disbursements", organizerController.addDisbursement);
+organizer.get("/support/:id/qr.png", organizerController.supportQr);
+
+// 5. Tạo & gửi thông báo
+organizer.get("/notifications", organizerController.notificationsPage);
+organizer.post("/notifications", organizerController.createNotification);
+organizer.post("/notifications/:id/delete", organizerController.deleteNotification);
+
+// 6. Thống kê & Báo cáo
+organizer.get("/reports", organizerController.reportsPage);
+organizer.get("/reports/export/:type.csv", organizerController.exportReportCsv);
+organizer.get("/reports/print", organizerController.printReportPage);
+
+// 6. Cài đặt tổ chức & Bảo mật
 organizer.get("/settings", dashboardController.organizerSettings);
 organizer.post("/settings", dashboardController.updateOrganizerSettings);
+organizer.get("/settings/password", (req, res) => res.redirect("/organizer/settings#doi-mat-khau"));
 organizer.post("/settings/password", dashboardController.updateOrganizerPassword);
 
 // Backward-compatible redirects for previous organizer paths

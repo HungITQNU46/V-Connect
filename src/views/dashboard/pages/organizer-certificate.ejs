@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | V-CONNECT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      font-family: "Be Vietnam Pro", Arial, sans-serif;
+      background: #f2f7f4;
+      color: #163126;
+    }
+    .toolbar {
+      max-width: 860px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 0;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: #087c56; color: #fff; }
+    .btn-muted { background: #fff; color: #365044; border: 1px solid #d9e7de; }
+    .cert-sheet {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 22px;
+      background: #fff;
+      border-radius: 22px;
+      box-shadow: 0 20px 55px rgba(15, 58, 41, 0.1);
+    }
+    .cert-frame {
+      border: 4px double #087c56;
+      border-radius: 16px;
+      padding: 40px 36px;
+      text-align: center;
+      background: radial-gradient(circle at top right, #edf9f3 0%, #fff 55%);
+    }
+    .eyebrow {
+      color: #087c56;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 14px 0 8px;
+      font-size: 34px;
+      letter-spacing: 0.04em;
+      color: #112a20;
+    }
+    .lead { color: #5b7267; font-size: 14px; margin: 12px 0; }
+    .recipient {
+      display: inline-block;
+      margin: 8px 0 18px;
+      padding: 0 28px 8px;
+      border-bottom: 2px solid #b5e4cd;
+      font-size: 30px;
+      font-weight: 800;
+      color: #065f46;
+      text-transform: uppercase;
+    }
+    .body-copy {
+      max-width: 620px;
+      margin: 0 auto;
+      font-size: 14px;
+      line-height: 1.8;
+      color: #31483d;
+    }
+    .badge-pill {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: #fff4df;
+      color: #9a5d10;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .cert-footer {
+      margin-top: 34px;
+      padding-top: 22px;
+      border-top: 1px solid #e4eee8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      text-align: left;
+    }
+    .qr-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .qr-wrap img {
+      width: 96px;
+      height: 96px;
+      border: 1px solid #d7e7dd;
+      border-radius: 10px;
+      padding: 4px;
+      background: #fff;
+    }
+    .qr-wrap p { margin: 2px 0; font-size: 12px; color: #52685e; }
+    .sign-box { text-align: center; }
+    .stamp {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 2px solid #c94750;
+      border-radius: 999px;
+      color: #c94750;
+      font-size: 11px;
+      font-weight: 800;
+      transform: rotate(-5deg);
+      margin-bottom: 10px;
+    }
+    .sign-box strong { display: block; font-size: 14px; color: #163126; }
+    .sign-box small { color: #64796f; font-size: 12px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .cert-sheet { box-shadow: none; padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="btn btn-muted" href="/organizer/attendance?activityId=<%= registration.activity ? registration.activity._id : '' %>">← Quay lại điểm danh</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">In / Lưu PDF chứng nhận</button>
+  </div>
+
+  <main class="cert-sheet">
+    <div class="cert-frame">
+      <div class="eyebrow">HỆ THỐNG TÌNH NGUYỆN CỘNG ĐỒNG V-CONNECT</div>
+      <h1>GIẤY CHỨNG NHẬN</h1>
+      <p class="lead">Trân trọng chứng nhận Tình nguyện viên:</p>
+      <div class="recipient"><%= registration.applicantName %></div>
+      <p class="body-copy">
+        Đã tích cực tham gia và hoàn thành nhiệm vụ <strong>“<%= registration.taskName || 'Tình nguyện viên' %>”</strong>
+        trong hoạt động <strong>“<%= registration.activity ? registration.activity.title : 'Hoạt động cộng đồng' %>”</strong>
+        do <strong><%= organizerName %></strong> tổ chức, với tổng thời gian xác minh:
+        <strong><%= registration.verifiedHours %> giờ</strong>.
+      </p>
+      <% if (registration.badge) { %>
+        <div class="badge-pill">★ Danh hiệu: <%= registration.badge %></div>
+      <% } %>
+
+      <div class="cert-footer">
+        <div class="qr-wrap">
+          <img src="/organizer/attendance/<%= registration._id %>/certificate-qr.png" alt="Mã QR xác thực chứng nhận">
+          <div>
+            <p><strong>Mã xác thực: <%= registration.certificateCode %></strong></p>
+            <p>Ngày cấp: <%= formatDateVi(registration.certificateIssuedAt || registration.updatedAt) %></p>
+            <p>Quét mã QR để kiểm tra thông tin chứng nhận điện tử</p>
+          </div>
+        </div>
+        <div class="sign-box">
+          <div class="stamp">ĐÃ XÁC THỰC ĐIỆN TỬ</div>
+          <strong><%= organizerName %></strong>
+          <small>Đại diện: <%= representativeName %></small>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

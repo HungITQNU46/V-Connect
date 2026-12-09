@@ -15,8 +15,9 @@ function signature(payload) {
 }
 
 function sign(userId) {
+  const iat = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(
-    JSON.stringify({ sub: String(userId), exp: Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS })
+    JSON.stringify({ sub: String(userId), iat, exp: iat + SESSION_DURATION_SECONDS })
   ).toString("base64url");
   return `${payload}.${signature(payload)}`;
 }
@@ -40,7 +41,7 @@ function verify(token) {
     if (!data.sub || !Number.isInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }
-    return { userId: data.sub };
+    return { userId: data.sub, iat: Number.isInteger(data.iat) ? data.iat : 0 };
   } catch {
     return null;
   }

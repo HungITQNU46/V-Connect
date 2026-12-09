@@ -1,0 +1,369 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">TIẾP SỨC YÊU THƯƠNG</span>
+    <h2>Quản lý chiến dịch Tiếp sức</h2>
+    <p>Tạo chiến dịch gây quỹ tài chính/hiện vật, xác nhận tiếp nhận đóng góp và cập nhật tiến độ giải ngân minh bạch.</p>
+  </div>
+  <button type="button" class="vol-button vol-button-primary" data-toggle-panel="support-form-panel">
+    <i data-lucide="plus"></i><%= editingCampaign ? "Đang chỉnh sửa" : "Tạo chiến dịch mới" %>
+  </button>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-collapsible" id="support-form-panel" <%= showCreateForm ? "" : "hidden" %>>
+  <div class="vol-org-card-title">
+    <span class="vol-section-kicker"><%= editingCampaign ? "CẬP NHẬT CHIẾN DỊCH" : "CHIẾN DỊCH TIẾP SỨC MỚI" %></span>
+    <h3><%= editingCampaign ? `Chỉnh sửa: ${editingCampaign.title}` : "Tạo chiến dịch kêu gọi ủng hộ" %></h3>
+    <p>Thiết lập mục tiêu gây quỹ, danh mục nhu yếu phẩm, thời hạn và thông tin tiếp nhận.</p>
+  </div>
+
+  <form action="<%= editingCampaign ? `/organizer/support/${editingCampaign._id}/edit` : '/organizer/support' %>" method="post" class="vol-settings-form">
+    <div class="vol-form-grid vol-org-form-grid">
+      <label class="vol-form-field-full">
+        Tên chiến dịch *
+        <input name="title" required maxlength="160" value="<%= editingCampaign ? editingCampaign.title : '' %>" placeholder="VD: Quỹ Cứu trợ Khẩn cấp Đồng bào Vùng lũ">
+      </label>
+      <label>
+        Hình thức kêu gọi
+        <select name="supportType">
+          <option value="both" <%= editingCampaign && editingCampaign.supportType === "both" ? "selected" : "" %>>Tài chính &amp; Hiện vật</option>
+          <option value="money" <%= editingCampaign && editingCampaign.supportType === "money" ? "selected" : "" %>>Chỉ tài chính</option>
+          <option value="items" <%= editingCampaign && editingCampaign.supportType === "items" ? "selected" : "" %>>Chỉ hiện vật</option>
+        </select>
+      </label>
+      <label>
+        Thời hạn kết thúc *
+        <input name="deadline" type="date" required value="<%= editingCampaign ? formatDateInput(editingCampaign.deadline) : '' %>">
+      </label>
+      <label>
+        Mục tiêu tài chính (VNĐ)
+        <input name="targetAmount" type="number" min="0" step="10000" value="<%= editingCampaign ? editingCampaign.targetAmount : 50000000 %>">
+      </label>
+      <label>
+        Địa chỉ tiếp nhận hiện vật
+        <input name="receiveAddress" maxlength="220" value="<%= editingCampaign ? (editingCampaign.receiveAddress || '') : '' %>" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
+      </label>
+      <label>
+        Ngân hàng tiếp nhận
+        <input name="bankName" maxlength="100" value="<%= editingCampaign ? (editingCampaign.bankName || '') : '' %>" placeholder="VD: MB Bank, Vietcombank...">
+      </label>
+      <label>
+        Số tài khoản
+        <input name="accountNumber" maxlength="50" value="<%= editingCampaign ? (editingCampaign.accountNumber || '') : '' %>" placeholder="VD: 0123456789">
+      </label>
+      <label class="vol-form-field-full">
+        Chủ tài khoản
+        <input name="accountName" maxlength="120" value="<%= editingCampaign ? (editingCampaign.accountName || '') : '' %>" placeholder="VD: Quỹ tình nguyện Mặt Trận Gia Lai">
+      </label>
+      <label class="vol-form-field-full">
+        Mô tả hoàn cảnh &amp; mục tiêu sử dụng
+        <textarea name="description" rows="3" maxlength="2000" placeholder="Mô tả hoàn cảnh cần giúp đỡ và kế hoạch phân bổ nguồn lực..."><%= editingCampaign ? (editingCampaign.description || '') : '' %></textarea>
+      </label>
+    </div>
+
+    <div class="vol-sublist-block">
+      <div class="vol-sublist-header">
+        <div>
+          <strong>Danh mục hiện vật / nhu yếu phẩm cần tiếp nhận</strong>
+          <small>Để trống nếu chiến dịch chỉ gây quỹ tài chính.</small>
+        </div>
+        <button type="button" class="vol-button vol-button-muted" data-add-item-row>
+          <i data-lucide="plus"></i>Thêm hiện vật
+        </button>
+      </div>
+      <div id="item-rows" class="vol-dynamic-rows">
+        <% const initItems = (editingCampaign && editingCampaign.neededItems && editingCampaign.neededItems.length) ? editingCampaign.neededItems : [{ name: "", targetQty: 100, unit: "thùng" }]; %>
+        <% initItems.forEach((it) => { %>
+          <div class="vol-dynamic-row vol-item-row" data-item-row>
+            <input type="hidden" name="itemId" value="<%= it._id || '' %>">
+            <input name="itemName" placeholder="Tên hiện vật (VD: Mì gói, Áo ấm)" maxlength="140" value="<%= it.name || '' %>">
+            <input name="itemTargetQty" type="number" min="1" placeholder="Mục tiêu" value="<%= it.targetQty || 100 %>">
+            <input name="itemUnit" placeholder="Đơn vị (thùng, kg, chiếc)" maxlength="30" value="<%= it.unit || 'phần' %>">
+            <button type="button" class="vol-icon-button" data-remove-row aria-label="Xóa hiện vật"><i data-lucide="trash-2"></i></button>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="vol-dialog-actions">
+      <a class="vol-button vol-button-muted" href="/organizer/support">Hủy</a>
+      <button type="submit" class="vol-button vol-button-primary">
+        <i data-lucide="save"></i><%= editingCampaign ? "Lưu chiến dịch" : "Khởi tạo chiến dịch" %>
+      </button>
+    </div>
+  </form>
+</div>
+
+<% if (!campaigns.length) { %>
+  <div class="vol-panel">
+    <div class="vol-empty-state">
+      <i data-lucide="heart-handshake"></i>
+      <strong>Chưa có chiến dịch Tiếp sức nào</strong>
+      <span>Nhấn "Tạo chiến dịch mới" để kêu gọi ủng hộ tài chính hoặc nhu yếu phẩm.</span>
+    </div>
+  </div>
+<% } else { %>
+  <div class="vol-org-card-stack">
+    <% campaigns.forEach((camp) => { %>
+      <% const pct = camp.targetAmount > 0 ? Math.min(100, Math.round((camp.raisedAmount / camp.targetAmount) * 100)) : 0; %>
+      <% const disbursedTotal = (camp.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0); %>
+      <article class="vol-panel vol-org-item-card">
+        <div class="vol-org-item-top">
+          <div class="vol-org-item-meta">
+            <div class="vol-org-chips">
+              <span class="vol-status-chip <%= camp.status === 'active' ? 'is-open' : 'is-closed' %>">
+                <%= camp.status === 'active' ? 'Đang kêu gọi' : 'Đã kết thúc' %>
+              </span>
+              <span class="vol-status-chip">
+                <%= camp.supportType === 'money' ? 'Tài chính' : camp.supportType === 'items' ? 'Hiện vật' : 'Tài chính & Hiện vật' %>
+              </span>
+              <span class="vol-status-chip">Hạn: <%= formatDateVi(camp.deadline) %></span>
+            </div>
+            <h3><%= camp.title %></h3>
+            <% if (camp.description) { %><p class="vol-org-desc"><%= camp.description %></p><% } %>
+            <p class="vol-org-subline">
+              <% if (camp.bankName || camp.accountNumber) { %>
+                <span><i data-lucide="landmark"></i><%= camp.bankName %> · STK <%= camp.accountNumber %> (<%= camp.accountName %>)</span>
+              <% } %>
+              <% if (camp.receiveAddress) { %>
+                <span><i data-lucide="map-pin"></i><%= camp.receiveAddress %></span>
+              <% } %>
+            </p>
+          </div>
+
+          <div class="vol-org-progress-box">
+            <div class="vol-progress-label">
+              <span>Đã huy động</span>
+              <strong><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ / <%= camp.targetAmount.toLocaleString("vi-VN") %>đ (<%= pct %>%)</strong>
+            </div>
+            <div class="vol-progress-track"><span style="width:<%= pct %>%"></span></div>
+            <small class="vol-field-hint">Đã giải ngân: <strong><%= disbursedTotal.toLocaleString("vi-VN") %>đ</strong> (<%= (camp.disbursements || []).length %> đợt)</small>
+          </div>
+        </div>
+
+        <% if (camp.neededItems && camp.neededItems.length) { %>
+          <div class="vol-org-tasks-grid">
+            <% camp.neededItems.forEach((it) => { %>
+              <% const iPct = Math.min(100, Math.round(((it.receivedQty || 0) / Math.max(1, it.targetQty)) * 100)); %>
+              <div class="vol-org-task-box">
+                <div class="vol-org-task-head">
+                  <strong><%= it.name %></strong>
+                  <span><%= it.receivedQty || 0 %>/<%= it.targetQty %> <%= it.unit %> (<%= iPct %>%)</span>
+                </div>
+                <div class="vol-progress-track"><span style="width:<%= iPct %>%"></span></div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <div class="vol-org-actions-row">
+          <a class="vol-button vol-button-muted" href="/organizer/support?edit=<%= camp._id %>"><i data-lucide="pencil"></i>Sửa</a>
+          <button type="button" class="vol-button vol-button-primary" data-toggle-panel="contrib-<%= camp._id %>"><i data-lucide="hand-coins"></i>Ghi nhận ủng hộ</button>
+          <button type="button" class="vol-button vol-button-muted" data-toggle-panel="disburse-<%= camp._id %>"><i data-lucide="receipt"></i>Cập nhật giải ngân &amp; sao kê</button>
+          <button type="button" class="vol-button vol-button-muted" data-toggle-panel="qr-<%= camp._id %>"><i data-lucide="qr-code"></i>Mã QR ủng hộ</button>
+
+          <form action="/organizer/support/<%= camp._id %>/status" method="post" class="vol-inline-form">
+            <input type="hidden" name="status" value="<%= camp.status === 'active' ? 'ended' : 'active' %>">
+            <button type="submit" class="vol-button vol-button-muted">
+              <i data-lucide="<%= camp.status === 'active' ? 'flag' : 'rotate-ccw' %>"></i>
+              <%= camp.status === 'active' ? 'Kết thúc' : 'Mở lại' %>
+            </button>
+          </form>
+
+          <form action="/organizer/support/<%= camp._id %>/delete" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa chiến dịch và toàn bộ bản ghi đóng góp liên quan?')">
+            <button type="submit" class="vol-upload-remove"><i data-lucide="trash-2"></i>Xóa</button>
+          </form>
+        </div>
+
+        <div id="qr-<%= camp._id %>" class="vol-inline-drawer vol-qr-inline" hidden>
+          <img src="/organizer/support/<%= camp._id %>/qr.png" alt="Mã QR chiến dịch <%= camp.title %>">
+          <div>
+            <strong>Mã QR chuyển khoản tiếp sức</strong>
+            <p><%= camp.bankName || "Chưa cập nhật ngân hàng" %> · STK: <b><%= camp.accountNumber || "—" %></b></p>
+            <p>Chủ TK: <b><%= camp.accountName || "—" %></b></p>
+          </div>
+        </div>
+
+        <div id="contrib-<%= camp._id %>" class="vol-inline-drawer" hidden>
+          <form action="/organizer/support/<%= camp._id %>/contributions" method="post" class="vol-form-grid vol-org-form-grid">
+            <label>
+              Nhà hảo tâm / Đơn vị *
+              <input name="donorName" required maxlength="120" placeholder="VD: Nguyễn Văn A">
+            </label>
+            <label>
+              Liên hệ (SĐT / Email)
+              <input name="donorContact" maxlength="80" placeholder="09xx xxx xxx">
+            </label>
+            <label>
+              Loại đóng góp
+              <select name="kind" data-contrib-kind>
+                <option value="money">Tài chính (VNĐ)</option>
+                <option value="items">Hiện vật / Nhu yếu phẩm</option>
+              </select>
+            </label>
+            <label>
+              Trạng thái tiếp nhận
+              <select name="status">
+                <option value="confirmed">Đã tiếp nhận / Đã đối soát</option>
+                <option value="pending">Đăng ký gửi (chờ tiếp nhận)</option>
+              </select>
+            </label>
+            <label data-kind-money>
+              Số tiền (VNĐ)
+              <input name="amount" type="number" min="0" step="10000" value="200000">
+            </label>
+            <label data-kind-items hidden>
+              Tên hiện vật
+              <input name="itemName" maxlength="120" placeholder="VD: Mì gói, Áo ấm" list="items-list-<%= camp._id %>">
+              <datalist id="items-list-<%= camp._id %>">
+                <% (camp.neededItems || []).forEach((it) => { %><option value="<%= it.name %>"><% }) %>
+              </datalist>
+            </label>
+            <label data-kind-items hidden>
+              Số lượng &amp; đơn vị
+              <div class="vol-split-input">
+                <input name="itemQuantity" type="number" min="1" value="10" placeholder="SL">
+                <input name="itemUnit" maxlength="30" value="thùng" placeholder="Đơn vị">
+              </div>
+            </label>
+            <label>
+              Hình thức / Ghi chú
+              <input name="note" maxlength="300" placeholder="Chuyển khoản VietQR / Giao tại điểm tập kết">
+            </label>
+            <div class="vol-form-field-full vol-inline-drawer-actions">
+              <button type="submit" class="vol-button vol-button-primary"><i data-lucide="check-circle-2"></i>Lưu đóng góp</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="disburse-<%= camp._id %>" class="vol-inline-drawer" hidden>
+          <form action="/organizer/support/<%= camp._id %>/disbursements" method="post" class="vol-form-grid vol-org-form-grid">
+            <label>
+              Tiêu đề đợt giải ngân / sao kê *
+              <input name="title" required maxlength="140" placeholder="VD: Đợt 1 - Trao 200 phần quà tại xã Tuy An">
+            </label>
+            <label>
+              Ngày thực hiện
+              <input name="disbursedAt" type="date" value="<%= formatDateInput(new Date()) %>">
+            </label>
+            <label>
+              Số tiền giải ngân (VNĐ)
+              <input name="amount" type="number" min="0" step="10000" value="0">
+            </label>
+            <label>
+              Hiện vật đã phân phát
+              <input name="itemSummary" maxlength="200" placeholder="VD: 150 thùng mì, 80 áo ấm">
+            </label>
+            <label class="vol-form-field-full">
+              Ghi chú sao kê minh bạch
+              <input name="note" maxlength="500" placeholder="Link/số hóa đơn, biên bản bàn giao địa phương...">
+            </label>
+            <label class="vol-form-field-full">
+              Ảnh thực tế / chứng từ sao kê (tùy chọn)
+              <input type="file" accept="image/*" data-evidence-file>
+              <input type="hidden" name="evidenceImage" value="">
+            </label>
+            <div class="vol-form-field-full vol-inline-drawer-actions">
+              <button type="submit" class="vol-button vol-button-primary"><i data-lucide="upload"></i>Đăng cập nhật giải ngân</button>
+            </div>
+          </form>
+
+          <% if (camp.disbursements && camp.disbursements.length) { %>
+            <div class="vol-disbursement-list">
+              <strong>Lịch sử giải ngân &amp; sao kê minh bạch:</strong>
+              <% camp.disbursements.forEach((d) => { %>
+                <div class="vol-disbursement-item">
+                  <div>
+                    <strong><%= d.title %></strong>
+                    <small>
+                      <%= formatDateVi(d.disbursedAt) %>
+                      <% if (d.amount > 0) { %> · Tiền: <b><%= d.amount.toLocaleString("vi-VN") %>đ</b><% } %>
+                      <% if (d.itemSummary) { %> · Hiện vật: <b><%= d.itemSummary %></b><% } %>
+                    </small>
+                    <% if (d.note) { %><p><%= d.note %></p><% } %>
+                  </div>
+                  <% if (d.evidenceImage) { %>
+                    <img src="<%= d.evidenceImage %>" alt="Ảnh chứng từ <%= d.title %>">
+                  <% } %>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-panel-gap">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">DANH SÁCH ĐÓNG GÓP</span>
+      <h2>Theo dõi &amp; xác nhận tiếp nhận (<%= contributions.length %>)</h2>
+    </div>
+    <a class="vol-text-link" href="/organizer/reports/export/donations.csv">Xuất Excel ủng hộ <i data-lucide="download"></i></a>
+  </div>
+
+  <% if (!contributions.length) { %>
+    <div class="vol-empty-state">
+      <i data-lucide="hand-coins"></i>
+      <strong>Chưa có khoản đóng góp nào</strong>
+      <span>Sử dụng nút "Ghi nhận ủng hộ" trên từng chiến dịch để theo dõi tiền và hiện vật.</span>
+    </div>
+  <% } else { %>
+    <div class="vol-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nhà hảo tâm</th>
+            <th>Chiến dịch</th>
+            <th>Nội dung đóng góp</th>
+            <th>Ngày</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% contributions.forEach((c) => { %>
+            <tr>
+              <td>
+                <div class="vol-primary-cell"><%= c.donorName %></div>
+                <div class="vol-cell-sub"><%= c.donorContact || "—" %></div>
+              </td>
+              <td><%= c.campaign ? c.campaign.title : "Đã xóa" %></td>
+              <td>
+                <% if (c.kind === "money") { %>
+                  <strong><%= (c.amount || 0).toLocaleString("vi-VN") %>đ</strong>
+                <% } else { %>
+                  <strong><%= c.itemQuantity %> <%= c.itemUnit %> <%= c.itemName %></strong>
+                <% } %>
+                <% if (c.note) { %><div class="vol-cell-sub"><%= c.note %></div><% } %>
+              </td>
+              <td><%= formatDateVi(c.createdAt) %></td>
+              <td>
+                <span class="vol-status-chip <%= c.status === 'confirmed' ? 'is-open' : 'is-warn' %>">
+                  <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : 'Chờ xác nhận' %>
+                </span>
+              </td>
+              <td>
+                <% if (c.status !== "confirmed") { %>
+                  <form action="/organizer/support/contributions/<%= c._id %>/confirm" method="post">
+                    <button type="submit" class="vol-mini-btn is-approve">Xác nhận nhận</button>
+                  </form>
+                <% } else { %>
+                  <span class="vol-cell-sub">Hoàn tất</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

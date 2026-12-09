@@ -1,0 +1,160 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">ĐIỂM DANH &amp; NGHIỆM THU</span>
+    <h2>QR điểm danh, chốt giờ &amp; cấp chứng nhận</h2>
+    <p>Tạo mã QR theo hoạt động, hỗ trợ điểm danh thủ công, chốt giờ tình nguyện, đánh giá và phát hành e-Certificate.</p>
+  </div>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<% if (!activities.length) { %>
+  <div class="vol-panel">
+    <div class="vol-empty-state">
+      <i data-lucide="qr-code"></i>
+      <strong>Chưa có hoạt động để điểm danh</strong>
+      <span>Hãy tạo hoạt động và duyệt tình nguyện viên trước khi tiến hành điểm danh.</span>
+      <a class="vol-button vol-button-primary" href="/organizer/activities?new=1"><i data-lucide="plus"></i>Tạo hoạt động</a>
+    </div>
+  </div>
+<% } else { %>
+  <form class="vol-filter-bar vol-org-filter-bar" action="/organizer/attendance" method="get">
+    <label class="vol-search">
+      <i data-lucide="megaphone"></i>
+      <select name="activityId" aria-label="Chọn hoạt động điểm danh">
+        <% activities.forEach((act) => { %>
+          <option value="<%= act._id %>" <%= selectedActivity && String(selectedActivity._id) === String(act._id) ? "selected" : "" %>>
+            <%= act.title %> (<%= formatDateVi(act.startDate) %>)
+          </option>
+        <% }) %>
+      </select>
+    </label>
+    <button type="submit" class="vol-button vol-button-primary">Chọn hoạt động</button>
+  </form>
+
+  <% if (selectedActivity) { %>
+    <div class="vol-attendance-layout">
+      <article class="vol-panel vol-qr-panel">
+        <span class="vol-section-kicker">MÃ QR ĐIỂM DANH</span>
+        <h3><%= selectedActivity.title %></h3>
+        <p class="vol-org-subline">
+          <span><i data-lucide="map-pin"></i><%= selectedActivity.location %></span>
+          <span><i data-lucide="calendar-days"></i><%= formatDateVi(selectedActivity.startDate) %><% if (selectedActivity.timeRange) { %> · <%= selectedActivity.timeRange %><% } %></span>
+        </p>
+        <div class="vol-qr-image-box">
+          <img src="/organizer/attendance/<%= selectedActivity._id %>/qr.png?t=<%= encodeURIComponent(selectedActivity.attendanceToken || '') %>" alt="Mã QR điểm danh <%= selectedActivity.title %>">
+        </div>
+        <small class="vol-field-hint">Mã phiên: <strong><%= (selectedActivity.attendanceToken || "").slice(0, 10).toUpperCase() %></strong></small>
+        <div class="vol-qr-actions">
+          <a class="vol-button vol-button-muted" href="/organizer/attendance/<%= selectedActivity._id %>/qr.png" download="qr-diem-danh-<%= selectedActivity._id %>.png">
+            <i data-lucide="download"></i>Tải ảnh QR
+          </a>
+          <form action="/organizer/attendance/<%= selectedActivity._id %>/regenerate-qr" method="post">
+            <button type="submit" class="vol-button vol-button-primary">
+              <i data-lucide="refresh-cw"></i>Làm mới mã QR
+            </button>
+          </form>
+        </div>
+      </article>
+
+      <article class="vol-panel">
+        <div class="vol-panel-heading vol-org-card-heading">
+          <div>
+            <span class="vol-section-kicker">DANH SÁCH THAM GIA ĐÃ DUYỆT</span>
+            <h2>Điểm danh &amp; nghiệm thu (<%= participants.length %>)</h2>
+          </div>
+          <a class="vol-text-link" href="/organizer/reports/export/attendance.csv">Xuất Excel điểm danh <i data-lucide="download"></i></a>
+        </div>
+
+        <% if (!participants.length) { %>
+          <div class="vol-empty-state">
+            <i data-lucide="users-round"></i>
+            <strong>Chưa có tình nguyện viên được duyệt</strong>
+            <span>Hãy duyệt ứng viên ở mục Xét duyệt &amp; Phân công để tiến hành điểm danh.</span>
+          </div>
+        <% } else { %>
+          <div class="vol-org-card-stack">
+            <% participants.forEach((p) => { %>
+              <div class="vol-participant-card">
+                <div class="vol-participant-head">
+                  <div>
+                    <strong><%= p.applicantName %></strong>
+                    <small><%= p.taskName || "Nhiệm vụ chung" %><%= p.applicantPhone ? ` · ${p.applicantPhone}` : "" %></small>
+                    <small>
+                      Check-in: <b><%= p.checkedInAt ? new Date(p.checkedInAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %></b>
+                      · Check-out: <b><%= p.checkedOutAt ? new Date(p.checkedOutAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %></b>
+                    </small>
+                  </div>
+                  <div class="vol-org-chips">
+                    <span class="vol-status-chip <%= p.status === 'completed' ? 'is-open' : 'is-warn' %>">
+                      <%= p.status === 'completed' ? `Đã nghiệm thu · ${p.verifiedHours}h` : 'Chưa nghiệm thu' %>
+                    </span>
+                    <% if (p.badge) { %>
+                      <span class="vol-status-chip is-badge"><i data-lucide="award"></i><%= p.badge %></span>
+                    <% } %>
+                    <% if (p.certificateCode) { %>
+                      <a class="vol-mini-btn is-approve" href="/organizer/attendance/<%= p._id %>/certificate" target="_blank" rel="noopener">
+                        e-Cert: <%= p.certificateCode %>
+                      </a>
+                    <% } %>
+                  </div>
+                </div>
+
+                <div class="vol-participant-quick">
+                  <form action="/organizer/attendance/<%= p._id %>/checkin" method="post" class="vol-inline-form">
+                    <input type="hidden" name="action" value="checkin">
+                    <button type="submit" class="vol-mini-btn"><i data-lucide="log-in"></i>Check-in thủ công</button>
+                  </form>
+                  <form action="/organizer/attendance/<%= p._id %>/checkin" method="post" class="vol-inline-form">
+                    <input type="hidden" name="action" value="checkout">
+                    <button type="submit" class="vol-mini-btn"><i data-lucide="log-out"></i>Check-out</button>
+                  </form>
+                </div>
+
+                <form action="/organizer/attendance/<%= p._id %>/complete" method="post" class="vol-complete-form">
+                  <label>
+                    Giờ xác minh
+                    <input name="verifiedHours" type="number" min="0" max="500" step="0.5" value="<%= p.verifiedHours || 4 %>" required>
+                  </label>
+                  <label>
+                    Đánh giá (1–5 ★)
+                    <select name="rating">
+                      <% [5, 4, 3, 2, 1].forEach((star) => { %>
+                        <option value="<%= star %>" <%= (p.rating || 5) === star ? "selected" : "" %>><%= star %> sao</option>
+                      <% }) %>
+                    </select>
+                  </label>
+                  <label>
+                    Huy hiệu thành tích
+                    <select name="badge">
+                      <option value="">-- Không trao --</option>
+                      <% badges.forEach((b) => { %>
+                        <option value="<%= b %>" <%= p.badge === b ? "selected" : "" %>><%= b %></option>
+                      <% }) %>
+                    </select>
+                  </label>
+                  <label>
+                    Nhận xét thái độ / kỹ năng
+                    <input name="evaluationNote" maxlength="300" value="<%= p.evaluationNote || '' %>" placeholder="Tích cực, đúng giờ, phối hợp tốt...">
+                  </label>
+                  <label class="vol-checkbox-inline">
+                    <input type="checkbox" name="issueCertificate" value="1" <%= p.certificateCode ? "checked" : "checked" %>>
+                    <span>Cấp e-Certificate (kèm mã QR)</span>
+                  </label>
+                  <button type="submit" class="vol-button vol-button-primary">
+                    <i data-lucide="badge-check"></i>Nghiệm thu &amp; chốt giờ
+                  </button>
+                </form>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </article>
+    </div>
+  <% } %>
+<% } %>

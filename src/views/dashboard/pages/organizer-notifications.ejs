@@ -1,0 +1,127 @@
+<%
+  const typeLabels = {
+    general: "Thông báo chung",
+    reminder: "Nhắc lịch",
+    activity_update: "Cập nhật hoạt động",
+    urgent: "Khẩn cấp",
+    assignment: "Phân công",
+    registration_status: "Xét duyệt",
+    certificate: "Chứng nhận",
+    security: "Bảo mật",
+    system: "Hệ thống"
+  };
+%>
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">QUẢN LÝ THÔNG BÁO</span>
+    <h2>Tạo &amp; gửi thông báo</h2>
+    <p>Soạn thông báo nhắc lịch, thay đổi thời gian/địa điểm và gửi trực tiếp tới tình nguyện viên.</p>
+  </div>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-panel-gap" id="tao-thong-bao">
+  <div class="vol-org-card-title">
+    <span class="vol-section-kicker">TẠO &amp; GỬI THÔNG BÁO</span>
+    <h3>Soạn thông báo mới</h3>
+    <p>Chọn đối tượng nhận là tình nguyện viên theo từng hoạt động, toàn bộ tình nguyện viên của tổ chức hoặc cá nhân cụ thể.</p>
+  </div>
+
+  <form action="/organizer/notifications" method="post" class="vol-settings-form">
+    <div class="vol-form-grid vol-org-form-grid">
+      <label class="vol-form-field-full">
+        Tiêu đề thông báo *
+        <input name="title" required maxlength="140" placeholder="VD: Nhắc lịch tập trung Chiến dịch Quy Nhơn Xanh">
+      </label>
+      <label>
+        Loại thông báo
+        <select name="type">
+          <option value="reminder">Nhắc lịch hoạt động</option>
+          <option value="activity_update">Cập nhật thay đổi</option>
+          <option value="general">Thông báo chung</option>
+          <option value="urgent">Thông báo khẩn cấp</option>
+        </select>
+      </label>
+      <label>
+        Đối tượng nhận *
+        <select name="target" required>
+          <optgroup label="Nhóm nhanh">
+            <option value="all_my_volunteers">Tất cả TNV đã tham gia hoạt động của tổ chức</option>
+          </optgroup>
+          <% if (activities.length) { %>
+            <optgroup label="Theo hoạt động cụ thể">
+              <% activities.forEach((act) => { %>
+                <option value="activity:<%= act._id %>">TNV hoạt động: <%= act.title %></option>
+              <% }) %>
+            </optgroup>
+          <% } %>
+          <% if (volunteerUsers.length) { %>
+            <optgroup label="Gửi riêng 1 tình nguyện viên">
+              <% volunteerUsers.forEach((vol) => { %>
+                <option value="user:<%= vol._id %>"><%= vol.name %> (<%= vol.email %>)</option>
+              <% }) %>
+            </optgroup>
+          <% } %>
+        </select>
+      </label>
+      <label class="vol-form-field-full">
+        Nội dung thông báo *
+        <textarea name="message" rows="3" required maxlength="800" placeholder="Nhập chi tiết thời gian, địa điểm tập trung hoặc lưu ý quan trọng..."></textarea>
+      </label>
+    </div>
+    <div class="vol-dialog-actions">
+      <button type="submit" class="vol-button vol-button-primary">
+        <i data-lucide="send"></i>Tạo &amp; gửi thông báo
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="vol-panel">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">ĐÃ GỬI GẦN ĐÂY</span>
+      <h2>Lịch sử thông báo đã tạo (<%= sent.length %>)</h2>
+    </div>
+  </div>
+
+  <% if (!sent.length) { %>
+    <div class="vol-empty-state">
+      <i data-lucide="send"></i>
+      <strong>Chưa gửi thông báo nào</strong>
+      <span>Sử dụng biểu mẫu phía trên để tạo và gửi thông báo tới tình nguyện viên.</span>
+    </div>
+  <% } else { %>
+    <div class="vol-notification-list">
+      <% sent.forEach((item) => { %>
+        <article class="vol-notification-row">
+          <span class="vol-notification-icon <%= item.type === 'urgent' ? 'is-urgent' : '' %>"><i data-lucide="send"></i></span>
+          <div class="vol-notification-copy">
+            <div class="vol-org-chips">
+              <span class="vol-status-chip <%= item.type === 'urgent' ? 'is-warn' : '' %>"><%= typeLabels[item.type] || item.type %></span>
+              <% if (item.activity) { %><span class="vol-status-chip is-open"><%= item.activity.title %></span><% } %>
+            </div>
+            <strong><%= item.title || item.message %></strong>
+            <% if (item.title) { %><p class="vol-notif-body"><%= item.message %></p><% } %>
+            <small>
+              Gửi tới: <%= item.recipient ? `${item.recipient.organizationName || item.recipient.name} (${item.recipient.email})` : "Tài khoản không còn tồn tại" %>
+              · <%= new Date(item.createdAt).toLocaleString("vi-VN") %>
+            </small>
+          </div>
+          <div class="vol-inline-actions">
+            <span class="vol-status-chip <%= item.isRead ? 'is-open' : 'is-warn' %>"><%= item.isRead ? "Đã đọc" : "Chưa đọc" %></span>
+            <form action="/organizer/notifications/<%= item._id %>/delete" method="post" class="vol-inline-form">
+              <button type="submit" class="vol-mini-btn is-reject">Xóa</button>
+            </form>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

@@ -1,0 +1,182 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">THỐNG KÊ &amp; BÁO CÁO</span>
+    <h2>Tổng hợp số liệu &amp; xuất báo cáo</h2>
+    <p>Theo dõi tổng số hoạt động, lượt tham gia, giờ tình nguyện đã xác minh, nguồn lực Tiếp sức và xuất file Excel/PDF.</p>
+  </div>
+  <button type="button" class="vol-button vol-button-primary" data-toggle-panel="export-files-panel">
+    <i data-lucide="download"></i>Xuất file
+  </button>
+</div>
+
+<div class="vol-journey-toolbar" aria-label="Chỉ số tổng hợp">
+  <article class="vol-journey-summary-card">
+    <span class="vol-journey-summary-icon is-green"><i data-lucide="megaphone"></i></span>
+    <div>
+      <small>Tổng hoạt động</small>
+      <strong><%= summary.totalActivities.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption"><%= summary.openActivities %> đang mở · <%= summary.totalRegistrations %> lượt đăng ký</span>
+    </div>
+  </article>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-count"><i data-lucide="user-check"></i></span>
+    <div>
+      <small>TNV tham gia</small>
+      <strong><%= summary.approvedParticipants.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption"><%= summary.completedParticipants %> đã nghiệm thu</span>
+    </div>
+  </article>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-goods"><i data-lucide="clock-3"></i></span>
+    <div>
+      <small>Giờ đã xác minh</small>
+      <strong><%= summary.verifiedHours.toLocaleString("vi-VN") %>h</strong>
+      <span class="vol-stat-caption"><%= summary.certificatesCount %> chứng nhận đã cấp</span>
+    </div>
+  </article>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-money"><i data-lucide="hand-coins"></i></span>
+    <div>
+      <small>Tổng tiền huy động</small>
+      <strong><%= summary.totalRaised.toLocaleString("vi-VN") %>đ</strong>
+      <span class="vol-stat-caption">Giải ngân: <%= summary.totalDisbursed.toLocaleString("vi-VN") %>đ · <%= summary.confirmedItemsCount %> hiện vật</span>
+    </div>
+  </article>
+</div>
+
+<div class="vol-panel vol-org-panel-gap" id="export-files-panel" hidden>
+  <div class="vol-panel-heading vol-org-card-title">
+    <div>
+      <span class="vol-section-kicker">XUẤT DỮ LIỆU RA FILE</span>
+      <h3>Chọn file Excel (.csv) hoặc Báo cáo tổng kết (PDF) để tải về</h3>
+      <p>Các file CSV xuất theo chuẩn UTF-8 BOM, mở trực tiếp bằng Microsoft Excel không lỗi phông tiếng Việt.</p>
+    </div>
+    <button type="button" class="vol-icon-button" data-toggle-panel="export-files-panel" aria-label="Đóng danh sách xuất file">
+      <i data-lucide="x"></i>
+    </button>
+  </div>
+  <div class="vol-export-grid">
+    <a class="vol-export-card" href="/organizer/reports/export/assignments.csv">
+      <span class="vol-journey-record-icon"><i data-lucide="clipboard-list"></i></span>
+      <div>
+        <strong>Danh sách phân công</strong>
+        <small>Xuất Excel (.csv)</small>
+      </div>
+      <i data-lucide="download"></i>
+    </a>
+    <a class="vol-export-card" href="/organizer/reports/export/attendance.csv">
+      <span class="vol-journey-record-icon"><i data-lucide="list-checks"></i></span>
+      <div>
+        <strong>Bảng điểm danh &amp; giờ TNV</strong>
+        <small>Xuất Excel (.csv)</small>
+      </div>
+      <i data-lucide="download"></i>
+    </a>
+    <a class="vol-export-card" href="/organizer/reports/export/donations.csv">
+      <span class="vol-journey-record-icon is-donation"><i data-lucide="hand-coins"></i></span>
+      <div>
+        <strong>Danh sách ủng hộ &amp; sao kê</strong>
+        <small>Xuất Excel (.csv)</small>
+      </div>
+      <i data-lucide="download"></i>
+    </a>
+    <a class="vol-export-card" href="/organizer/reports/export/summary.csv">
+      <span class="vol-journey-record-icon"><i data-lucide="file-spreadsheet"></i></span>
+      <div>
+        <strong>Báo cáo tổng kết số liệu</strong>
+        <small>Xuất Excel (.csv)</small>
+      </div>
+      <i data-lucide="download"></i>
+    </a>
+    <a class="vol-export-card" href="/organizer/reports/print" target="_blank" rel="noopener">
+      <span class="vol-journey-record-icon is-donation"><i data-lucide="file-text"></i></span>
+      <div>
+        <strong>Báo cáo tổng kết chuẩn A4</strong>
+        <small>In / Lưu thành PDF</small>
+      </div>
+      <i data-lucide="external-link"></i>
+    </a>
+  </div>
+</div>
+
+<div class="vol-panel vol-org-panel-gap">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">CHI TIẾT HOẠT ĐỘNG</span>
+      <h2>Thống kê theo từng hoạt động (<%= activityRows.length %>)</h2>
+    </div>
+  </div>
+  <% if (!activityRows.length) { %>
+    <div class="vol-empty-state"><i data-lucide="megaphone"></i><strong>Chưa có dữ liệu hoạt động</strong><span>Tạo hoạt động mới để hệ thống tự động thống kê.</span></div>
+  <% } else { %>
+    <div class="vol-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Hoạt động</th>
+            <th>Ngày</th>
+            <th>Trạng thái</th>
+            <th>Chỉ tiêu</th>
+            <th>Đã duyệt</th>
+            <th>Nghiệm thu</th>
+            <th>Giờ xác minh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% activityRows.forEach((a) => { %>
+            <tr>
+              <td class="vol-primary-cell"><%= a.title %></td>
+              <td><%= formatDateVi(a.startDate) %></td>
+              <td><span class="vol-status-chip"><%= a.status === 'open' ? 'Đang mở' : a.status === 'completed' ? 'Hoàn thành' : 'Đã đóng' %></span></td>
+              <td><%= a.totalNeeded %></td>
+              <td><%= a.approvedCount %></td>
+              <td><%= a.completedCount %></td>
+              <td><strong><%= a.verifiedHours %>h</strong></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="vol-panel">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">CHI TIẾT NGUỒN LỰC TIẾP SỨC</span>
+      <h2>Thống kê theo chiến dịch Tiếp sức (<%= campaignRows.length %>)</h2>
+    </div>
+  </div>
+  <% if (!campaignRows.length) { %>
+    <div class="vol-empty-state"><i data-lucide="heart-handshake"></i><strong>Chưa có chiến dịch Tiếp sức</strong><span>Tạo chiến dịch tiếp sức để theo dõi số liệu huy động và giải ngân.</span></div>
+  <% } else { %>
+    <div class="vol-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Chiến dịch</th>
+            <th>Trạng thái</th>
+            <th>Mục tiêu</th>
+            <th>Đã huy động</th>
+            <th>Đã giải ngân</th>
+            <th>Hiện vật nhận</th>
+            <th>Lượt ủng hộ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% campaignRows.forEach((c) => { %>
+            <tr>
+              <td class="vol-primary-cell"><%= c.title %></td>
+              <td><span class="vol-status-chip"><%= c.status === 'active' ? 'Đang kêu gọi' : 'Kết thúc' %></span></td>
+              <td><%= c.targetAmount.toLocaleString("vi-VN") %>đ</td>
+              <td><strong><%= c.raisedAmount.toLocaleString("vi-VN") %>đ</strong></td>
+              <td><%= c.disbursedAmount.toLocaleString("vi-VN") %>đ</td>
+              <td><%= c.itemsReceived %></td>
+              <td><%= c.confirmedCount %>/<%= c.contributionCount %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

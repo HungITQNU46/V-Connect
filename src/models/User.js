@@ -13,7 +13,11 @@ const userSchema = new mongoose.Schema(
     organizationName: { type: String, trim: true },
     phone: { type: String, trim: true },
     avatar: String,
-    bio: String
+    bio: String,
+    region: { type: String, trim: true },
+    skills: [{ type: String, trim: true }],
+    availability: [{ type: String, trim: true }],
+    passwordChangedAt: Date
   },
   { timestamps: true }
 );

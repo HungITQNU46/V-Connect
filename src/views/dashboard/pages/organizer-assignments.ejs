@@ -1,0 +1,255 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">XÉT DUYỆT &amp; PHÂN CÔNG</span>
+    <h2>Quản lý ứng viên &amp; điều phối đầu việc</h2>
+    <p>Duyệt hồ sơ đăng ký, nhận gợi ý ứng viên theo kỹ năng/lịch rảnh và xử lý cảnh báo thiếu người.</p>
+  </div>
+  <button type="button" class="vol-button vol-button-primary" data-toggle-panel="add-assignment-panel">
+    <i data-lucide="user-plus"></i>Thêm / Gán ứng viên
+  </button>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<% if (understaffedAlerts.length) { %>
+  <div class="vol-panel vol-alert-panel">
+    <div class="vol-org-card-title">
+      <span class="vol-section-kicker">CẢNH BÁO THIẾU NHÂN SỰ</span>
+      <h3><%= understaffedAlerts.length %> đầu việc đang thiếu người</h3>
+    </div>
+    <div class="vol-shortage-grid">
+      <% understaffedAlerts.forEach((al) => { %>
+        <div class="vol-shortage-item">
+          <div>
+            <strong><%= al.taskName %></strong>
+            <small><%= al.activityTitle %></small>
+            <% if (al.requiredSkills.length) { %>
+              <small>Kỹ năng cần: <%= al.requiredSkills.join(", ") %></small>
+            <% } %>
+          </div>
+          <div class="vol-shortage-right">
+            <span class="vol-status-chip is-warn">Thiếu <%= al.missing %> (<%= al.assigned %>/<%= al.needed %>)</span>
+            <a class="vol-text-link" href="/organizer/assignments?activityId=<%= al.activityId %>">Xem <i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-collapsible" id="add-assignment-panel" hidden>
+  <div class="vol-org-card-title">
+    <span class="vol-section-kicker">GHI NHẬN ĐĂNG KÝ / PHÂN CÔNG</span>
+    <h3>Thêm ứng viên vào hoạt động</h3>
+    <p>Chọn từ danh sách tài khoản tình nguyện viên đã đăng ký trên hệ thống hoặc nhập trực tiếp.</p>
+  </div>
+  <% if (!activities.length) { %>
+    <div class="notice notice-info"><i data-lucide="info"></i><span>Bạn cần tạo ít nhất một hoạt động trước khi thêm ứng viên.</span></div>
+  <% } else { %>
+    <form action="/organizer/assignments/add" method="post" class="vol-settings-form">
+      <div class="vol-form-grid vol-org-form-grid">
+        <label>
+          Hoạt động *
+          <select name="activityId" id="assign-activity-select" required>
+            <% activities.forEach((act) => { %>
+              <option value="<%= act._id %>" <%= selectedActivityId === String(act._id) ? "selected" : "" %>><%= act.title %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>
+          Tài khoản Tình nguyện viên (tùy chọn)
+          <select name="volunteerId">
+            <option value="">-- Nhập thủ công bên dưới --</option>
+            <% volunteerUsers.forEach((vol) => { %>
+              <option value="<%= vol._id %>"><%= vol.name %> (<%= vol.email %>)</option>
+            <% }) %>
+          </select>
+        </label>
+        <label>
+          Họ tên ứng viên (nếu nhập thủ công)
+          <input name="applicantName" maxlength="120" placeholder="VD: Nguyễn Minh Anh">
+        </label>
+        <label>
+          Email liên hệ
+          <input name="applicantEmail" type="email" maxlength="120" placeholder="email@vconnect.vn">
+        </label>
+        <label>
+          Số điện thoại
+          <input name="applicantPhone" maxlength="30" placeholder="09xx xxx xxx">
+        </label>
+        <label>
+          Trạng thái ban đầu
+          <select name="status">
+            <option value="pending">Chờ duyệt</option>
+            <option value="approved">Duyệt &amp; phân công ngay</option>
+          </select>
+        </label>
+        <label>
+          Kỹ năng (phẩy ngăn cách)
+          <input name="skills" placeholder="VD: Hậu cần, Sơ cứu, Truyền thông">
+        </label>
+        <label>
+          Lịch rảnh (phẩy ngăn cách)
+          <input name="availability" placeholder="VD: Thứ 7, Chủ nhật">
+        </label>
+      </div>
+      <div class="vol-dialog-actions">
+        <button type="button" class="vol-button vol-button-muted" data-toggle-panel="add-assignment-panel">Đóng</button>
+        <button type="submit" class="vol-button vol-button-primary"><i data-lucide="user-check"></i>Lưu ứng viên</button>
+      </div>
+    </form>
+  <% } %>
+</div>
+
+<% if (focusActivity && suggestions.length) { %>
+  <div class="vol-panel vol-org-panel-gap">
+    <div class="vol-panel-heading vol-org-card-heading">
+      <div>
+        <span class="vol-section-kicker">GỢI Ý ỨNG VIÊN PHÙ HỢP</span>
+        <h2>Đề xuất cho “<%= focusActivity.title %>”</h2>
+      </div>
+    </div>
+    <div class="vol-suggestion-grid">
+      <% suggestions.forEach((s) => { %>
+        <article class="vol-suggestion-card">
+          <div class="vol-suggestion-top">
+            <div>
+              <strong><%= s.volunteer.name %></strong>
+              <small><%= s.volunteer.email %><%= s.volunteer.region ? ` · ${s.volunteer.region}` : "" %></small>
+            </div>
+            <span class="vol-match-pill"><%= s.match.score %>% khớp</span>
+          </div>
+          <div class="vol-org-skill-line">
+            <% if ((s.volunteer.skills || []).length) { %>
+              <% s.volunteer.skills.forEach((sk) => { %><span class="is-pref"><%= sk %></span><% }) %>
+            <% } else { %>
+              <span class="is-pref">Chưa cập nhật kỹ năng</span>
+            <% } %>
+          </div>
+          <form action="/organizer/assignments/add" method="post">
+            <input type="hidden" name="activityId" value="<%= focusActivity._id %>">
+            <input type="hidden" name="taskId" value="<%= s.recommendedTask ? s.recommendedTask._id : '' %>">
+            <input type="hidden" name="volunteerId" value="<%= s.volunteer._id %>">
+            <input type="hidden" name="status" value="approved">
+            <button type="submit" class="vol-button vol-button-primary vol-btn-full">
+              <i data-lucide="user-check"></i>Phân công vào <%= s.recommendedTask ? s.recommendedTask.name : "hoạt động" %>
+            </button>
+          </form>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+
+<form class="vol-filter-bar vol-org-filter-bar" action="/organizer/assignments" method="get">
+  <label class="vol-search">
+    <i data-lucide="megaphone"></i>
+    <select name="activityId" aria-label="Lọc theo hoạt động">
+      <option value="">Tất cả hoạt động</option>
+      <% activities.forEach((act) => { %>
+        <option value="<%= act._id %>" <%= selectedActivityId === String(act._id) ? "selected" : "" %>><%= act.title %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>
+    <i data-lucide="list-filter"></i>
+    <select name="status" aria-label="Lọc theo trạng thái">
+      <option value="">Tất cả trạng thái</option>
+      <option value="pending" <%= statusFilter === "pending" ? "selected" : "" %>>Chờ duyệt</option>
+      <option value="approved" <%= statusFilter === "approved" ? "selected" : "" %>>Đã duyệt</option>
+      <option value="completed" <%= statusFilter === "completed" ? "selected" : "" %>>Đã hoàn thành</option>
+      <option value="rejected" <%= statusFilter === "rejected" ? "selected" : "" %>>Từ chối</option>
+    </select>
+  </label>
+  <button type="submit" class="vol-button vol-button-primary">Lọc</button>
+</form>
+
+<div class="vol-panel">
+  <div class="vol-panel-heading vol-org-card-heading">
+    <div>
+      <span class="vol-section-kicker">DANH SÁCH ĐĂNG KÝ</span>
+      <h2>Ứng viên &amp; phân công (<%= registrations.length %>)</h2>
+    </div>
+  </div>
+
+  <% if (!registrations.length) { %>
+    <div class="vol-empty-state">
+      <i data-lucide="clipboard-list"></i>
+      <strong>Chưa có hồ sơ đăng ký nào</strong>
+      <span>Sử dụng nút "Thêm / Gán ứng viên" hoặc chờ tình nguyện viên đăng ký hoạt động.</span>
+    </div>
+  <% } else { %>
+    <div class="vol-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ứng viên</th>
+            <th>Hoạt động</th>
+            <th>Kỹ năng &amp; độ khớp</th>
+            <th>Phân công đầu việc</th>
+            <th>Trạng thái</th>
+            <th>Xét duyệt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% registrations.forEach((reg) => { %>
+            <tr>
+              <td>
+                <div class="vol-primary-cell"><%= reg.applicantName %></div>
+                <div class="vol-cell-sub"><%= reg.applicantEmail || "—" %><%= reg.applicantPhone ? ` · ${reg.applicantPhone}` : "" %></div>
+              </td>
+              <td>
+                <div class="vol-primary-cell"><%= reg.activity ? reg.activity.title : "Đã xóa" %></div>
+                <div class="vol-cell-sub"><%= reg.activity ? formatDateVi(reg.activity.startDate) : "" %></div>
+              </td>
+              <td>
+                <span class="vol-match-pill"><%= reg.match.score %>% khớp</span>
+                <div class="vol-cell-sub"><%= (reg.skills || []).length ? reg.skills.join(", ") : "Chưa khai báo" %></div>
+              </td>
+              <td>
+                <% if (reg.activity && reg.activity.tasks && reg.activity.tasks.length) { %>
+                  <form action="/organizer/assignments/<%= reg._id %>/assign" method="post" class="vol-inline-assign">
+                    <select name="taskId" aria-label="Chọn đầu việc">
+                      <% reg.activity.tasks.forEach((t) => { %>
+                        <option value="<%= t._id %>" <%= String(reg.taskId) === String(t._id) ? "selected" : "" %>><%= t.name %></option>
+                      <% }) %>
+                    </select>
+                    <button type="submit" class="vol-mini-btn">Đổi</button>
+                  </form>
+                <% } else { %>
+                  <span><%= reg.taskName || "Nhiệm vụ chung" %></span>
+                <% } %>
+              </td>
+              <td>
+                <span class="vol-status-chip <%= reg.status === 'approved' || reg.status === 'completed' ? 'is-open' : reg.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                  <%= reg.status === 'pending' ? 'Chờ duyệt' : reg.status === 'approved' ? 'Đã duyệt' : reg.status === 'completed' ? 'Hoàn thành' : 'Từ chối' %>
+                </span>
+              </td>
+              <td>
+                <div class="vol-inline-actions">
+                  <% if (reg.status !== "approved" && reg.status !== "completed") { %>
+                    <form action="/organizer/assignments/<%= reg._id %>/decision" method="post">
+                      <input type="hidden" name="status" value="approved">
+                      <button type="submit" class="vol-mini-btn is-approve">Duyệt</button>
+                    </form>
+                  <% } %>
+                  <% if (reg.status !== "rejected" && reg.status !== "completed") { %>
+                    <form action="/organizer/assignments/<%= reg._id %>/decision" method="post">
+                      <input type="hidden" name="status" value="rejected">
+                      <button type="submit" class="vol-mini-btn is-reject">Từ chối</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

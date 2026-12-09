@@ -21,9 +21,16 @@ function attachUser(req, res, next) {
   if (!session) return next();
 
   User.findById(session.userId)
-    .select("name email role organizationName phone avatar")
+    .select("name email role organizationName phone avatar passwordChangedAt")
     .then((user) => {
-      if (user) req.user = user;
+      if (user) {
+        const changedAtSec = user.passwordChangedAt
+          ? Math.floor(new Date(user.passwordChangedAt).getTime() / 1000)
+          : 0;
+        if (!changedAtSec || session.iat >= changedAtSec) {
+          req.user = user;
+        }
+      }
       next();
     })
     .catch(next);

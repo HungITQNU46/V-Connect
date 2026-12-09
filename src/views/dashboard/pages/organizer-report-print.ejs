@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | V-CONNECT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 18px; font-family: "Be Vietnam Pro", Arial, sans-serif; background: #f2f7f4; color: #173328; }
+    .toolbar { max-width: 960px; margin: 0 auto 16px; display: flex; justify-content: space-between; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: #087c56; color: #fff; }
+    .btn-muted { background: #fff; color: #365044; border: 1px solid #d9e7de; }
+    .sheet { max-width: 960px; margin: 0 auto; padding: 36px; background: #fff; border-radius: 18px; box-shadow: 0 18px 48px rgba(15, 58, 41, 0.08); }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 18px; border-bottom: 2px solid #e4eee8; }
+    .eyebrow { color: #087c56; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; }
+    h1 { margin: 6px 0 4px; font-size: 24px; }
+    h2 { margin: 26px 0 10px; font-size: 16px; color: #087c56; }
+    .meta { text-align: right; font-size: 12px; color: #5b7267; line-height: 1.7; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
+    .kpi { padding: 14px; border: 1px solid #e4eee8; border-radius: 12px; background: #f9fcfa; }
+    .kpi small { display: block; font-size: 11px; color: #677d72; }
+    .kpi strong { display: block; margin-top: 6px; font-size: 20px; color: #123325; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid #e7efe9; text-align: left; }
+    th { background: #f4faf6; color: #556e62; font-size: 11px; text-transform: uppercase; }
+    .sign { margin-top: 34px; display: flex; justify-content: flex-end; text-align: center; }
+    .sign div { min-width: 240px; font-size: 12px; color: #52685e; }
+    .sign strong { display: block; margin-top: 46px; color: #163126; font-size: 14px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .sheet { box-shadow: none; padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="btn btn-muted" href="/organizer/reports">← Quay lại Thống kê</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">In / Lưu thành file PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header class="head">
+      <div>
+        <div class="eyebrow">V-CONNECT · BÁO CÁO TỔNG KẾT BAN TỔ CHỨC</div>
+        <h1><%= organizerName %></h1>
+        <p style="margin:0;font-size:12px;color:#5b7267;">Người đại diện: <%= representativeName %></p>
+      </div>
+      <div class="meta">
+        <div>Ngày xuất báo cáo: <strong><%= generatedAt %></strong></div>
+        <div>Nguồn dữ liệu: MongoDB (V-CONNECT)</div>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi"><small>Tổng hoạt động</small><strong><%= summary.totalActivities %></strong></div>
+      <div class="kpi"><small>Lượt TNV tham gia</small><strong><%= summary.approvedParticipants %></strong></div>
+      <div class="kpi"><small>Giờ TNV xác minh</small><strong><%= summary.verifiedHours %>h</strong></div>
+      <div class="kpi"><small>Tiền tiếp sức huy động</small><strong><%= summary.totalRaised.toLocaleString("vi-VN") %>đ</strong></div>
+    </section>
+
+    <h2>1. Kết quả hoạt động tình nguyện</h2>
+    <table>
+      <thead><tr><th>Tên hoạt động</th><th>Ngày</th><th>Trạng thái</th><th>Chỉ tiêu</th><th>Đã duyệt</th><th>Nghiệm thu</th><th>Giờ xác minh</th></tr></thead>
+      <tbody>
+        <% if (activityRows.length) { %>
+          <% activityRows.forEach((a) => { %>
+            <tr>
+              <td><strong><%= a.title %></strong></td>
+              <td><%= formatDateVi(a.startDate) %></td>
+              <td><%= a.status === 'open' ? 'Đang mở' : a.status === 'completed' ? 'Hoàn thành' : 'Đã đóng' %></td>
+              <td><%= a.totalNeeded %></td>
+              <td><%= a.approvedCount %></td>
+              <td><%= a.completedCount %></td>
+              <td><%= a.verifiedHours %>h</td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr><td colspan="7">Chưa có dữ liệu hoạt động.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+
+    <h2>2. Kết quả chiến dịch Tiếp sức &amp; giải ngân</h2>
+    <table>
+      <thead><tr><th>Tên chiến dịch</th><th>Trạng thái</th><th>Mục tiêu</th><th>Đã huy động</th><th>Đã giải ngân</th><th>Hiện vật tiếp nhận</th></tr></thead>
+      <tbody>
+        <% if (campaignRows.length) { %>
+          <% campaignRows.forEach((c) => { %>
+            <tr>
+              <td><strong><%= c.title %></strong></td>
+              <td><%= c.status === 'active' ? 'Đang kêu gọi' : 'Kết thúc' %></td>
+              <td><%= c.targetAmount.toLocaleString("vi-VN") %>đ</td>
+              <td><%= c.raisedAmount.toLocaleString("vi-VN") %>đ</td>
+              <td><%= c.disbursedAmount.toLocaleString("vi-VN") %>đ</td>
+              <td><%= c.itemsReceived %></td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr><td colspan="6">Chưa có dữ liệu chiến dịch Tiếp sức.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+
+    <div class="sign">
+      <div>
+        Đại diện Ban tổ chức xác nhận
+        <strong><%= representativeName %></strong>
+        <span><%= organizerName %></span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

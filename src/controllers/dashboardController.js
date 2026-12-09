@@ -1,43 +1,20 @@
+const mongoose = require("mongoose");
 const Notification = require("../models/Notification");
 const Post = require("../models/Post");
 const User = require("../models/User");
 const authService = require("../services/authService");
+const jwt = require("../utils/jwt");
+const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
+
+function setSessionCookie(res, token) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `vconnect_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${jwt.SESSION_DURATION_SECONDS}${secure}`
+  );
+}
 
 const PAGE_SIZE = 10;
-
-const adminNav = [
-  { label: "Tổng quan", href: "/admin", icon: "layout-dashboard" },
-  { label: "Người dùng", href: "/admin/users", icon: "users-round" },
-  { label: "Tổ chức", href: "/admin/organizations", icon: "building-2" },
-  { label: "Chiến dịch", href: "/admin/campaigns", icon: "megaphone" },
-  { label: "Báo cáo vi phạm", href: "/admin/reports", icon: "flag" },
-  { label: "Nhật ký hoạt động", href: "/admin/activity", icon: "history" },
-  { label: "Thông báo", href: "/admin/notifications", icon: "bell" },
-  { label: "Thống kê", href: "/admin/analytics", icon: "chart-no-axes-column-increasing" }
-];
-
-const organizerNav = [
-  { label: "Tổng quan", href: "/organizer", icon: "layout-dashboard" },
-  { label: "Hoạt động & Điều phối", href: "/organizer/activities", icon: "megaphone" },
-  { label: "Xét duyệt & Phân công", href: "/organizer/assignments", icon: "clipboard-list" },
-  { label: "Điểm danh & Nghiệm thu", href: "/organizer/attendance", icon: "qr-code" },
-  { label: "Chiến dịch Tiếp sức", href: "/organizer/support", icon: "heart-handshake" },
-  { label: "Thống kê & Báo cáo", href: "/organizer/reports", icon: "chart-no-axes-column-increasing" }
-];
-
-function renderDashboard(res, role, page, data = {}) {
-  const nav = role === "admin" ? adminNav : organizerNav;
-  const fullPath = `${res.req.baseUrl || ""}${res.req.path === "/" ? "" : res.req.path}` || "/";
-  return res.render("dashboard/layout", {
-    title: data.title || page.title,
-    role,
-    user: res.req.user,
-    nav,
-    activePath: data.activePath || fullPath,
-    pageView: page.view,
-    ...data
-  });
-}
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -140,14 +117,72 @@ module.exports = {
 
   async adminNotifications(req, res, next) {
     try {
-      const [notifications, total] = await Promise.all([
-        Notification.find().populate("recipient", "name email").sort({ createdAt: -1 }).limit(50).lean(),
-        Notification.countDocuments()
+      const [notifications, total, users] = await Promise.all([
+        Notification.find()
+          .populate("recipient", "name email role organizationName")
+          .populate("sender", "name organizationName role")
+          .sort({ createdAt: -1 })
+          .limit(50)
+          .lean(),
+        Notification.countDocuments(),
+        User.find().select("name email role organizationName").sort({ name: 1 }).limit(150).lean()
       ]);
       return renderDashboard(res, "admin", {
         title: "Thông báo hệ thống",
         view: "pages/notifications"
-      }, { notifications, total });
+      }, { ...readFlash(req), notifications, total, users });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminCreateNotification(req, res, next) {
+    try {
+      const title = String(req.body.title || "").trim().slice(0, 140);
+      const message = String(req.body.message || "").trim().slice(0, 800);
+      const allowedTypes = ["system", "general", "reminder", "urgent"];
+      const type = allowedTypes.includes(req.body.type) ? req.body.type : "system";
+      const target = String(req.body.target || "").trim();
+
+      if (!title || !message || !target) {
+        return redirectWithFlash(res, "/admin/notifications", "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
+      }
+
+      let recipients = [];
+      if (target === "all") {
+        recipients = await User.find().select("_id").lean();
+      } else if (target === "volunteers") {
+        recipients = await User.find({ role: "volunteer" }).select("_id").lean();
+      } else if (target === "organizers") {
+        recipients = await User.find({ role: "organizer" }).select("_id").lean();
+      } else if (target.startsWith("user:")) {
+        const userId = target.slice("user:".length);
+        if (mongoose.Types.ObjectId.isValid(userId)) {
+          const found = await User.findById(userId).select("_id").lean();
+          if (found) recipients = [found];
+        }
+      }
+
+      if (!recipients.length) {
+        return redirectWithFlash(res, "/admin/notifications", "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
+      }
+
+      await Notification.insertMany(
+        recipients.map((u) => ({
+          recipient: u._id,
+          sender: req.user._id,
+          type,
+          title,
+          message
+        }))
+      );
+
+      return redirectWithFlash(
+        res,
+        "/admin/notifications",
+        "success",
+        `Đã gửi thông báo "${title}" tới ${recipients.length} tài khoản.`
+      );
     } catch (error) {
       next(error);
     }
@@ -179,41 +214,6 @@ module.exports = {
     }, {
       featureTitle: title,
       limitation: "Source hiện chưa có model, API hoặc quy trình nghiệp vụ cho mục này. Không có dữ liệu để hiển thị hay thao tác."
-    });
-  },
-
-  async organizerDashboard(req, res, next) {
-    try {
-      const [postCount, notifications, recentPosts] = await Promise.all([
-        Post.countDocuments({ author: req.user._id }),
-        Notification.countDocuments({ recipient: req.user._id }),
-        Post.find({ author: req.user._id }).select("content images createdAt")
-          .sort({ createdAt: -1 }).limit(5).lean()
-      ]);
-      return renderDashboard(res, "organizer", {
-        title: "Không gian tổ chức",
-        view: "pages/organizer-dashboard"
-      }, {
-        postCount,
-        notificationCount: notifications,
-        recentPosts,
-        accountName: req.user.name,
-        accountOrganization: req.user.organizationName
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  organizerUnavailable(title, options = {}) {
-    return (req, res) => renderDashboard(res, "organizer", {
-      title,
-      view: "pages/unavailable"
-    }, {
-      featureTitle: title,
-      featureSubtitle: options.subtitle || "Trang thuộc phạm vi giao diện quản lý V-CONNECT.",
-      features: options.features || [],
-      limitation: "Backend hiện chưa có model, API hoặc quy trình cho chức năng này. Trang không hiển thị dữ liệu mẫu và chưa gửi/lưu thao tác."
     });
   },
 
@@ -319,6 +319,13 @@ module.exports = {
         }
         return renderPasswordFeedback(400, "Mật khẩu hiện tại không chính xác.", "error");
       }
+
+      setSessionCookie(res, jwt.sign(req.user._id));
+      await Notification.create({
+        recipient: req.user._id,
+        type: "security",
+        message: "Mật khẩu tài khoản ban tổ chức vừa được cập nhật."
+      }).catch(() => {});
 
       return renderPasswordFeedback(200, "Mật khẩu đã được cập nhật thành công.", "success");
     } catch (error) {

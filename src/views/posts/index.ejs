@@ -94,13 +94,21 @@
 
         <!-- Right CTA Buttons -->
         <div class="hidden xl:flex items-center gap-2.5 shrink-0">
-          <button onclick="openAuthQuickModal('login')" class="px-4 2xl:px-5 py-2.5 2xl:py-3 rounded-xl text-sm 2xl:text-base font-bold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 border border-slate-200 transition">
-            Đăng nhập
-          </button>
-          <button onclick="openAuthQuickModal('register')" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Đăng ký tham gia</span>
-          </button>
+          <% if (typeof user !== "undefined" && user) { %>
+            <% const dashHref = user.role === "admin" ? "/admin" : user.role === "organizer" ? "/organizer" : "/volunteer"; %>
+            <a href="<%= dashHref %>" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+              <span>Vào không gian <%= user.role === "organizer" ? "Ban tổ chức" : user.role === "admin" ? "Quản trị" : "Tình nguyện viên" %></span>
+            </a>
+          <% } else { %>
+            <button onclick="openAuthQuickModal('login')" class="px-4 2xl:px-5 py-2.5 2xl:py-3 rounded-xl text-sm 2xl:text-base font-bold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 border border-slate-200 transition">
+              Đăng nhập
+            </button>
+            <button onclick="openAuthQuickModal('register')" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Đăng ký tham gia</span>
+            </button>
+          <% } %>
         </div>
 
         <!-- Mobile Menu Toggle -->
@@ -181,12 +189,9 @@
                     class="w-full pl-9 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
                   >
                     <option value="">Tất cả khu vực</option>
-                    <option value="Quy Nhơn - Bình Định">Quy Nhơn - Bình Định</option>
-                    <option value="Phú Yên">Phú Yên</option>
-                    <option value="Đà Nẵng">Đà Nẵng</option>
-                    <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                    <option value="Hà Nội">Hà Nội</option>
-                    <option value="Tây Nguyên">Tây Nguyên</option>
+                    <% (typeof locations !== "undefined" ? locations : []).forEach((loc) => { %>
+                      <option value="<%= loc %>"><%= loc %></option>
+                    <% }) %>
                   </select>
                 </div>
 
@@ -210,9 +215,9 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                   <span class="font-semibold text-slate-700">Gợi ý nhanh:</span>
-                  <button type="button" onclick="applyQuickHeroFilter('Quy Nhơn - Bình Định', '')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition">Quy Nhơn</button>
                   <button type="button" onclick="applyQuickHeroFilter('', 'Cứu trợ khẩn cấp')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium transition">Cứu trợ khẩn cấp</button>
                   <button type="button" onclick="applyQuickHeroFilter('', 'Môi trường')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition">Môi trường</button>
+                  <button type="button" onclick="applyQuickHeroFilter('', 'Giáo dục')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition">Giáo dục</button>
                 </div>
 
                 <button
@@ -319,77 +324,39 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <!-- Org 1 -->
-            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center">TTX</div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
-                </span>
+            <% const orgList = typeof organizations !== "undefined" ? organizations : []; %>
+            <% if (!orgList.length) { %>
+              <div class="col-span-full bg-slate-50/70 rounded-3xl border border-slate-200 p-10 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-white text-emerald-600 mx-auto flex items-center justify-center border border-slate-200">
+                  <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">Chưa có đơn vị tổ chức nào đăng ký</h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">Các câu lạc bộ và tổ chức đăng ký tài khoản Ban tổ chức trên V-CONNECT sẽ xuất hiện tại đây.</p>
               </div>
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">CLB Tình nguyện Trái Tim Xanh</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Quy Nhơn • Cứu trợ & Môi trường</p>
-              </div>
-              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-700">48 chiến dịch</span>
-                <span class="font-bold text-amber-600">4.9 ★ (312 đánh giá)</span>
-              </div>
-            </div>
-
-            <!-- Org 2 -->
-            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-11 h-11 rounded-2xl bg-teal-600 text-white font-extrabold text-sm flex items-center justify-center">QNU</div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
-                </span>
-              </div>
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Đội CTXH Đại học Quy Nhơn</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Bình Định • Giáo dục vùng cao</p>
-              </div>
-              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-700">62 chiến dịch</span>
-                <span class="font-bold text-amber-600">4.9 ★ (480 đánh giá)</span>
-              </div>
-            </div>
-
-            <!-- Org 3 -->
-            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white font-extrabold text-sm flex items-center justify-center">MT</div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
-                </span>
-              </div>
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Mạng lưới Tình nguyện Miền Trung</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Đà Nẵng - Phú Yên • Ứng phó thiên tai</p>
-              </div>
-              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-700">74 chiến dịch</span>
-                <span class="font-bold text-amber-600">5.0 ★ (529 đánh giá)</span>
-              </div>
-            </div>
-
-            <!-- Org 4 -->
-            <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">NB</div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Hồ sơ minh họa
-                </span>
-              </div>
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Quỹ Nâng Bước Tuổi Thơ</h3>
-                <p class="text-xs text-slate-500 mt-0.5">TP.HCM & Tây Nguyên • Y tế & An sinh</p>
-              </div>
-              <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-700">91 chiến dịch</span>
-                <span class="font-bold text-amber-600">4.9 ★ (640 đánh giá)</span>
-              </div>
-            </div>
+            <% } else { %>
+              <% orgList.forEach((org) => { %>
+                <div class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white transition shadow-2xs hover:shadow-md space-y-3">
+                  <div class="flex items-center justify-between">
+                    <% if (org.avatar) { %>
+                      <img src="<%= org.avatar %>" alt="<%= org.name %>" class="w-11 h-11 rounded-2xl object-cover border border-slate-200">
+                    <% } else { %>
+                      <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center"><%= org.initials %></div>
+                    <% } %>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Ban tổ chức
+                    </span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900"><%= org.name %></h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Đại diện: <%= org.representative %></p>
+                  </div>
+                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-700"><%= org.activityCount %> hoạt động</span>
+                    <span class="font-bold text-emerald-700"><%= org.campaignCount %> tiếp sức</span>
+                  </div>
+                </div>
+              <% }) %>
+            <% } %>
           </div>
         </div>
 
@@ -463,179 +430,33 @@
     <div id="modal-content" onclick="event.stopPropagation()" class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto animate-fade-up"></div>
   </div>
 
+  <script id="vconnect-home-data" type="application/json"><%- homeDataJson %></script>
   <script>
     // =========================================================================
-    // 1. DỮ LIỆU MẪU THỰC TẾ CHO TRANG CHỦ V-CONNECT
+    // 1. DỮ LIỆU THỰC TẾ TỪ MONGODB (DO BAN TỔ CHỨC TẠO)
     // =========================================================================
+    const serverHomeData = (() => {
+      try {
+        return JSON.parse(document.getElementById('vconnect-home-data')?.textContent || '{}');
+      } catch {
+        return { activities: [], fundraising: [] };
+      }
+    })();
+
     const homeState = {
       selectedCategoryTab: '',
-      activities: [
-        {
-          id: 'ACT-01',
-          title: 'Chiến dịch Làm sạch Bãi biển Quy Nhơn Xanh',
-          orgName: 'CLB Tình nguyện Trái Tim Xanh',
-          location: 'Quy Nhơn - Bình Định',
-          category: 'Môi trường',
-          date: '13/12/2026 (06:30 - 11:30)',
-          statusLabel: 'Đang mở đăng ký',
-          isUrgent: false,
-          gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
-          icon: 'waves',
-          skills: ['Hậu cần', 'Truyền thông', 'Phân loại rác'],
-          filled: 24,
-          needed: 30,
-          description: 'Thu gom rác thải nhựa đại dương dọc tuyến bờ biển Xuân Diệu - Ghềnh Ráng, phân loại rác tái chế tại trạm cân và tuyên truyền giảm thiểu nhựa dùng một lần cho du khách.',
-          tasks: [
-            { id: 'T1', name: 'Thu gom & Phân loại rác thải nhựa ven biển', needed: 22, filled: 18, reqSkill: 'Hậu cần' },
-            { id: 'T2', name: 'Điều phối trạm cân rác & Truyền thông xanh', needed: 8, filled: 6, reqSkill: 'Truyền thông' }
-          ]
-        },
-        {
-          id: 'ACT-02',
-          title: 'Đội phản ứng nhanh Hỗ trợ mùa lũ Phú Yên',
-          orgName: 'Mạng lưới Tình nguyện Miền Trung',
-          location: 'Phú Yên',
-          category: 'Cứu trợ khẩn cấp',
-          date: '06/12/2026 - 08/12/2026',
-          statusLabel: 'Gấp - Thiếu nhân sự',
-          isUrgent: true,
-          gradient: 'from-orange-600 via-amber-600 to-red-600',
-          icon: 'life-buoy',
-          skills: ['Sơ cứu', 'Hậu cần', 'Lái xe'],
-          filled: 19,
-          needed: 30,
-          description: 'Đóng gói 1.000 túi an sinh khẩn cấp, vận chuyển nước sạch, lương thực và hỗ trợ dọn dẹp trường học sau mưa lũ tại các xã vùng trũng Phú Yên.',
-          tasks: [
-            { id: 'T3', name: 'Vận chuyển & Khảo sát hiện trường vùng ngập', needed: 14, filled: 7, reqSkill: 'Sơ cứu' },
-            { id: 'T4', name: 'Đóng gói nhu yếu phẩm tại điểm tập kết', needed: 16, filled: 12, reqSkill: 'Hậu cần' }
-          ]
-        },
-        {
-          id: 'ACT-03',
-          title: 'Lớp học Ánh Dương vùng cao Vân Canh',
-          orgName: 'Đội CTXH Đại học Quy Nhơn',
-          location: 'Tây Nguyên',
-          category: 'Giáo dục',
-          date: '19/12/2026 - 21/12/2026',
-          statusLabel: 'Đang mở đăng ký',
-          isUrgent: false,
-          gradient: 'from-blue-600 via-indigo-600 to-teal-600',
-          icon: 'book-open',
-          skills: ['Giảng dạy', 'CNTT', 'Tổ chức sự kiện'],
-          filled: 14,
-          needed: 18,
-          description: 'Lắp đặt 15 bộ máy tính học tập, trao tặng tủ sách thiếu nhi và tổ chức lớp học kỹ năng tin học cơ bản, an toàn mạng cho học sinh tiểu học vùng cao.',
-          tasks: [
-            { id: 'T5', name: 'Giảng dạy tin học & Kỹ năng sống cho thiếu nhi', needed: 12, filled: 9, reqSkill: 'Giảng dạy' },
-            { id: 'T6', name: 'Cài đặt phần mềm phòng máy tính cộng đồng', needed: 6, filled: 5, reqSkill: 'CNTT' }
-          ]
-        },
-        {
-          id: 'ACT-04',
-          title: 'Khám bệnh & Phát thuốc miễn phí Bà con miền núi',
-          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
-          location: 'Đà Nẵng',
-          category: 'Y tế cộng đồng',
-          date: '15/12/2026 (07:00 - 16:00)',
-          statusLabel: 'Gấp - Thiếu nhân sự',
-          isUrgent: true,
-          gradient: 'from-teal-700 via-emerald-600 to-green-600',
-          icon: 'stethoscope',
-          skills: ['Y tế / Điều dưỡng', 'Sơ cứu', 'Hậu cần'],
-          filled: 16,
-          needed: 25,
-          description: 'Phối hợp cùng đội ngũ y bác sĩ trẻ khám tầm soát bệnh lý người cao tuổi, đo huyết áp, tư vấn dinh dưỡng và cấp phát 400 túi thuốc gia đình miễn phí.',
-          tasks: [
-            { id: 'T7', name: 'Hỗ trợ bàn đo sinh hiệu & Phân loại phiếu khám', needed: 15, filled: 9, reqSkill: 'Sơ cứu' },
-            { id: 'T8', name: 'Cấp phát túi thuốc & Hướng dẫn sử dụng', needed: 10, filled: 7, reqSkill: 'Y tế / Điều dưỡng' }
-          ]
-        },
-        {
-          id: 'ACT-05',
-          title: 'Bếp ăn 0 đồng Bệnh viện Đa khoa Trung ương',
-          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
-          location: 'TP. Hồ Chí Minh',
-          category: 'An sinh xã hội',
-          date: '10/12/2026 (05:30 - 11:00)',
-          statusLabel: 'Đang mở đăng ký',
-          isUrgent: false,
-          gradient: 'from-amber-600 via-orange-500 to-teal-600',
-          icon: 'utensils',
-          skills: ['Hậu cần', 'Sơ chế thực phẩm', 'Điều phối'],
-          filled: 22,
-          needed: 25,
-          description: 'Chế biến, đóng hộp và trao tặng 650 suất cơm nóng dinh dưỡng miễn phí tận tay bệnh nhân nghèo và người nhà đang điều trị nội trú.',
-          tasks: [
-            { id: 'T9', name: 'Sơ chế & Đóng gói 650 suất cơm dinh dưỡng', needed: 17, filled: 15, reqSkill: 'Hậu cần' },
-            { id: 'T10', name: 'Phát phiếu & Điều phối trật tự tại sảnh', needed: 8, filled: 7, reqSkill: 'Điều phối' }
-          ]
-        },
-        {
-          id: 'ACT-06',
-          title: 'Trồng 5.000 cây xanh chắn sóng ven biển',
-          orgName: 'CLB Tình nguyện Trái Tim Xanh',
-          location: 'Hà Nội',
-          category: 'Môi trường',
-          date: '26/12/2026 (07:00 - 15:00)',
-          statusLabel: 'Đang mở đăng ký',
-          isUrgent: false,
-          gradient: 'from-emerald-700 via-green-600 to-teal-600',
-          icon: 'sprout',
-          skills: ['Hậu cần', 'Truyền thông', 'Sức khỏe tốt'],
-          filled: 32,
-          needed: 40,
-          description: 'Trồng mới 5.000 cây phi lao và rừng ngập mặn phòng hộ chống sạt lở bờ biển, kết hợp gắn bảng mã QR theo dõi sinh trưởng từng khu vực.',
-          tasks: [
-            { id: 'T11', name: 'Đào hố, trồng cây & Cố định cọc chắn gió', needed: 32, filled: 26, reqSkill: 'Hậu cần' },
-            { id: 'T12', name: 'Ghi nhận tọa độ & Truyền thông chiến dịch', needed: 8, filled: 6, reqSkill: 'Truyền thông' }
-          ]
-        }
-      ],
-      fundraising: [
-        {
-          id: 'FUND-01',
-          title: 'Quỹ Cứu trợ Khẩn cấp Đồng bào Vùng lũ Miền Trung',
-          orgName: 'Mạng lưới Tình nguyện Miền Trung',
-          daysLeft: 12,
-          isUrgent: true,
-          raised: 145500000,
-          target: 200000000,
-          items: [
-            { name: 'Thùng mì gói & Lương khô', current: 320, target: 500, unit: 'thùng' },
-            { name: 'Áo ấm & Chăn nỉ mùa đông', current: 150, target: 200, unit: 'chiếc' }
-          ],
-          description: 'Cung cấp lương thực, nước sạch, thuốc y tế thiết yếu và hỗ trợ sửa chữa nhà tốc mái cho 350 hộ dân chịu ảnh hưởng nặng nề bởi mưa lũ.'
-        },
-        {
-          id: 'FUND-02',
-          title: 'Tủ sách & Phòng máy tính ước mơ vùng cao Vân Canh',
-          orgName: 'Đội CTXH Đại học Quy Nhơn',
-          daysLeft: 25,
-          isUrgent: false,
-          raised: 94000000,
-          target: 120000000,
-          items: [
-            { name: 'Sách giáo khoa & Truyện thiếu nhi', current: 780, target: 1000, unit: 'cuốn' },
-            { name: 'Cặp sách & Dụng cụ học tập', current: 120, target: 150, unit: 'bộ' }
-          ],
-          description: 'Trang bị 15 bộ máy tính học tập và 1.000 đầu sách mới giúp học sinh tiểu học miền núi tiếp cận tri thức số.'
-        },
-        {
-          id: 'FUND-03',
-          title: 'Túi thuốc Y tế & Suất ăn 0 đồng Bệnh nhân nghèo',
-          orgName: 'Quỹ Nâng Bước Tuổi Thơ',
-          daysLeft: 18,
-          isUrgent: false,
-          raised: 68500000,
-          target: 90000000,
-          items: [
-            { name: 'Túi y tế gia đình cơ bản', current: 290, target: 400, unit: 'túi' },
-            { name: 'Gạo thơm ST25 & Dầu ăn', current: 810, target: 1000, unit: 'kg' }
-          ],
-          description: 'Duy trì bếp ăn thiện nguyện và trao tặng 400 túi thuốc thiết yếu cho người cao tuổi neo đơn, bệnh nhân chạy thận có hoàn cảnh khó khăn.'
-        }
-      ]
+      activities: Array.isArray(serverHomeData.activities) ? serverHomeData.activities : [],
+      fundraising: Array.isArray(serverHomeData.fundraising) ? serverHomeData.fundraising : []
     };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     // =========================================================================
     // 2. TIỆN ÍCH ĐỊNH DẠNG & TOAST PHẢN HỒI
@@ -760,6 +581,20 @@
       }
 
       const grid = document.getElementById('activities-grid');
+      if (homeState.activities.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
+              <i data-lucide="megaphone" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Hiện chưa có hoạt động tình nguyện nào đang mở</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Khi Ban tổ chức tạo hoạt động mới trong trang quản lý, hoạt động sẽ tự động hiển thị tại đây để tình nguyện viên đăng ký.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
       if (filtered.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
@@ -776,24 +611,25 @@
       }
 
       grid.innerHTML = filtered.map(act => {
-        const pct = Math.min(100, Math.round((act.filled / act.needed) * 100));
+        const pct = Math.min(100, Math.round((act.filled / Math.max(1, act.needed)) * 100));
         return `
           <article class="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col">
             <!-- Visual Banner -->
             <div class="relative h-40 bg-gradient-to-br ${act.gradient} p-5 text-white flex flex-col justify-between overflow-hidden">
+              ${act.coverImage ? `<img src="${escapeHtml(act.coverImage)}" alt="${escapeHtml(act.title)}" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/35 to-slate-900/30"></div>` : ''}
               <div class="relative z-10 flex items-center justify-between gap-2">
                 <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-black/25 backdrop-blur-xs">
-                  ${act.category}
+                  ${escapeHtml(act.category)}
                 </span>
                 <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${act.isUrgent ? 'bg-white text-orange-600 shadow-xs' : 'bg-emerald-950/50 text-emerald-100 border border-white/20'}">
-                  ${act.isUrgent ? '🔥 ' + act.statusLabel : '● ' + act.statusLabel}
+                  ${act.isUrgent ? '🔥 ' + escapeHtml(act.statusLabel) : '● ' + escapeHtml(act.statusLabel)}
                 </span>
               </div>
 
               <div class="relative z-10 flex items-center gap-1.5 text-xs font-semibold text-white/95">
                 <i data-lucide="building-2" class="w-3.5 h-3.5 shrink-0"></i>
-                <span class="truncate">${act.orgName}</span>
-                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-200 shrink-0" title="Trạng thái tổ chức minh họa"></i>
+                <span class="truncate">${escapeHtml(act.orgName)}</span>
+                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-200 shrink-0" title="Ban tổ chức trên V-CONNECT"></i>
               </div>
 
               <!-- Decorative SVG Shapes -->
@@ -806,24 +642,24 @@
             <!-- Content -->
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-3">
-                <h3 onclick="openActivityModal('${act.id}')" class="text-base font-extrabold text-slate-900 hover:text-emerald-700 cursor-pointer leading-snug line-clamp-2">
-                  ${act.title}
+                <h3 onclick="openActivityModal('${escapeHtml(act.id)}')" class="text-base font-extrabold text-slate-900 hover:text-emerald-700 cursor-pointer leading-snug line-clamp-2">
+                  ${escapeHtml(act.title)}
                 </h3>
 
                 <div class="space-y-1.5 text-xs text-slate-600">
                   <div class="flex items-center gap-2">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                    <span>${act.location}</span>
+                    <span>${escapeHtml(act.location)}</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                    <span>${act.date}</span>
+                    <span>${escapeHtml(act.date)}</span>
                   </div>
                 </div>
 
                 <!-- Skill Tags -->
                 <div class="flex flex-wrap gap-1.5 pt-1">
-                  ${act.skills.map(sk => `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">${sk}</span>`).join('')}
+                  ${(act.skills || []).map(sk => `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(sk)}</span>`).join('')}
                 </div>
               </div>
 
@@ -840,10 +676,10 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="openActivityModal('${act.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition text-center">
+                  <button type="button" onclick="openActivityModal('${escapeHtml(act.id)}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition text-center">
                     Chi tiết & Đầu việc
                   </button>
-                  <button type="button" onclick="openActivityModal('${act.id}', true)" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition text-center">
+                  <button type="button" onclick="openActivityModal('${escapeHtml(act.id)}', true)" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition text-center">
                     Đăng ký ngay
                   </button>
                 </div>
@@ -861,37 +697,38 @@
 
       const modal = document.getElementById('modal-content');
       modal.innerHTML = `
-        <div class="bg-gradient-to-r ${act.gradient} p-6 text-white flex items-start justify-between gap-4">
-          <div>
-            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-black/25">${act.category} • ${act.location}</span>
-            <h3 class="text-lg sm:text-xl font-extrabold mt-2 leading-snug">${act.title}</h3>
+        <div class="relative bg-gradient-to-r ${act.gradient} p-6 text-white flex items-start justify-between gap-4 overflow-hidden">
+          ${act.coverImage ? `<img src="${escapeHtml(act.coverImage)}" alt="${escapeHtml(act.title)}" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-slate-950/65"></div>` : ''}
+          <div class="relative z-10">
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-black/25">${escapeHtml(act.category)} • ${escapeHtml(act.location)}</span>
+            <h3 class="text-lg sm:text-xl font-extrabold mt-2 leading-snug">${escapeHtml(act.title)}</h3>
             <p class="text-xs text-white/90 mt-1 flex items-center gap-1.5">
-              <i data-lucide="badge-check" class="w-4 h-4"></i> ${act.orgName} • ${act.date}
+              <i data-lucide="badge-check" class="w-4 h-4"></i> ${escapeHtml(act.orgName)} • ${escapeHtml(act.date)}
             </p>
           </div>
-          <button type="button" onclick="closeModalDirect()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <button type="button" onclick="closeModalDirect()" class="relative z-10 p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
-        <form onsubmit="submitQuickVolunteerSignup(event, '${act.id}')" class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+        <form onsubmit="submitQuickVolunteerSignup(event, '${escapeHtml(act.id)}')" class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
           <div>
             <h4 class="text-xs font-extrabold text-slate-500 uppercase mb-1">Mô tả chi tiết chiến dịch</h4>
-            <p class="text-sm text-slate-700 leading-relaxed">${act.description}</p>
+            <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(act.description)}</p>
           </div>
 
           <!-- Tasks List -->
           <div class="space-y-2.5">
             <h4 class="text-xs font-extrabold text-slate-500 uppercase">Danh sách đầu việc cụ thể (Chọn 1 đầu việc)</h4>
-            ${act.tasks.map((t, idx) => `
+            ${(act.tasks || []).map((t, idx) => `
               <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-500 bg-slate-50/50 cursor-pointer transition">
-                <input type="radio" name="quick-task-select" value="${t.id}" ${idx === 0 ? 'checked' : ''} class="mt-1 accent-emerald-600" />
+                <input type="radio" name="quick-task-select" value="${escapeHtml(t.id)}" ${idx === 0 ? 'checked' : ''} class="mt-1 accent-emerald-600" />
                 <div class="flex-1">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs sm:text-sm font-bold text-slate-900">${t.name}</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(t.name)}</span>
                     <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">${t.filled}/${t.needed} TNV</span>
                   </div>
-                  <p class="text-[11px] text-slate-500 mt-1">Kỹ năng bắt buộc: <strong class="text-slate-700">${t.reqSkill}</strong></p>
+                  <p class="text-[11px] text-slate-500 mt-1">Kỹ năng bắt buộc: <strong class="text-slate-700">${escapeHtml(t.reqSkill)}</strong></p>
                 </div>
               </label>
             `).join('')}
@@ -927,9 +764,27 @@
       }
     }
 
-    function submitQuickVolunteerSignup(e, activityId) {
+    async function submitQuickVolunteerSignup(e, activityId) {
       e.preventDefault();
-      showToast('Chức năng đang hoàn thiện', 'Đăng ký tình nguyện chưa được kết nối với hệ thống.', 'warning');
+      const applicantName = document.getElementById('quick-vol-name')?.value?.trim() || '';
+      const applicantPhone = document.getElementById('quick-vol-phone')?.value?.trim() || '';
+      const taskId = document.querySelector('input[name="quick-task-select"]:checked')?.value || '';
+      try {
+        const res = await fetch(`/api/public/activities/${encodeURIComponent(activityId)}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ applicantName, applicantPhone, taskId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast('Không thể đăng ký', data.message || 'Vui lòng kiểm tra lại thông tin.', 'warning');
+          return;
+        }
+        closeModalDirect();
+        showToast('Đăng ký thành công', data.message, 'success');
+      } catch {
+        showToast('Lỗi kết nối', 'Không thể gửi đăng ký tới máy chủ.', 'warning');
+      }
     }
 
     // =========================================================================
@@ -937,8 +792,22 @@
     // =========================================================================
     function renderFundraisingGrid() {
       const grid = document.getElementById('fundraising-grid');
+      if (homeState.fundraising.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-50/70 rounded-3xl border border-slate-200 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-white text-emerald-600 mx-auto flex items-center justify-center border border-slate-200">
+              <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Hiện chưa có chiến dịch Tiếp sức nào đang kêu gọi</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Các chiến dịch kêu gọi tài chính hoặc hiện vật do Ban tổ chức khởi tạo sẽ hiển thị trực tiếp tại đây.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
       grid.innerHTML = homeState.fundraising.map(fc => {
-        const pct = Math.min(100, Math.round((fc.raised / fc.target) * 100));
+        const pct = fc.target > 0 ? Math.min(100, Math.round((fc.raised / fc.target) * 100)) : 0;
         return `
           <article class="bg-slate-50/70 rounded-3xl border border-slate-200/90 hover:border-emerald-400 hover:bg-white shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col overflow-hidden">
             <div class="p-5 bg-gradient-to-r ${fc.isUrgent ? 'from-orange-600 to-amber-500' : 'from-emerald-600 to-teal-600'} text-white space-y-2">
@@ -948,15 +817,15 @@
                   ${fc.isUrgent ? 'Tiếp sức khẩn cấp' : 'Đang kêu gọi'}
                 </span>
               </div>
-              <h3 class="text-base font-extrabold leading-snug">${fc.title}</h3>
+              <h3 class="text-base font-extrabold leading-snug">${escapeHtml(fc.title)}</h3>
               <p class="text-xs text-white/90 flex items-center gap-1">
-                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${fc.orgName}
+                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${escapeHtml(fc.orgName)}
               </p>
             </div>
 
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-3.5">
-                <p class="text-xs text-slate-600 leading-relaxed">${fc.description}</p>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(fc.description)}</p>
 
                 <!-- Financial Progress -->
                 <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
@@ -970,28 +839,29 @@
                   <p class="text-[11px] text-slate-500">Mục tiêu: <strong>${formatVND(fc.target)}</strong></p>
                 </div>
 
-                <!-- Needed Supplies -->
-                <div class="space-y-2">
-                  <p class="text-[11px] font-extrabold text-slate-500 uppercase">Hiện vật / Nhu yếu phẩm đang cần</p>
-                  ${fc.items.map(it => {
-                    const iPct = Math.min(100, Math.round((it.current / it.target) * 100));
-                    return `
-                      <div class="text-xs">
-                        <div class="flex justify-between mb-0.5">
-                          <span class="font-medium text-slate-700">${it.name}</span>
-                          <span class="font-bold text-slate-900">${it.current}/${it.target} ${it.unit}</span>
+                ${(fc.items && fc.items.length) ? `
+                  <div class="space-y-2">
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Hiện vật / Nhu yếu phẩm đang cần</p>
+                    ${fc.items.map(it => {
+                      const iPct = Math.min(100, Math.round((it.current / Math.max(1, it.target)) * 100));
+                      return `
+                        <div class="text-xs">
+                          <div class="flex justify-between mb-0.5">
+                            <span class="font-medium text-slate-700">${escapeHtml(it.name)}</span>
+                            <span class="font-bold text-slate-900">${it.current}/${it.target} ${escapeHtml(it.unit)}</span>
+                          </div>
+                          <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-500 rounded-full" style="width: ${iPct}%"></div>
+                          </div>
                         </div>
-                        <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
-                          <div class="h-full bg-amber-500 rounded-full" style="width: ${iPct}%"></div>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
               </div>
 
               <div class="pt-3 border-t border-slate-200/70 flex gap-2">
-                <button type="button" onclick="openSupportModal('${fc.id}')" class="flex-1 py-3 px-4 rounded-xl ${fc.isUrgent ? 'bg-orange-600 hover:bg-orange-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+                <button type="button" onclick="openSupportModal('${escapeHtml(fc.id)}')" class="flex-1 py-3 px-4 rounded-xl ${fc.isUrgent ? 'bg-orange-600 hover:bg-orange-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
                   <i data-lucide="heart-handshake" class="w-4 h-4"></i>
                   <span>Tiếp sức ngay</span>
                 </button>
@@ -1007,12 +877,13 @@
       const fc = homeState.fundraising.find(c => c.id === campaignId);
       if (!fc) return;
 
+      const hasItems = Array.isArray(fc.items) && fc.items.length > 0;
       const modal = document.getElementById('modal-content');
       modal.innerHTML = `
         <div class="p-5 bg-emerald-700 text-white flex items-center justify-between">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Tiếp sức yêu thương • Minh họa quy trình</span>
-            <h3 class="text-base sm:text-lg font-extrabold mt-0.5">${fc.title}</h3>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Tiếp sức yêu thương • ${escapeHtml(fc.orgName)}</span>
+            <h3 class="text-base sm:text-lg font-extrabold mt-0.5">${escapeHtml(fc.title)}</h3>
           </div>
           <button type="button" onclick="closeModalDirect()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -1023,7 +894,7 @@
           <!-- Mode Switcher -->
           <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
             <button type="button" id="sup-tab-money" onclick="switchSupportTab('money')" class="py-2.5 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition">
-              💳 Ủng hộ Tài chính (VietQR)
+              💳 Ủng hộ Tài chính (QR)
             </button>
             <button type="button" id="sup-tab-item" onclick="switchSupportTab('item')" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">
               📦 Đăng ký gửi Hiện vật
@@ -1031,7 +902,7 @@
           </div>
 
           <!-- TAB 1: MONEY DONATION -->
-          <form id="sup-form-money" onsubmit="submitHomeMoneySupport(event, '${fc.id}')" class="space-y-4">
+          <form id="sup-form-money" onsubmit="submitHomeMoneySupport(event, '${escapeHtml(fc.id)}')" class="space-y-4">
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Chọn nhanh mức ủng hộ (VNĐ)</label>
               <div class="grid grid-cols-4 gap-2">
@@ -1058,27 +929,16 @@
               <input type="text" id="sup-note-input" value="Chung tay tiếp sức cùng bà con!" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600" />
             </div>
 
-            <!-- Dynamic VietQR Card -->
+            <!-- Dynamic QR Card -->
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
-              <div class="w-28 h-28 bg-white p-2 rounded-xl border border-slate-200 shrink-0">
-                <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900">
-                  <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
-                  <rect x="13" y="13" width="12" height="12" fill="currentColor"/>
-                  <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
-                  <rect x="75" y="13" width="12" height="12" fill="currentColor"/>
-                  <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" stroke-width="6"/>
-                  <rect x="13" y="75" width="12" height="12" fill="currentColor"/>
-                  <rect x="42" y="12" width="16" height="10" fill="currentColor"/>
-                  <rect x="14" y="44" width="72" height="12" fill="#059669"/>
-                  <rect x="42" y="64" width="44" height="12" fill="currentColor"/>
-                  <rect x="42" y="82" width="28" height="10" fill="#ea580c"/>
-                </svg>
+              <div class="w-28 h-28 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">
+                <img src="/api/public/support/${encodeURIComponent(fc.id)}/qr.png" alt="Mã QR tiếp sức" class="w-full h-full object-contain">
               </div>
               <div class="text-xs space-y-1 text-center sm:text-left">
-                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">QR MINH HỌA • KHÔNG DÙNG CHUYỂN KHOẢN</span>
-                <p class="font-bold text-slate-900 pt-1">Chưa kết nối cổng thanh toán</p>
-                <p class="text-slate-700">Thông tin tiếp nhận sẽ được cập nhật khi hệ thống hoàn thiện.</p>
-                <p class="text-[11px] text-slate-500">Không thực hiện chuyển khoản từ mã QR minh họa này.</p>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">THÔNG TIN TIẾP NHẬN BAN TỔ CHỨC</span>
+                <p class="font-bold text-slate-900 pt-1">${escapeHtml(fc.bankName || 'Ngân hàng đang cập nhật')}</p>
+                <p class="text-slate-700">STK: <strong>${escapeHtml(fc.accountNumber || '—')}</strong></p>
+                <p class="text-[11px] text-slate-500">Chủ TK: ${escapeHtml(fc.accountName || fc.orgName)}</p>
               </div>
             </div>
 
@@ -1086,23 +946,27 @@
               <button type="button" onclick="closeModalDirect()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Hủy</button>
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                <span>Xác nhận ủng hộ & Nhận e-Receipt</span>
+                <span>Ghi nhận ủng hộ</span>
               </button>
             </div>
           </form>
 
           <!-- TAB 2: IN-KIND ITEM DONATION -->
-          <form id="sup-form-item" onsubmit="submitHomeItemSupport(event, '${fc.id}')" class="hidden space-y-4">
+          <form id="sup-form-item" onsubmit="submitHomeItemSupport(event, '${escapeHtml(fc.id)}')" class="hidden space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Loại hiện vật đóng góp</label>
-                <select id="sup-item-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                  ${fc.items.map(i => `<option value="${i.name}|${i.unit}">${i.name} (${i.unit})</option>`).join('')}
-                </select>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Loại hiện vật đóng góp *</label>
+                ${hasItems ? `
+                  <select id="sup-item-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    ${fc.items.map(i => `<option value="${escapeHtml(i.name)}|${escapeHtml(i.unit)}">${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
+                  </select>
+                ` : `
+                  <input type="text" id="sup-item-custom" required placeholder="VD: Thùng mì gói, Áo ấm..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+                `}
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Số lượng gửi tặng</label>
-                <input type="number" id="sup-item-qty" value="15" min="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" />
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Số lượng gửi tặng *</label>
+                <input type="number" id="sup-item-qty" value="10" min="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" />
               </div>
             </div>
             <div>
@@ -1115,6 +979,7 @@
                 <option value="Giao trực tiếp tại điểm tập kết">Giao trực tiếp tại điểm tập kết</option>
                 <option value="Gửi chuyển phát nhanh / Chành xe">Gửi chuyển phát nhanh / Chành xe</option>
               </select>
+              ${fc.receiveAddress ? `<p class="text-[11px] text-slate-500 mt-1">Điểm tiếp nhận: <strong>${escapeHtml(fc.receiveAddress)}</strong></p>` : ''}
             </div>
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" onclick="closeModalDirect()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Hủy</button>
@@ -1151,14 +1016,61 @@
       document.getElementById('sup-amount-input').value = val;
     }
 
-    function submitHomeMoneySupport(e, campaignId) {
+    async function submitHomeMoneySupport(e, campaignId) {
       e.preventDefault();
-      showToast('Chức năng đang hoàn thiện', 'Thanh toán chưa được kết nối. Không có khoản ủng hộ nào được thực hiện.', 'warning');
+      const amount = Number(document.getElementById('sup-amount-input')?.value || 0);
+      const donorName = document.getElementById('sup-donor-name')?.value?.trim() || '';
+      const note = document.getElementById('sup-note-input')?.value?.trim() || '';
+      try {
+        const res = await fetch(`/api/public/support/${encodeURIComponent(campaignId)}/contribute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'money', amount, donorName, note })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast('Không thể ghi nhận', data.message || 'Vui lòng kiểm tra lại thông tin.', 'warning');
+          return;
+        }
+        closeModalDirect();
+        showToast('Cảm ơn tấm lòng của bạn', data.message, 'success');
+      } catch {
+        showToast('Lỗi kết nối', 'Không thể gửi thông tin ủng hộ tới máy chủ.', 'warning');
+      }
     }
 
-    function submitHomeItemSupport(e, campaignId) {
+    async function submitHomeItemSupport(e, campaignId) {
       e.preventDefault();
-      showToast('Chức năng đang hoàn thiện', 'Đăng ký gửi hiện vật chưa được kết nối với hệ thống.', 'warning');
+      const selectEl = document.getElementById('sup-item-select');
+      const customEl = document.getElementById('sup-item-custom');
+      let itemName = '';
+      let itemUnit = 'phần';
+      if (selectEl) {
+        const parts = String(selectEl.value || '').split('|');
+        itemName = parts[0] || '';
+        itemUnit = parts[1] || 'phần';
+      } else if (customEl) {
+        itemName = customEl.value.trim();
+      }
+      const itemQuantity = Number(document.getElementById('sup-item-qty')?.value || 1);
+      const donorName = document.getElementById('sup-item-donor')?.value?.trim() || '';
+      const deliveryMethod = document.getElementById('sup-item-method')?.value || '';
+      try {
+        const res = await fetch(`/api/public/support/${encodeURIComponent(campaignId)}/contribute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'items', itemName, itemQuantity, itemUnit, donorName, deliveryMethod })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast('Không thể ghi nhận', data.message || 'Vui lòng kiểm tra lại thông tin.', 'warning');
+          return;
+        }
+        closeModalDirect();
+        showToast('Đã ghi nhận gửi hiện vật', data.message, 'success');
+      } catch {
+        showToast('Lỗi kết nối', 'Không thể gửi đăng ký hiện vật tới máy chủ.', 'warning');
+      }
     }
 
     // =========================================================================

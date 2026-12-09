@@ -14,23 +14,12 @@
     toolbarLogo.classList.remove("is-spinning");
   });
 
-  const avatarFile = document.getElementById("org-avatar-file");
-  const avatarPreview = document.getElementById("org-avatar-preview");
-  const avatarFallback = document.getElementById("org-avatar-fallback");
-  const avatarValue = document.getElementById("org-avatar-value");
-  const avatarRemove = document.getElementById("org-avatar-remove");
-  const avatarHint = document.getElementById("org-avatar-hint");
-  const settingsForm = avatarFile?.closest("form");
-  const submitButton = settingsForm?.querySelector('button[type="submit"]');
-  const defaultHint = "Hỗ trợ ảnh PNG, JPG, WEBP, GIF — ảnh lớn sẽ tự động thu gọn.";
-
-  function resizeImageToDataUrl(file) {
+  function resizeImageToDataUrl(file, maxDim = 320) {
     return new Promise((resolve, reject) => {
       const objectUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         try {
-          const maxDim = 320;
           const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
           const width = Math.max(1, Math.round(img.width * scale));
           const height = Math.max(1, Math.round(img.height * scale));
@@ -64,6 +53,17 @@
     });
   }
 
+  // Avatar upload & compression on organizer settings
+  const avatarFile = document.getElementById("org-avatar-file");
+  const avatarPreview = document.getElementById("org-avatar-preview");
+  const avatarFallback = document.getElementById("org-avatar-fallback");
+  const avatarValue = document.getElementById("org-avatar-value");
+  const avatarRemove = document.getElementById("org-avatar-remove");
+  const avatarHint = document.getElementById("org-avatar-hint");
+  const settingsForm = avatarFile?.closest("form");
+  const submitButton = settingsForm?.querySelector('button[type="submit"]');
+  const defaultHint = "Hỗ trợ ảnh PNG, JPG, WEBP, GIF — ảnh lớn sẽ tự động thu gọn.";
+
   avatarFile?.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -75,10 +75,9 @@
       event.target.value = "";
       return;
     }
-
     if (submitButton) submitButton.disabled = true;
     try {
-      const dataUrl = await resizeImageToDataUrl(file);
+      const dataUrl = await resizeImageToDataUrl(file, 320);
       if (!dataUrl || !avatarPreview || !avatarFallback || !avatarValue) return;
       avatarPreview.src = dataUrl;
       avatarPreview.hidden = false;
@@ -115,6 +114,7 @@
     }
   });
 
+  // Password show/hide toggles & match validation
   document.querySelectorAll("[data-toggle-password]").forEach((button) => {
     button.addEventListener("click", () => {
       const input = document.getElementById(button.dataset.togglePassword);
@@ -142,6 +142,162 @@
     confirmPassword?.addEventListener("input", validateMatch);
     passwordForm.addEventListener("submit", validateMatch);
   }
+
+  // Toggle collapsible panels & inline drawers
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const toggleBtn = target.closest("[data-toggle-panel]");
+    if (toggleBtn) {
+      const panel = document.getElementById(toggleBtn.dataset.togglePanel);
+      if (panel) {
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return;
+    }
+
+    if (target.closest("[data-add-task-row]")) {
+      const container = document.getElementById("task-rows");
+      if (!container) return;
+      const row = document.createElement("div");
+      row.className = "vol-dynamic-row";
+      row.setAttribute("data-task-row", "");
+      row.innerHTML =
+        '<input type="hidden" name="taskId" value="">' +
+        '<input name="taskName" placeholder="Tên đầu việc *" maxlength="140" required>' +
+        '<input name="taskNeeded" type="number" min="1" max="5000" placeholder="Số người" value="5" required>' +
+        '<input name="taskRequiredSkills" placeholder="Kỹ năng bắt buộc (VD: Hậu cần, Sơ cứu)">' +
+        '<input name="taskPreferredSkills" placeholder="Kỹ năng ưu tiên (VD: Truyền thông)">' +
+        '<button type="button" class="vol-icon-button" data-remove-row aria-label="Xóa đầu việc"><i data-lucide="trash-2"></i></button>';
+      container.appendChild(row);
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    }
+
+    if (target.closest("[data-add-item-row]")) {
+      const container = document.getElementById("item-rows");
+      if (!container) return;
+      const row = document.createElement("div");
+      row.className = "vol-dynamic-row vol-item-row";
+      row.setAttribute("data-item-row", "");
+      row.innerHTML =
+        '<input type="hidden" name="itemId" value="">' +
+        '<input name="itemName" placeholder="Tên hiện vật (VD: Mì gói, Áo ấm)" maxlength="140">' +
+        '<input name="itemTargetQty" type="number" min="1" placeholder="Mục tiêu" value="50">' +
+        '<input name="itemUnit" placeholder="Đơn vị (thùng, kg, chiếc)" maxlength="30" value="phần">' +
+        '<button type="button" class="vol-icon-button" data-remove-row aria-label="Xóa hiện vật"><i data-lucide="trash-2"></i></button>';
+      container.appendChild(row);
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    }
+
+    const removeBtn = target.closest("[data-remove-row]");
+    if (removeBtn) {
+      const row = removeBtn.closest(".vol-dynamic-row");
+      const parent = row?.parentElement;
+      if (row && parent && parent.children.length > 1) {
+        row.remove();
+      }
+    }
+  });
+
+  // Contribution kind switcher (money vs items)
+  document.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) || !target.matches("[data-contrib-kind]")) return;
+    const form = target.closest("form");
+    if (!form) return;
+    const isItems = target.value === "items";
+    form.querySelectorAll("[data-kind-money]").forEach((el) => { el.hidden = isItems; });
+    form.querySelectorAll("[data-kind-items]").forEach((el) => { el.hidden = !isItems; });
+  });
+
+  // Activity cover image compression & live preview
+  const coverFile = document.getElementById("activity-cover-file");
+  const coverPreviewWrap = document.getElementById("activity-cover-preview-wrap");
+  const coverPreview = document.getElementById("activity-cover-preview");
+  const coverValue = document.getElementById("activity-cover-value");
+  const coverRemove = document.getElementById("activity-cover-remove");
+  const coverHint = document.getElementById("activity-cover-hint");
+
+  coverFile?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      if (coverHint) {
+        coverHint.textContent = "Vui lòng chọn tệp ảnh hợp lệ (PNG, JPG, WEBP, GIF).";
+        coverHint.classList.add("is-error");
+        coverHint.hidden = false;
+      }
+      event.target.value = "";
+      return;
+    }
+    const form = coverFile.closest("form");
+    const btn = form?.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 960);
+      if (coverPreview && coverPreviewWrap && coverValue) {
+        coverPreview.src = dataUrl;
+        coverPreviewWrap.hidden = false;
+        coverValue.value = dataUrl;
+      }
+      if (coverRemove) coverRemove.hidden = false;
+      if (coverHint) {
+        coverHint.textContent = "";
+        coverHint.classList.remove("is-error");
+        coverHint.hidden = true;
+      }
+    } catch {
+      if (coverHint) {
+        coverHint.textContent = "Không thể xử lý tệp ảnh đã chọn. Hãy thử ảnh khác.";
+        coverHint.classList.add("is-error");
+        coverHint.hidden = false;
+      }
+      event.target.value = "";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  coverRemove?.addEventListener("click", () => {
+    if (coverPreview) coverPreview.removeAttribute("src");
+    if (coverPreviewWrap) coverPreviewWrap.hidden = true;
+    if (coverValue) coverValue.value = "";
+    if (coverFile) coverFile.value = "";
+    coverRemove.hidden = true;
+    if (coverHint) {
+      coverHint.textContent = "";
+      coverHint.classList.remove("is-error");
+      coverHint.hidden = true;
+    }
+  });
+
+  // Disbursement photo evidence compression
+  document.addEventListener("change", async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches("[data-evidence-file]")) return;
+    const file = target.files?.[0];
+    const hidden = target.parentElement?.querySelector('input[name="evidenceImage"]');
+    if (!file || !hidden) return;
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      target.value = "";
+      return;
+    }
+    const form = target.closest("form");
+    const btn = form?.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      hidden.value = await resizeImageToDataUrl(file, 720);
+    } catch {
+      hidden.value = "";
+      target.value = "";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   if (window.lucide) {
     window.lucide.createIcons();

@@ -1,0 +1,260 @@
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">TỔ CHỨC &amp; ĐIỀU PHỐI</span>
+    <h2>Quản lý hoạt động tình nguyện</h2>
+    <p>Tạo, chỉnh sửa, đóng hoạt động, chia đầu việc theo kỹ năng và gửi thông báo tới tình nguyện viên.</p>
+  </div>
+  <button type="button" class="vol-button vol-button-primary" data-toggle-panel="activity-form-panel">
+    <i data-lucide="plus"></i><%= editingActivity ? "Đang chỉnh sửa" : "Tạo hoạt động mới" %>
+  </button>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-org-collapsible" id="activity-form-panel" <%= showCreateForm ? "" : "hidden" %>>
+  <div class="vol-org-card-title">
+    <span class="vol-section-kicker"><%= editingActivity ? "CẬP NHẬT HOẠT ĐỘNG" : "HOẠT ĐỘNG MỚI" %></span>
+    <h3><%= editingActivity ? `Chỉnh sửa: ${editingActivity.title}` : "Tạo hoạt động tình nguyện" %></h3>
+    <p>Thiết lập thông tin chung, chỉ tiêu tuyển và phân chia đầu việc kèm kỹ năng bắt buộc/ưu tiên.</p>
+  </div>
+
+  <form action="<%= editingActivity ? `/organizer/activities/${editingActivity._id}/edit` : '/organizer/activities' %>" method="post" class="vol-settings-form">
+    <div class="vol-cover-field">
+      <% const currentCover = (editingActivity && editingActivity.coverImage) ? editingActivity.coverImage : ""; %>
+      <span class="vol-cover-label">Hình ảnh hoạt động (tùy chọn)</span>
+      <div class="vol-cover-upload-box">
+        <div class="vol-cover-preview" id="activity-cover-preview-wrap" <%= currentCover ? "" : "hidden" %>>
+          <img id="activity-cover-preview" src="<%= currentCover %>" alt="Ảnh bìa hoạt động">
+        </div>
+        <div class="vol-org-avatar-controls">
+          <div class="vol-org-avatar-buttons">
+            <label class="vol-upload-button vol-org-upload-button">
+              <i data-lucide="image-plus" aria-hidden="true"></i>
+              <span>Chọn hình ảnh hoạt động</span>
+              <input id="activity-cover-file" type="file" accept="image/*" data-cover-file hidden>
+            </label>
+            <button type="button" class="vol-upload-remove" id="activity-cover-remove" data-cover-remove <%= currentCover ? "" : "hidden" %>>Xóa ảnh</button>
+          </div>
+          <small class="vol-field-hint" id="activity-cover-hint" hidden></small>
+        </div>
+        <input type="hidden" id="activity-cover-value" name="coverImage" value="<%= currentCover %>">
+      </div>
+    </div>
+
+    <div class="vol-form-grid vol-org-form-grid">
+      <label class="vol-form-field-full">
+        Tên hoạt động *
+        <input name="title" required maxlength="160" value="<%= editingActivity ? editingActivity.title : '' %>" placeholder="VD: Chiến dịch Làm sạch Bãi biển Quy Nhơn Xanh">
+      </label>
+      <label>
+        Lĩnh vực
+        <select name="category">
+          <% categories.forEach((cat) => { %>
+            <option value="<%= cat %>" <%= editingActivity && editingActivity.category === cat ? "selected" : "" %>><%= cat %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>
+        Địa điểm tổ chức *
+        <input name="location" required maxlength="200" value="<%= editingActivity ? editingActivity.location : '' %>" placeholder="VD: Bãi biển Xuân Diệu, Quy Nhơn">
+      </label>
+      <label>
+        Ngày bắt đầu *
+        <input name="startDate" type="date" required value="<%= editingActivity ? formatDateInput(editingActivity.startDate) : '' %>">
+      </label>
+      <label>
+        Ngày kết thúc
+        <input name="endDate" type="date" value="<%= editingActivity ? formatDateInput(editingActivity.endDate) : '' %>">
+      </label>
+      <label>
+        Khung giờ hoạt động
+        <input name="timeRange" maxlength="60" value="<%= editingActivity ? (editingActivity.timeRange || '') : '' %>" placeholder="VD: 07:00 - 11:30">
+      </label>
+      <label>
+        Tổng số lượng cần tuyển *
+        <input name="totalNeeded" type="number" min="1" max="10000" required value="<%= editingActivity ? editingActivity.totalNeeded : 20 %>">
+      </label>
+      <label class="vol-form-field-full">
+        Mô tả hoạt động
+        <textarea name="description" rows="3" maxlength="2000" placeholder="Mục tiêu, nội dung công việc và lưu ý cho tình nguyện viên..."><%= editingActivity ? (editingActivity.description || '') : '' %></textarea>
+      </label>
+    </div>
+
+    <div class="vol-sublist-block">
+      <div class="vol-sublist-header">
+        <div>
+          <strong>Danh sách đầu việc &amp; yêu cầu kỹ năng</strong>
+          <small>Chia nhỏ đầu việc để phân công chính xác và gợi ý ứng viên phù hợp.</small>
+        </div>
+        <button type="button" class="vol-button vol-button-muted" data-add-task-row>
+          <i data-lucide="plus"></i>Thêm đầu việc
+        </button>
+      </div>
+
+      <div id="task-rows" class="vol-dynamic-rows">
+        <% const initTasks = (editingActivity && editingActivity.tasks && editingActivity.tasks.length) ? editingActivity.tasks : [{ name: "", needed: 5, requiredSkills: [], preferredSkills: [] }]; %>
+        <% initTasks.forEach((task) => { %>
+          <div class="vol-dynamic-row" data-task-row>
+            <input type="hidden" name="taskId" value="<%= task._id || '' %>">
+            <input name="taskName" placeholder="Tên đầu việc *" maxlength="140" value="<%= task.name || '' %>" required>
+            <input name="taskNeeded" type="number" min="1" max="5000" placeholder="Số người" value="<%= task.needed || 5 %>" required>
+            <input name="taskRequiredSkills" placeholder="Kỹ năng bắt buộc (VD: Hậu cần, Sơ cứu)" value="<%= (task.requiredSkills || []).join(', ') %>">
+            <input name="taskPreferredSkills" placeholder="Kỹ năng ưu tiên (VD: Truyền thông)" value="<%= (task.preferredSkills || []).join(', ') %>">
+            <button type="button" class="vol-icon-button" data-remove-row aria-label="Xóa đầu việc"><i data-lucide="trash-2"></i></button>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="vol-dialog-actions">
+      <a class="vol-button vol-button-muted" href="/organizer/activities">Hủy</a>
+      <button type="submit" class="vol-button vol-button-primary">
+        <i data-lucide="save"></i><%= editingActivity ? "Lưu thay đổi" : "Đăng hoạt động" %>
+      </button>
+    </div>
+  </form>
+</div>
+
+<form class="vol-filter-bar vol-org-filter-bar" action="/organizer/activities" method="get">
+  <label class="vol-search">
+    <i data-lucide="search"></i>
+    <input type="search" name="q" value="<%= query %>" placeholder="Tìm tên hoạt động, địa điểm, lĩnh vực...">
+  </label>
+  <label>
+    <i data-lucide="list-filter"></i>
+    <select name="status" aria-label="Lọc theo trạng thái">
+      <option value="">Tất cả trạng thái</option>
+      <option value="open" <%= statusFilter === "open" ? "selected" : "" %>>Đang mở đăng ký</option>
+      <option value="closed" <%= statusFilter === "closed" ? "selected" : "" %>>Đã đóng đăng ký</option>
+      <option value="completed" <%= statusFilter === "completed" ? "selected" : "" %>>Đã hoàn thành</option>
+    </select>
+  </label>
+  <button type="submit" class="vol-button vol-button-primary">Lọc</button>
+</form>
+
+<% if (!activities.length) { %>
+  <div class="vol-panel">
+    <div class="vol-empty-state">
+      <i data-lucide="megaphone"></i>
+      <strong>Chưa có hoạt động nào</strong>
+      <span>Nhấn "Tạo hoạt động mới" để bắt đầu điều phối chiến dịch tình nguyện của bạn.</span>
+    </div>
+  </div>
+<% } else { %>
+  <div class="vol-org-card-stack">
+    <% activities.forEach((act) => { %>
+      <% const pct = Math.min(100, Math.round((act.stats.filled / Math.max(1, act.totalNeeded)) * 100)); %>
+      <article class="vol-panel vol-org-item-card">
+        <% if (act.coverImage) { %>
+          <div class="vol-org-activity-cover">
+            <img src="<%= act.coverImage %>" alt="Ảnh hoạt động <%= act.title %>">
+          </div>
+        <% } %>
+        <div class="vol-org-item-top">
+          <div class="vol-org-item-meta">
+            <div class="vol-org-chips">
+              <span class="vol-status-chip"><%= act.category %></span>
+              <span class="vol-status-chip <%= act.status === 'open' ? 'is-open' : act.status === 'completed' ? 'is-done' : 'is-closed' %>">
+                <%= act.status === 'open' ? 'Đang mở' : act.status === 'completed' ? 'Hoàn thành' : 'Đã đóng' %>
+              </span>
+              <% if (act.stats.pending > 0) { %>
+                <span class="vol-status-chip is-warn"><%= act.stats.pending %> chờ duyệt</span>
+              <% } %>
+            </div>
+            <h3><%= act.title %></h3>
+            <p class="vol-org-subline">
+              <span><i data-lucide="map-pin"></i><%= act.location %></span>
+              <span><i data-lucide="calendar-days"></i><%= formatDateVi(act.startDate) %><% if (act.endDate && formatDateVi(act.endDate) !== formatDateVi(act.startDate)) { %> – <%= formatDateVi(act.endDate) %><% } %><% if (act.timeRange) { %> · <%= act.timeRange %><% } %></span>
+            </p>
+            <% if (act.description) { %>
+              <p class="vol-org-desc"><%= act.description %></p>
+            <% } %>
+          </div>
+
+          <div class="vol-org-progress-box">
+            <div class="vol-progress-label">
+              <span>Nhân sự đã duyệt</span>
+              <strong><%= act.stats.filled %>/<%= act.totalNeeded %> TNV (<%= pct %>%)</strong>
+            </div>
+            <div class="vol-progress-track"><span style="width:<%= pct %>%"></span></div>
+          </div>
+        </div>
+
+        <% if (act.tasks && act.tasks.length) { %>
+          <div class="vol-org-tasks-grid">
+            <% act.tasks.forEach((task) => { %>
+              <div class="vol-org-task-box <%= task.filled < task.needed && act.status === 'open' ? 'is-shortage' : '' %>">
+                <div class="vol-org-task-head">
+                  <strong><%= task.name %></strong>
+                  <span><%= task.filled %>/<%= task.needed %> người</span>
+                </div>
+                <div class="vol-org-skill-line">
+                  <% (task.requiredSkills || []).forEach((sk) => { %><span class="is-req">Bắt buộc: <%= sk %></span><% }) %>
+                  <% (task.preferredSkills || []).forEach((sk) => { %><span class="is-pref">Ưu tiên: <%= sk %></span><% }) %>
+                  <% if (!(task.requiredSkills || []).length && !(task.preferredSkills || []).length) { %><span class="is-pref">Không yêu cầu kỹ năng đặc thù</span><% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <div class="vol-org-actions-row">
+          <a class="vol-button vol-button-muted" href="/organizer/activities?edit=<%= act._id %>"><i data-lucide="pencil"></i>Sửa</a>
+          <a class="vol-button vol-button-muted" href="/organizer/assignments?activityId=<%= act._id %>"><i data-lucide="clipboard-list"></i>Xét duyệt</a>
+          <a class="vol-button vol-button-muted" href="/organizer/attendance?activityId=<%= act._id %>"><i data-lucide="qr-code"></i>Điểm danh</a>
+          <button type="button" class="vol-button vol-button-muted" data-toggle-panel="notify-<%= act._id %>"><i data-lucide="bell-ring"></i>Gửi thông báo</button>
+
+          <form action="/organizer/activities/<%= act._id %>/status" method="post" class="vol-inline-form">
+            <% if (act.status === "open") { %>
+              <input type="hidden" name="status" value="closed">
+              <button type="submit" class="vol-button vol-button-muted"><i data-lucide="lock"></i>Đóng hoạt động</button>
+            <% } else { %>
+              <input type="hidden" name="status" value="open">
+              <button type="submit" class="vol-button vol-button-muted"><i data-lucide="unlock"></i>Mở lại</button>
+            <% } %>
+          </form>
+
+          <% if (act.status !== "completed") { %>
+            <form action="/organizer/activities/<%= act._id %>/status" method="post" class="vol-inline-form">
+              <input type="hidden" name="status" value="completed">
+              <button type="submit" class="vol-button vol-button-primary"><i data-lucide="check-circle-2"></i>Hoàn thành</button>
+            </form>
+          <% } %>
+
+          <form action="/organizer/activities/<%= act._id %>/delete" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa hoạt động này và toàn bộ đăng ký liên quan?')">
+            <button type="submit" class="vol-upload-remove"><i data-lucide="trash-2"></i>Xóa</button>
+          </form>
+        </div>
+
+        <div id="notify-<%= act._id %>" class="vol-inline-drawer" hidden>
+          <form action="/organizer/activities/<%= act._id %>/notify" method="post" class="vol-form-grid vol-org-form-grid">
+            <label>
+              Tiêu đề thông báo
+              <input name="title" required maxlength="120" value="Nhắc lịch tham gia hoạt động" placeholder="VD: Cập nhật giờ tập trung">
+            </label>
+            <label>
+              Nội dung gửi tình nguyện viên *
+              <input name="message" required maxlength="500" placeholder="VD: Tập trung lúc 06:45 tại cổng chính, mang theo mũ và nước uống...">
+            </label>
+            <div class="vol-form-field-full vol-inline-drawer-actions">
+              <button type="submit" class="vol-button vol-button-primary"><i data-lucide="send"></i>Gửi thông báo ngay</button>
+            </div>
+          </form>
+          <% if (act.announcements && act.announcements.length) { %>
+            <div class="vol-announcement-history">
+              <strong>Thông báo đã gửi gần đây:</strong>
+              <% act.announcements.slice(0, 3).forEach((an) => { %>
+                <div><span><%= an.title %></span> — <%= an.message %> <small>(<%= an.recipientCount %> người · <%= new Date(an.sentAt).toLocaleString("vi-VN") %>)</small></div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>

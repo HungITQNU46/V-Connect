@@ -1,81 +1,152 @@
+<%
+  const stats = (typeof summary !== "undefined" && summary) ? summary : {
+    totalActivities: 0,
+    openActivities: 0,
+    approvedParticipants: 0,
+    pendingRegistrations: 0,
+    verifiedHours: 0,
+    certificatesCount: 0,
+    totalRaised: 0,
+    totalDisbursed: 0,
+    confirmedItemsCount: 0,
+    activeCampaigns: 0
+  };
+  const alertsList = (typeof understaffedAlerts !== "undefined" && Array.isArray(understaffedAlerts)) ? understaffedAlerts : [];
+  const activitiesList = (typeof recentActivities !== "undefined" && Array.isArray(recentActivities)) ? recentActivities : [];
+  const campaignsList = (typeof recentCampaigns !== "undefined" && Array.isArray(recentCampaigns)) ? recentCampaigns : [];
+%>
 <div class="vol-section-heading">
   <div>
     <span class="vol-section-kicker">KHÔNG GIAN BAN TỔ CHỨC</span>
     <h2>Xin chào, <%= accountOrganization || accountName || "Ban tổ chức" %></h2>
-    <p><%= accountName ? `Người đại diện: ${accountName}` : "Quản lý thông tin tổ chức và theo dõi các hoạt động hiện có." %></p>
+    <p><%= accountName ? `Người đại diện: ${accountName}` : "Quản lý hoạt động, phân công, điểm danh và chiến dịch tiếp sức." %></p>
   </div>
-  <a class="vol-button vol-button-primary" href="/organizer/activities/new">
-    <i data-lucide="plus"></i>Tạo hoạt động
-  </a>
+  <div class="vol-inline-actions">
+    <a class="vol-button vol-button-muted" href="/organizer/support/new"><i data-lucide="heart-handshake"></i>Tạo tiếp sức</a>
+    <a class="vol-button vol-button-primary" href="/organizer/activities/new"><i data-lucide="plus"></i>Tạo hoạt động</a>
+  </div>
 </div>
 
 <div class="vol-journey-toolbar" aria-label="Thống kê ban tổ chức">
   <article class="vol-journey-summary-card">
-    <span class="vol-journey-summary-icon is-green"><i data-lucide="files"></i></span>
+    <span class="vol-journey-summary-icon is-green"><i data-lucide="megaphone"></i></span>
     <div>
-      <small>Bài viết của bạn</small>
-      <strong><%= postCount.toLocaleString("vi-VN") %></strong>
-      <span class="vol-stat-caption">Dữ liệu từ MongoDB</span>
+      <small>Hoạt động</small>
+      <strong><%= stats.totalActivities.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption"><%= stats.openActivities %> đang mở tuyển</span>
     </div>
   </article>
   <article class="vol-support-stat">
-    <span class="vol-support-stat-icon is-count"><i data-lucide="bell"></i></span>
+    <span class="vol-support-stat-icon is-count"><i data-lucide="users-round"></i></span>
     <div>
-      <small>Thông báo</small>
-      <strong><%= notificationCount.toLocaleString("vi-VN") %></strong>
-      <span class="vol-stat-caption">Gửi tới tài khoản này</span>
+      <small>Lượt tham gia</small>
+      <strong><%= stats.approvedParticipants.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption"><%= stats.pendingRegistrations %> hồ sơ chờ duyệt</span>
     </div>
   </article>
-  <article class="vol-support-stat is-muted">
-    <span class="vol-support-stat-icon is-goods"><i data-lucide="megaphone"></i></span>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-money"><i data-lucide="badge-dollar-sign"></i></span>
     <div>
-      <small>Hoạt động</small>
-      <strong>—</strong>
-      <span class="vol-stat-caption">Chưa có module hoạt động</span>
+      <small>Số tiền đã nhận</small>
+      <strong><%= stats.totalRaised.toLocaleString("vi-VN") %>đ</strong>
+      <span class="vol-stat-caption">Đã giải ngân: <%= (stats.totalDisbursed || 0).toLocaleString("vi-VN") %>đ</span>
     </div>
   </article>
-  <article class="vol-support-stat is-muted">
-    <span class="vol-support-stat-icon is-money"><i data-lucide="heart-handshake"></i></span>
+  <article class="vol-support-stat">
+    <span class="vol-support-stat-icon is-goods"><i data-lucide="package-check"></i></span>
     <div>
-      <small>Chiến dịch Tiếp sức</small>
-      <strong>—</strong>
-      <span class="vol-stat-caption">Chưa có module tiếp sức</span>
+      <small>Hiện vật đã nhận</small>
+      <strong><%= stats.confirmedItemsCount.toLocaleString("vi-VN") %></strong>
+      <span class="vol-stat-caption"><%= stats.activeCampaigns || 0 %> chiến dịch đang mở</span>
     </div>
   </article>
 </div>
 
-<article class="vol-journey-list-card">
-  <div class="vol-panel-heading vol-org-card-heading">
-    <div>
-      <span class="vol-section-kicker">HOẠT ĐỘNG GẦN ĐÂY</span>
-      <h2>Bài viết của tổ chức</h2>
+<% if (alertsList.length) { %>
+  <div class="vol-panel vol-alert-panel">
+    <div class="vol-panel-heading vol-org-card-heading">
+      <div>
+        <span class="vol-section-kicker">CẢNH BÁO ĐIỀU PHỐI</span>
+        <h2>Đầu việc đang thiếu tình nguyện viên</h2>
+      </div>
+      <a class="vol-text-link" href="/organizer/assignments">Đi tới phân công <i data-lucide="arrow-up-right"></i></a>
     </div>
-    <a class="vol-text-link" href="/organizer/settings">Cài đặt tổ chức <i data-lucide="arrow-up-right"></i></a>
-  </div>
-
-  <% if (recentPosts.length) { %>
-    <div class="vol-journey-list">
-      <% recentPosts.forEach((post) => { %>
-        <article class="vol-journey-record">
-          <span class="vol-journey-record-icon"><i data-lucide="file-text"></i></span>
+    <div class="vol-shortage-grid">
+      <% alertsList.forEach((al) => { %>
+        <div class="vol-shortage-item">
           <div>
-            <strong><%= post.content.slice(0, 200) %><%= post.content.length > 200 ? "…" : "" %></strong>
-            <small><i data-lucide="calendar-days"></i><%= new Date(post.createdAt).toLocaleString("vi-VN") %></small>
+            <strong><%= al.taskName %></strong>
+            <small><%= al.activityTitle %></small>
           </div>
-          <span class="vol-journey-record-status">Đã đăng</span>
-        </article>
+          <span class="vol-status-chip is-warn">Thiếu <%= al.missing %> (<%= al.assigned %>/<%= al.needed %>)</span>
+        </div>
       <% }) %>
     </div>
-  <% } else { %>
-    <div class="vol-empty-state">
-      <i data-lucide="files"></i>
-      <strong>Chưa có bài viết</strong>
-      <span>Không có bài viết nào được lưu với tài khoản này.</span>
-    </div>
-  <% } %>
-</article>
+  </div>
+<% } %>
 
-<div class="notice notice-info vol-org-notice">
-  <i data-lucide="construction"></i>
-  <span>Các phân hệ Tổ chức hoạt động, Xét duyệt &amp; Phân công, Điểm danh &amp; Nghiệm thu, Chiến dịch Tiếp sức và Thống kê &amp; Báo cáo chưa có backend trong source hiện tại. Các mục này được đánh dấu rõ, không hiển thị số liệu giả.</span>
+<div class="vol-dashboard-two-col">
+  <article class="vol-journey-list-card">
+    <div class="vol-panel-heading vol-org-card-heading">
+      <div>
+        <span class="vol-section-kicker">HOẠT ĐỘNG TÌNH NGUYỆN</span>
+        <h2>Hoạt động gần đây</h2>
+      </div>
+      <a class="vol-text-link" href="/organizer/activities">Xem tất cả <i data-lucide="arrow-up-right"></i></a>
+    </div>
+
+    <% if (activitiesList.length) { %>
+      <div class="vol-journey-list">
+        <% activitiesList.forEach((act) => { %>
+          <article class="vol-journey-record">
+            <span class="vol-journey-record-icon"><i data-lucide="megaphone"></i></span>
+            <div>
+              <strong><%= act.title %></strong>
+              <small><i data-lucide="calendar-days"></i><%= formatDateVi(act.startDate) %> · <%= act.location %></small>
+              <small><%= act.approvedCount %>/<%= act.totalNeeded %> TNV · <%= act.verifiedHours %>h xác minh</small>
+            </div>
+            <span class="vol-journey-record-status"><%= act.status === 'open' ? 'Đang mở' : act.status === 'completed' ? 'Hoàn thành' : 'Đã đóng' %></span>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="vol-empty-state">
+        <i data-lucide="megaphone"></i>
+        <strong>Chưa có hoạt động</strong>
+        <span>Nhấn "Tạo hoạt động" để bắt đầu tuyển và điều phối tình nguyện viên.</span>
+      </div>
+    <% } %>
+  </article>
+
+  <article class="vol-journey-list-card">
+    <div class="vol-panel-heading vol-org-card-heading">
+      <div>
+        <span class="vol-section-kicker">TIẾP SỨC YÊU THƯƠNG</span>
+        <h2>Chiến dịch gây quỹ gần đây</h2>
+      </div>
+      <a class="vol-text-link" href="/organizer/support">Quản lý <i data-lucide="arrow-up-right"></i></a>
+    </div>
+
+    <% if (campaignsList.length) { %>
+      <div class="vol-journey-list">
+        <% campaignsList.forEach((camp) => { %>
+          <article class="vol-journey-record">
+            <span class="vol-journey-record-icon is-donation"><i data-lucide="heart-handshake"></i></span>
+            <div>
+              <strong><%= camp.title %></strong>
+              <small><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ / <%= camp.targetAmount.toLocaleString("vi-VN") %>đ</small>
+              <small>Giải ngân: <%= camp.disbursedAmount.toLocaleString("vi-VN") %>đ · <%= camp.itemsReceived %> hiện vật</small>
+            </div>
+            <span class="vol-journey-record-status is-donation"><%= camp.status === 'active' ? 'Đang mở' : 'Kết thúc' %></span>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="vol-empty-state">
+        <i data-lucide="heart-handshake"></i>
+        <strong>Chưa có chiến dịch Tiếp sức</strong>
+        <span>Khởi tạo chiến dịch để kêu gọi ủng hộ tài chính hoặc hiện vật.</span>
+      </div>
+    <% } %>
+  </article>
 </div>

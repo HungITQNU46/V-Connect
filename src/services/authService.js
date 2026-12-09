@@ -51,7 +51,8 @@ module.exports = {
       return { ok: false, reason: "INVALID_CURRENT" };
     }
     const passwordHash = await hashPassword(newPassword);
-    await User.updateOne({ _id: userId }, { $set: { passwordHash } });
-    return { ok: true };
+    const passwordChangedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+    await User.updateOne({ _id: userId }, { $set: { passwordHash, passwordChangedAt } });
+    return { ok: true, passwordChangedAt };
   }
 };
