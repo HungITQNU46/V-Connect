@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/css/style.css?v=20251205ad">
   <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20251205ad">
 </head>
-<body class="volunteer-page">
+<body class="volunteer-page" data-attendance-qr-base="<%= paths.volunteer.attendanceQrBase %>" data-donation-qr-base="<%= paths.volunteer.donationQrBase %>">
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" title="Chuyển sang chế độ tối" aria-pressed="false">
     <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
     <i data-lucide="moon" class="theme-icon theme-icon-moon" aria-hidden="true"></i>
@@ -46,7 +46,7 @@
         <strong>Mỗi giờ sẻ chia đều tạo nên khác biệt.</strong>
         <a href="#hoat-dong">Khám phá hoạt động <i data-lucide="arrow-up-right"></i></a>
       </div>
-      <a class="vol-back-home" href="/auth/logout"><i data-lucide="log-out"></i>Đăng xuất</a>
+      <a class="vol-back-home" href="<%= paths.auth.logout %>"><i data-lucide="log-out"></i>Đăng xuất</a>
     </aside>
 
     <div class="vol-content">
@@ -145,7 +145,7 @@
   <dialog id="certificate-dialog" class="vol-dialog"></dialog>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/volunteer-dashboard.js?v=20251205ad" defer></script>
+  <script src="/js/volunteer-dashboard.js?v=20261210" defer></script>
   <script src="/js/theme.js?v=20251205ad" defer></script>
 </body>
 </html>

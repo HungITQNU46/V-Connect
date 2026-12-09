@@ -56,7 +56,7 @@
     </button>
   </div>
   <div class="vol-export-grid">
-    <a class="vol-export-card" href="/organizer/reports/export/assignments.csv">
+    <a class="vol-export-card" href="<%= paths.organizer.reportExport('assignments') %>">
       <span class="vol-journey-record-icon"><i data-lucide="clipboard-list"></i></span>
       <div>
         <strong>Danh sách phân công</strong>
@@ -64,7 +64,7 @@
       </div>
       <i data-lucide="download"></i>
     </a>
-    <a class="vol-export-card" href="/organizer/reports/export/attendance.csv">
+    <a class="vol-export-card" href="<%= paths.organizer.reportExport('attendance') %>">
       <span class="vol-journey-record-icon"><i data-lucide="list-checks"></i></span>
       <div>
         <strong>Bảng điểm danh &amp; giờ TNV</strong>
@@ -72,7 +72,7 @@
       </div>
       <i data-lucide="download"></i>
     </a>
-    <a class="vol-export-card" href="/organizer/reports/export/donations.csv">
+    <a class="vol-export-card" href="<%= paths.organizer.reportExport('donations') %>">
       <span class="vol-journey-record-icon is-donation"><i data-lucide="hand-coins"></i></span>
       <div>
         <strong>Danh sách ủng hộ &amp; sao kê</strong>
@@ -80,7 +80,7 @@
       </div>
       <i data-lucide="download"></i>
     </a>
-    <a class="vol-export-card" href="/organizer/reports/export/summary.csv">
+    <a class="vol-export-card" href="<%= paths.organizer.reportExport('summary') %>">
       <span class="vol-journey-record-icon"><i data-lucide="file-spreadsheet"></i></span>
       <div>
         <strong>Báo cáo tổng kết số liệu</strong>
@@ -88,7 +88,7 @@
       </div>
       <i data-lucide="download"></i>
     </a>
-    <a class="vol-export-card" href="/organizer/reports/print" target="_blank" rel="noopener">
+    <a class="vol-export-card" href="<%= paths.organizer.reportPrint %>" target="_blank" rel="noopener">
       <span class="vol-journey-record-icon is-donation"><i data-lucide="file-text"></i></span>
       <div>
         <strong>Báo cáo tổng kết chuẩn A4</strong>

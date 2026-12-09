@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const jwt = require("../utils/jwt");
+const paths = require("../utils/routePaths");
 
 function readCookie(req, name) {
   const cookieHeader = req.headers.cookie || "";
@@ -37,13 +38,13 @@ function attachUser(req, res, next) {
 }
 
 function requireAuth(req, res, next) {
-  if (!req.user) return res.redirect("/auth/login");
+  if (!req.user) return res.redirect(paths.auth.login);
   next();
 }
 
 function requireRole(role) {
   return (req, res, next) => {
-    if (!req.user) return res.redirect("/auth/login");
+    if (!req.user) return res.redirect(paths.auth.login);
     if (req.user.role !== role) {
       return res.status(403).render("dashboard/forbidden", {
         title: "Không có quyền truy cập",

@@ -66,7 +66,7 @@
       </div>
 
       <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
-      <form class="auth-form" action="/auth/login" method="post">
+      <form class="auth-form" action="<%= paths.auth.login %>" method="post">
         <div class="auth-field">
           <label for="role">Vai trò</label>
           <div class="auth-input-wrap">
@@ -103,7 +103,7 @@
         </button>
       </form>
 
-      <p class="auth-switch">Bạn chưa có tài khoản? <a href="/auth/register">Đăng ký ngay</a></p>
+      <p class="auth-switch">Bạn chưa có tài khoản? <a href="<%= paths.auth.register %>">Đăng ký ngay</a></p>
       <div class="auth-card-note"><i data-lucide="sparkles"></i><span>Cùng V-CONNECT lan tỏa những điều tử tế.</span></div>
     </section>
   </main>

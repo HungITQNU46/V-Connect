@@ -22,8 +22,8 @@
     <p><%= accountName ? `Người đại diện: ${accountName}` : "Quản lý hoạt động, phân công, điểm danh và chiến dịch tiếp sức." %></p>
   </div>
   <div class="vol-inline-actions">
-    <a class="vol-button vol-button-muted" href="/organizer/support/new"><i data-lucide="heart-handshake"></i>Tạo tiếp sức</a>
-    <a class="vol-button vol-button-primary" href="/organizer/activities/new"><i data-lucide="plus"></i>Tạo hoạt động</a>
+    <a class="vol-button vol-button-muted" href="<%= paths.organizer.supportNew %>"><i data-lucide="heart-handshake"></i>Tạo tiếp sức</a>
+    <a class="vol-button vol-button-primary" href="<%= paths.organizer.activitiesNew %>"><i data-lucide="plus"></i>Tạo hoạt động</a>
   </div>
 </div>
 
@@ -69,7 +69,7 @@
         <span class="vol-section-kicker">CẢNH BÁO ĐIỀU PHỐI</span>
         <h2>Đầu việc đang thiếu tình nguyện viên</h2>
       </div>
-      <a class="vol-text-link" href="/organizer/assignments">Đi tới phân công <i data-lucide="arrow-up-right"></i></a>
+      <a class="vol-text-link" href="<%= paths.organizer.assignments %>">Đi tới phân công <i data-lucide="arrow-up-right"></i></a>
     </div>
     <div class="vol-shortage-grid">
       <% alertsList.forEach((al) => { %>
@@ -92,7 +92,7 @@
         <span class="vol-section-kicker">HOẠT ĐỘNG TÌNH NGUYỆN</span>
         <h2>Hoạt động gần đây</h2>
       </div>
-      <a class="vol-text-link" href="/organizer/activities">Xem tất cả <i data-lucide="arrow-up-right"></i></a>
+      <a class="vol-text-link" href="<%= paths.organizer.activities %>">Xem tất cả <i data-lucide="arrow-up-right"></i></a>
     </div>
 
     <% if (activitiesList.length) { %>
@@ -124,7 +124,7 @@
         <span class="vol-section-kicker">TIẾP SỨC YÊU THƯƠNG</span>
         <h2>Chiến dịch gây quỹ gần đây</h2>
       </div>
-      <a class="vol-text-link" href="/organizer/support">Quản lý <i data-lucide="arrow-up-right"></i></a>
+      <a class="vol-text-link" href="<%= paths.organizer.support %>">Quản lý <i data-lucide="arrow-up-right"></i></a>
     </div>
 
     <% if (campaignsList.length) { %>

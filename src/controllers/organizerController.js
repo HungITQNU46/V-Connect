@@ -7,6 +7,7 @@ const Notification = require("../models/Notification");
 const Registration = require("../models/Registration");
 const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
+const paths = require("../utils/routePaths");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
 
 const CATEGORIES = ["Môi trường", "Cứu trợ khẩn cấp", "Giáo dục", "Y tế cộng đồng", "An sinh xã hội"];
@@ -425,10 +426,10 @@ module.exports = {
       const coverCheck = validateDataImage(req.body.coverImage);
 
       if (!title || !location || !startDate) {
-        return redirectWithFlash(res, "/organizer/activities?new=1", "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
+        return redirectWithFlash(res, `${paths.organizer.activities}?new=1`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
       }
       if (!coverCheck.ok) {
-        return redirectWithFlash(res, "/organizer/activities?new=1", "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+        return redirectWithFlash(res, `${paths.organizer.activities}?new=1`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
       }
 
       const finalTasks = tasks.length
@@ -450,7 +451,7 @@ module.exports = {
         status: "open"
       });
 
-      return redirectWithFlash(res, "/organizer/activities", "success", `Đã tạo hoạt động "${title}".`);
+      return redirectWithFlash(res, paths.organizer.activities, "success", `Đã tạo hoạt động "${title}".`);
     } catch (error) {
       next(error);
     }
@@ -460,12 +461,12 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Mã hoạt động không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Mã hoạt động không hợp lệ.");
       }
 
       const activity = await Activity.findOne({ _id: id, organizer: req.user._id });
       if (!activity) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động cần chỉnh sửa.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Không tìm thấy hoạt động cần chỉnh sửa.");
       }
 
       const title = String(req.body.title || "").trim().slice(0, 160);
@@ -480,10 +481,10 @@ module.exports = {
       const coverCheck = hasCoverField ? validateDataImage(req.body.coverImage) : { ok: true, value: activity.coverImage || "" };
 
       if (!title || !location || !startDate) {
-        return redirectWithFlash(res, `/organizer/activities?edit=${id}`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
+        return redirectWithFlash(res, `${paths.organizer.activities}?edit=${id}`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
       }
       if (!coverCheck.ok) {
-        return redirectWithFlash(res, `/organizer/activities?edit=${id}`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+        return redirectWithFlash(res, `${paths.organizer.activities}?edit=${id}`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
       }
 
       const finalTasks = tasks.length ? tasks : activity.tasks;
@@ -513,7 +514,7 @@ module.exports = {
         );
       }
 
-      return redirectWithFlash(res, "/organizer/activities", "success", `Đã cập nhật hoạt động "${title}".`);
+      return redirectWithFlash(res, paths.organizer.activities, "success", `Đã cập nhật hoạt động "${title}".`);
     } catch (error) {
       next(error);
     }
@@ -524,7 +525,7 @@ module.exports = {
       const { id } = req.params;
       const status = ["open", "closed", "completed"].includes(req.body.status) ? req.body.status : null;
       if (!isValidId(id) || !status) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Yêu cầu thay đổi trạng thái không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Yêu cầu thay đổi trạng thái không hợp lệ.");
       }
 
       const updated = await Activity.findOneAndUpdate(
@@ -533,11 +534,11 @@ module.exports = {
         { new: true }
       );
       if (!updated) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Không tìm thấy hoạt động.");
       }
 
       const label = status === "open" ? "mở đăng ký" : status === "closed" ? "đóng đăng ký" : "hoàn thành";
-      return redirectWithFlash(res, "/organizer/activities", "success", `Đã chuyển hoạt động "${updated.title}" sang trạng thái ${label}.`);
+      return redirectWithFlash(res, paths.organizer.activities, "success", `Đã chuyển hoạt động "${updated.title}" sang trạng thái ${label}.`);
     } catch (error) {
       next(error);
     }
@@ -547,15 +548,15 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Mã hoạt động không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Mã hoạt động không hợp lệ.");
       }
 
       const deleted = await Activity.findOneAndDelete({ _id: id, organizer: req.user._id });
       if (!deleted) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động cần xóa.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Không tìm thấy hoạt động cần xóa.");
       }
       await Registration.deleteMany({ activity: id, organizer: req.user._id });
-      return redirectWithFlash(res, "/organizer/activities", "success", `Đã xóa hoạt động "${deleted.title}".`);
+      return redirectWithFlash(res, paths.organizer.activities, "success", `Đã xóa hoạt động "${deleted.title}".`);
     } catch (error) {
       next(error);
     }
@@ -567,12 +568,12 @@ module.exports = {
       const title = String(req.body.title || "Thông báo từ ban tổ chức").trim().slice(0, 120);
       const message = String(req.body.message || "").trim().slice(0, 500);
       if (!isValidId(id) || !message) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Vui lòng nhập nội dung thông báo gửi tình nguyện viên.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Vui lòng nhập nội dung thông báo gửi tình nguyện viên.");
       }
 
       const activity = await Activity.findOne({ _id: id, organizer: req.user._id });
       if (!activity) {
-        return redirectWithFlash(res, "/organizer/activities", "error", "Không tìm thấy hoạt động.");
+        return redirectWithFlash(res, paths.organizer.activities, "error", "Không tìm thấy hoạt động.");
       }
 
       const regs = await Registration.find({
@@ -605,7 +606,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        "/organizer/activities",
+        paths.organizer.activities,
         "success",
         `Đã gửi thông báo "${title}" tới ${regs.length} tình nguyện viên của hoạt động (${recipientIds.length} thông báo hệ thống).`
       );
@@ -710,12 +711,12 @@ module.exports = {
       const status = ["pending", "approved"].includes(req.body.status) ? req.body.status : "pending";
 
       if (!isValidId(activityId)) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Vui lòng chọn hoạt động hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Vui lòng chọn hoạt động hợp lệ.");
       }
 
       const activity = await Activity.findOne({ _id: activityId, organizer: organizerId });
       if (!activity) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hoạt động.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Không tìm thấy hoạt động.");
       }
 
       let applicantName = String(req.body.applicantName || "").trim().slice(0, 120);
@@ -738,7 +739,7 @@ module.exports = {
       }
 
       if (!applicantName) {
-        return redirectWithFlash(res, `/organizer/assignments?activityId=${activityId}`, "error", "Vui lòng chọn tài khoản tình nguyện viên hoặc nhập họ tên ứng viên.");
+        return redirectWithFlash(res, `${paths.organizer.assignments}?activityId=${activityId}`, "error", "Vui lòng chọn tài khoản tình nguyện viên hoặc nhập họ tên ứng viên.");
       }
 
       const chosenTask =
@@ -769,7 +770,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/assignments?activityId=${activityId}`,
+        `${paths.organizer.assignments}?activityId=${activityId}`,
         "success",
         `Đã thêm ứng viên "${applicantName}" vào hoạt động "${activity.title}".`
       );
@@ -783,12 +784,12 @@ module.exports = {
       const { id } = req.params;
       const decision = ["approved", "rejected", "pending"].includes(req.body.status) ? req.body.status : null;
       if (!isValidId(id) || !decision) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Yêu cầu xét duyệt không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Yêu cầu xét duyệt không hợp lệ.");
       }
 
       const reg = await Registration.findOne({ _id: id, organizer: req.user._id }).populate("activity", "title");
       if (!reg) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hồ sơ đăng ký.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Không tìm thấy hồ sơ đăng ký.");
       }
 
       reg.status = decision;
@@ -807,7 +808,7 @@ module.exports = {
       }
 
       const label = decision === "approved" ? "duyệt" : decision === "rejected" ? "từ chối" : "đưa về chờ duyệt";
-      return redirectWithFlash(res, "/organizer/assignments", "success", `Đã ${label} ứng viên "${reg.applicantName}".`);
+      return redirectWithFlash(res, paths.organizer.assignments, "success", `Đã ${label} ứng viên "${reg.applicantName}".`);
     } catch (error) {
       next(error);
     }
@@ -818,18 +819,18 @@ module.exports = {
       const { id } = req.params;
       const taskId = req.body.taskId;
       if (!isValidId(id) || !isValidId(taskId)) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Thông tin phân công đầu việc không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Thông tin phân công đầu việc không hợp lệ.");
       }
 
       const reg = await Registration.findOne({ _id: id, organizer: req.user._id });
       if (!reg) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Không tìm thấy hồ sơ đăng ký.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Không tìm thấy hồ sơ đăng ký.");
       }
 
       const activity = await Activity.findOne({ _id: reg.activity, organizer: req.user._id });
       const task = activity?.tasks.find((t) => String(t._id) === String(taskId));
       if (!task) {
-        return redirectWithFlash(res, "/organizer/assignments", "error", "Đầu việc không tồn tại trong hoạt động này.");
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Đầu việc không tồn tại trong hoạt động này.");
       }
 
       reg.taskId = task._id;
@@ -844,7 +845,7 @@ module.exports = {
         }).catch(() => {});
       }
 
-      return redirectWithFlash(res, "/organizer/assignments", "success", `Đã điều chỉnh phân công cho "${reg.applicantName}" → "${task.name}".`);
+      return redirectWithFlash(res, paths.organizer.assignments, "success", `Đã điều chỉnh phân công cho "${reg.applicantName}" → "${task.name}".`);
     } catch (error) {
       next(error);
     }
@@ -927,7 +928,7 @@ module.exports = {
     try {
       const { activityId } = req.params;
       if (!isValidId(activityId)) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Mã hoạt động không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Mã hoạt động không hợp lệ.");
       }
 
       const activity = await Activity.findOneAndUpdate(
@@ -936,12 +937,12 @@ module.exports = {
         { new: true }
       );
       if (!activity) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy hoạt động.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Không tìm thấy hoạt động.");
       }
 
       return redirectWithFlash(
         res,
-        `/organizer/attendance?activityId=${activityId}`,
+        `${paths.organizer.attendance}?activityId=${activityId}`,
         "success",
         `Đã làm mới mã QR điểm danh cho "${activity.title}".`
       );
@@ -955,12 +956,12 @@ module.exports = {
       const { registrationId } = req.params;
       const action = req.body.action === "checkout" ? "checkout" : "checkin";
       if (!isValidId(registrationId)) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Hồ sơ không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Hồ sơ không hợp lệ.");
       }
 
       const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id });
       if (!reg) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy tình nguyện viên.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Không tìm thấy tình nguyện viên.");
       }
 
       const now = new Date();
@@ -978,7 +979,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/attendance?activityId=${reg.activity}`,
+        `${paths.organizer.attendance}?activityId=${reg.activity}`,
         "success",
         action === "checkin"
           ? `Đã ghi nhận check-in cho "${reg.applicantName}".`
@@ -993,12 +994,12 @@ module.exports = {
     try {
       const { registrationId } = req.params;
       if (!isValidId(registrationId)) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Hồ sơ không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Hồ sơ không hợp lệ.");
       }
 
       const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id }).populate("activity", "title");
       if (!reg) {
-        return redirectWithFlash(res, "/organizer/attendance", "error", "Không tìm thấy tình nguyện viên.");
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Không tìm thấy tình nguyện viên.");
       }
 
       const verifiedHours = Math.max(0, Math.min(500, Number.parseFloat(req.body.verifiedHours) || 0));
@@ -1040,7 +1041,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/attendance?activityId=${reg.activity?._id || reg.activity}`,
+        `${paths.organizer.attendance}?activityId=${reg.activity?._id || reg.activity}`,
         "success",
         `Đã nghiệm thu cho "${reg.applicantName}" (${reg.verifiedHours} giờ${reg.certificateCode ? `, mã chứng nhận ${reg.certificateCode}` : ""}).`
       );
@@ -1155,7 +1156,7 @@ module.exports = {
       const neededItems = parseNeededItemsFromBody(req.body);
 
       if (!title || !deadline) {
-        return redirectWithFlash(res, "/organizer/support?new=1", "error", "Vui lòng nhập tên chiến dịch và thời hạn tiếp nhận.");
+        return redirectWithFlash(res, `${paths.organizer.support}?new=1`, "error", "Vui lòng nhập tên chiến dịch và thời hạn tiếp nhận.");
       }
 
       await SupportCampaign.create({
@@ -1174,7 +1175,7 @@ module.exports = {
         status: "active"
       });
 
-      return redirectWithFlash(res, "/organizer/support", "success", `Đã tạo chiến dịch Tiếp sức "${title}".`);
+      return redirectWithFlash(res, paths.organizer.support, "success", `Đã tạo chiến dịch Tiếp sức "${title}".`);
     } catch (error) {
       next(error);
     }
@@ -1184,18 +1185,18 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Mã chiến dịch không hợp lệ.");
       }
 
       const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
       if (!campaign) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy chiến dịch.");
       }
 
       const title = String(req.body.title || "").trim().slice(0, 160);
       const deadline = parseDateInput(req.body.deadline, campaign.deadline);
       if (!title || !deadline) {
-        return redirectWithFlash(res, `/organizer/support?edit=${id}`, "error", "Vui lòng nhập tên chiến dịch và thời hạn hợp lệ.");
+        return redirectWithFlash(res, `${paths.organizer.support}?edit=${id}`, "error", "Vui lòng nhập tên chiến dịch và thời hạn hợp lệ.");
       }
 
       campaign.title = title;
@@ -1218,7 +1219,7 @@ module.exports = {
       await campaign.save();
       await recalculateCampaignProgress(campaign._id);
 
-      return redirectWithFlash(res, "/organizer/support", "success", `Đã cập nhật chiến dịch "${title}".`);
+      return redirectWithFlash(res, paths.organizer.support, "success", `Đã cập nhật chiến dịch "${title}".`);
     } catch (error) {
       next(error);
     }
@@ -1229,7 +1230,7 @@ module.exports = {
       const { id } = req.params;
       const status = ["active", "ended"].includes(req.body.status) ? req.body.status : null;
       if (!isValidId(id) || !status) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Trạng thái không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Trạng thái không hợp lệ.");
       }
 
       const updated = await SupportCampaign.findOneAndUpdate(
@@ -1238,12 +1239,12 @@ module.exports = {
         { new: true }
       );
       if (!updated) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy chiến dịch.");
       }
 
       return redirectWithFlash(
         res,
-        "/organizer/support",
+        paths.organizer.support,
         "success",
         status === "ended"
           ? `Đã kết thúc chiến dịch "${updated.title}".`
@@ -1258,15 +1259,15 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Mã chiến dịch không hợp lệ.");
       }
 
       const deleted = await SupportCampaign.findOneAndDelete({ _id: id, organizer: req.user._id });
       if (!deleted) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy chiến dịch.");
       }
       await Contribution.deleteMany({ campaign: id, organizer: req.user._id });
-      return redirectWithFlash(res, "/organizer/support", "success", `Đã xóa chiến dịch "${deleted.title}".`);
+      return redirectWithFlash(res, paths.organizer.support, "success", `Đã xóa chiến dịch "${deleted.title}".`);
     } catch (error) {
       next(error);
     }
@@ -1276,12 +1277,12 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Mã chiến dịch không hợp lệ.");
       }
 
       const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
       if (!campaign) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy chiến dịch.");
       }
 
       const donorName = String(req.body.donorName || "").trim().slice(0, 120);
@@ -1296,7 +1297,7 @@ module.exports = {
       const status = req.body.status === "confirmed" ? "confirmed" : "pending";
 
       if (!donorName || (kind === "money" && amount <= 0) || (kind === "items" && !itemName)) {
-        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Vui lòng nhập tên nhà hảo tâm và số tiền hoặc hiện vật hợp lệ.");
+        return redirectWithFlash(res, `${paths.organizer.support}?campaignId=${id}`, "error", "Vui lòng nhập tên nhà hảo tâm và số tiền hoặc hiện vật hợp lệ.");
       }
 
       await Contribution.create({
@@ -1321,7 +1322,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/support?campaignId=${id}`,
+        `${paths.organizer.support}?campaignId=${id}`,
         "success",
         `Đã ghi nhận đóng góp của "${donorName}" cho chiến dịch "${campaign.title}".`
       );
@@ -1334,12 +1335,12 @@ module.exports = {
     try {
       const { contributionId } = req.params;
       if (!isValidId(contributionId)) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Bản ghi đóng góp không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Bản ghi đóng góp không hợp lệ.");
       }
 
       const contribution = await Contribution.findOne({ _id: contributionId, organizer: req.user._id });
       if (!contribution) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy bản ghi đóng góp.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy bản ghi đóng góp.");
       }
 
       contribution.status = "confirmed";
@@ -1349,7 +1350,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/support?campaignId=${contribution.campaign}`,
+        `${paths.organizer.support}?campaignId=${contribution.campaign}`,
         "success",
         `Đã xác nhận tiếp nhận đóng góp của "${contribution.donorName}".`
       );
@@ -1362,12 +1363,12 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Mã chiến dịch không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Mã chiến dịch không hợp lệ.");
       }
 
       const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id });
       if (!campaign) {
-        return redirectWithFlash(res, "/organizer/support", "error", "Không tìm thấy chiến dịch.");
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy chiến dịch.");
       }
 
       const title = String(req.body.title || "").trim().slice(0, 140);
@@ -1378,10 +1379,10 @@ module.exports = {
       const imgCheck = validateDataImage(req.body.evidenceImage);
 
       if (!title || (!amount && !itemSummary)) {
-        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Vui lòng nhập tiêu đề đợt giải ngân và số tiền hoặc hiện vật phân phát.");
+        return redirectWithFlash(res, `${paths.organizer.support}?campaignId=${id}`, "error", "Vui lòng nhập tiêu đề đợt giải ngân và số tiền hoặc hiện vật phân phát.");
       }
       if (!imgCheck.ok) {
-        return redirectWithFlash(res, `/organizer/support?campaignId=${id}`, "error", "Ảnh chứng từ/hiện trường không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
+        return redirectWithFlash(res, `${paths.organizer.support}?campaignId=${id}`, "error", "Ảnh chứng từ/hiện trường không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
       }
 
       campaign.disbursements.unshift({
@@ -1396,7 +1397,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `/organizer/support?campaignId=${id}`,
+        `${paths.organizer.support}?campaignId=${id}`,
         "success",
         `Đã cập nhật đợt giải ngân & sao kê "${title}".`
       );
@@ -1464,7 +1465,7 @@ module.exports = {
       const target = String(req.body.target || "").trim();
 
       if (!title || !message || !target) {
-        return redirectWithFlash(res, "/organizer/notifications", "error", "Vui lòng nhập đầy đủ tiêu đề, người nhận và nội dung thông báo.");
+        return redirectWithFlash(res, paths.organizer.notifications, "error", "Vui lòng nhập đầy đủ tiêu đề, người nhận và nội dung thông báo.");
       }
 
       let recipientIds = [];
@@ -1480,11 +1481,11 @@ module.exports = {
       } else if (target.startsWith("activity:")) {
         const activityId = target.slice("activity:".length);
         if (!isValidId(activityId)) {
-          return redirectWithFlash(res, "/organizer/notifications", "error", "Hoạt động được chọn không hợp lệ.");
+          return redirectWithFlash(res, paths.organizer.notifications, "error", "Hoạt động được chọn không hợp lệ.");
         }
         const activity = await Activity.findOne({ _id: activityId, organizer: organizerId });
         if (!activity) {
-          return redirectWithFlash(res, "/organizer/notifications", "error", "Không tìm thấy hoạt động.");
+          return redirectWithFlash(res, paths.organizer.notifications, "error", "Không tìm thấy hoạt động.");
         }
         linkedActivity = activity._id;
         const regs = await Registration.find({
@@ -1505,21 +1506,21 @@ module.exports = {
       } else if (target.startsWith("user:")) {
         const userId = target.slice("user:".length);
         if (!isValidId(userId)) {
-          return redirectWithFlash(res, "/organizer/notifications", "error", "Tài khoản người nhận không hợp lệ.");
+          return redirectWithFlash(res, paths.organizer.notifications, "error", "Tài khoản người nhận không hợp lệ.");
         }
         const vol = await User.findOne({ _id: userId, role: "volunteer" }).select("_id").lean();
         if (!vol) {
-          return redirectWithFlash(res, "/organizer/notifications", "error", "Không tìm thấy tài khoản tình nguyện viên.");
+          return redirectWithFlash(res, paths.organizer.notifications, "error", "Không tìm thấy tài khoản tình nguyện viên.");
         }
         recipientIds = [String(vol._id)];
       } else {
-        return redirectWithFlash(res, "/organizer/notifications", "error", "Nhóm người nhận không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.notifications, "error", "Nhóm người nhận không hợp lệ.");
       }
 
       if (!recipientIds.length) {
         return redirectWithFlash(
           res,
-          "/organizer/notifications",
+          paths.organizer.notifications,
           "error",
           "Chưa có tài khoản tình nguyện viên nào thuộc nhóm nhận này để gửi thông báo."
         );
@@ -1538,7 +1539,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        "/organizer/notifications",
+        paths.organizer.notifications,
         "success",
         `Đã tạo và gửi thông báo "${title}" tới ${recipientIds.length} tình nguyện viên.`
       );
@@ -1551,10 +1552,10 @@ module.exports = {
     try {
       const { id } = req.params;
       if (!isValidId(id)) {
-        return redirectWithFlash(res, "/organizer/notifications", "error", "Thông báo không hợp lệ.");
+        return redirectWithFlash(res, paths.organizer.notifications, "error", "Thông báo không hợp lệ.");
       }
       await Notification.deleteOne({ _id: id, sender: req.user._id });
-      return redirectWithFlash(res, "/organizer/notifications", "success", "Đã xóa thông báo đã gửi.");
+      return redirectWithFlash(res, paths.organizer.notifications, "success", "Đã xóa thông báo đã gửi.");
     } catch (error) {
       next(error);
     }

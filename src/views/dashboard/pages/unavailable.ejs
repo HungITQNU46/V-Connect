@@ -18,7 +18,7 @@
       <% }) %>
     </ul>
   <% } %>
-  <a class="vol-button vol-button-primary" href="<%= role === 'admin' ? '/admin' : '/organizer' %>">
+  <a class="vol-button vol-button-primary" href="<%= role === 'admin' ? paths.admin.home : paths.organizer.home %>">
     <i data-lucide="arrow-left"></i>Quay lại tổng quan
   </a>
 </div>

@@ -19,11 +19,11 @@
       <i data-lucide="qr-code"></i>
       <strong>Chưa có hoạt động để điểm danh</strong>
       <span>Hãy tạo hoạt động và duyệt tình nguyện viên trước khi tiến hành điểm danh.</span>
-      <a class="vol-button vol-button-primary" href="/organizer/activities?new=1"><i data-lucide="plus"></i>Tạo hoạt động</a>
+      <a class="vol-button vol-button-primary" href="<%= paths.organizer.activities %>?new=1"><i data-lucide="plus"></i>Tạo hoạt động</a>
     </div>
   </div>
 <% } else { %>
-  <form class="vol-filter-bar vol-org-filter-bar" action="/organizer/attendance" method="get">
+  <form class="vol-filter-bar vol-org-filter-bar" action="<%= paths.organizer.attendance %>" method="get">
     <label class="vol-search">
       <i data-lucide="megaphone"></i>
       <select name="activityId" aria-label="Chọn hoạt động điểm danh">
@@ -47,14 +47,14 @@
           <span><i data-lucide="calendar-days"></i><%= formatDateVi(selectedActivity.startDate) %><% if (selectedActivity.timeRange) { %> · <%= selectedActivity.timeRange %><% } %></span>
         </p>
         <div class="vol-qr-image-box">
-          <img src="/organizer/attendance/<%= selectedActivity._id %>/qr.png?t=<%= encodeURIComponent(selectedActivity.attendanceToken || '') %>" alt="Mã QR điểm danh <%= selectedActivity.title %>">
+          <img src="<%= paths.organizer.attendanceQr(selectedActivity._id) %>?t=<%= encodeURIComponent(selectedActivity.attendanceToken || '') %>" alt="Mã QR điểm danh <%= selectedActivity.title %>">
         </div>
         <small class="vol-field-hint">Mã phiên: <strong><%= (selectedActivity.attendanceToken || "").slice(0, 10).toUpperCase() %></strong></small>
         <div class="vol-qr-actions">
-          <a class="vol-button vol-button-muted" href="/organizer/attendance/<%= selectedActivity._id %>/qr.png" download="qr-diem-danh-<%= selectedActivity._id %>.png">
+          <a class="vol-button vol-button-muted" href="<%= paths.organizer.attendanceQr(selectedActivity._id) %>" download="qr-diem-danh-<%= selectedActivity._id %>.png">
             <i data-lucide="download"></i>Tải ảnh QR
           </a>
-          <form action="/organizer/attendance/<%= selectedActivity._id %>/regenerate-qr" method="post">
+          <form action="<%= paths.organizer.attendanceRegenQr(selectedActivity._id) %>" method="post">
             <button type="submit" class="vol-button vol-button-primary">
               <i data-lucide="refresh-cw"></i>Làm mới mã QR
             </button>
@@ -68,7 +68,7 @@
             <span class="vol-section-kicker">DANH SÁCH THAM GIA ĐÃ DUYỆT</span>
             <h2>Điểm danh &amp; nghiệm thu (<%= participants.length %>)</h2>
           </div>
-          <a class="vol-text-link" href="/organizer/reports/export/attendance.csv">Xuất Excel điểm danh <i data-lucide="download"></i></a>
+          <a class="vol-text-link" href="<%= paths.organizer.reportExport('attendance') %>">Xuất Excel điểm danh <i data-lucide="download"></i></a>
         </div>
 
         <% if (!participants.length) { %>
@@ -98,7 +98,7 @@
                       <span class="vol-status-chip is-badge"><i data-lucide="award"></i><%= p.badge %></span>
                     <% } %>
                     <% if (p.certificateCode) { %>
-                      <a class="vol-mini-btn is-approve" href="/organizer/attendance/<%= p._id %>/certificate" target="_blank" rel="noopener">
+                      <a class="vol-mini-btn is-approve" href="<%= paths.organizer.attendanceCertificate(p._id) %>" target="_blank" rel="noopener">
                         e-Cert: <%= p.certificateCode %>
                       </a>
                     <% } %>
@@ -106,17 +106,17 @@
                 </div>
 
                 <div class="vol-participant-quick">
-                  <form action="/organizer/attendance/<%= p._id %>/checkin" method="post" class="vol-inline-form">
+                  <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
                     <input type="hidden" name="action" value="checkin">
                     <button type="submit" class="vol-mini-btn"><i data-lucide="log-in"></i>Check-in thủ công</button>
                   </form>
-                  <form action="/organizer/attendance/<%= p._id %>/checkin" method="post" class="vol-inline-form">
+                  <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
                     <input type="hidden" name="action" value="checkout">
                     <button type="submit" class="vol-mini-btn"><i data-lucide="log-out"></i>Check-out</button>
                   </form>
                 </div>
 
-                <form action="/organizer/attendance/<%= p._id %>/complete" method="post" class="vol-complete-form">
+                <form action="<%= paths.organizer.attendanceComplete(p._id) %>" method="post" class="vol-complete-form">
                   <label>
                     Giờ xác minh
                     <input name="verifiedHours" type="number" min="0" max="500" step="0.5" value="<%= p.verifiedHours || 4 %>" required>

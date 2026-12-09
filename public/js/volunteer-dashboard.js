@@ -1,4 +1,6 @@
 (() => {
+  const attendanceQrBase = document.body.dataset.attendanceQrBase || "";
+  const donationQrBase = document.body.dataset.donationQrBase || "";
   const toolbarToggle = document.querySelector("[data-toggle-toolbar]");
   const toolbarLogo = toolbarToggle?.querySelector(".vol-brand-mark");
 
@@ -310,7 +312,7 @@
   function openScheduleDetail(activity) {
     const dialog = document.getElementById("activity-dialog");
     const qrSection = activity.attendanceQr
-      ? `<div class="vol-attendance-qr"><img src="/volunteer/attendance/${activity.id}/qr.png" alt="Mã QR điểm danh cho ${activity.title}"><strong>Mã QR điểm danh</strong><small>Ban tổ chức đã tạo mã cho hoạt động này.</small></div>`
+      ? `<div class="vol-attendance-qr"><img src="${attendanceQrBase}/${encodeURIComponent(activity.id)}" alt="Mã QR điểm danh cho ${activity.title}"><strong>Mã QR điểm danh</strong><small>Ban tổ chức đã tạo mã cho hoạt động này.</small></div>`
       : `<div class="vol-attendance-empty"><i data-lucide="qr-code"></i><strong>Chưa có mã QR điểm danh</strong><small>Ban tổ chức chưa mở điểm danh cho hoạt động này.</small></div>`;
 
     dialog.innerHTML = `<div class="vol-dialog-content"><div class="vol-dialog-heading"><div><span class="vol-section-kicker">CHI TIẾT NHIỆM VỤ</span><h2>${activity.title}</h2></div><button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng"><i data-lucide="x"></i></button></div><div class="vol-detail-grid"><div><span><i data-lucide="calendar-days"></i> Ngày & giờ</span><strong>${activity.date}</strong><small>${activity.time}</small></div><div><span><i data-lucide="map-pin"></i> Địa điểm</span><strong>${activity.location}</strong><small>${activity.organizer}</small></div></div><div class="vol-detail-section"><strong>Kỹ năng cần có</strong><div class="vol-skill-tags">${activity.skills.map((skill) => `<span>${skill}</span>`).join("")}</div></div><div class="vol-detail-section"><strong>Nhiệm vụ</strong><p>${activity.task}</p></div>${qrSection}<div class="vol-dialog-actions"><button type="button" class="vol-button vol-button-muted" data-close-dialog>Đóng</button></div></div>`;
@@ -692,7 +694,7 @@
 
     const dialog = form.closest("dialog");
     const donationQr = kind === "Ủng hộ tài chính"
-      ? `<div class="vol-donation-confirm-qr"><img src="/volunteer/donation/${pendingDonation.campaignId}/qr.png" alt="Mã QR ngân hàng quyên góp"><strong>Quét mã QR để chuyển khoản</strong><small>${campaign ? campaign.accountName : ""} · ${campaign ? campaign.accountNumber : ""}</small></div>`
+      ? `<div class="vol-donation-confirm-qr"><img src="${donationQrBase}/${encodeURIComponent(pendingDonation.campaignId)}" alt="Mã QR ngân hàng quyên góp"><strong>Quét mã QR để chuyển khoản</strong><small>${campaign ? campaign.accountName : ""} · ${campaign ? campaign.accountNumber : ""}</small></div>`
       : `<div class="vol-donation-confirm-address"><i data-lucide="map-pin"></i><strong>Địa chỉ gửi hiện vật</strong><span>${campaign ? campaign.address : ""}</span></div>`;
 
     dialog.innerHTML = `<div class="vol-dialog-content"><div class="vol-dialog-heading"><div><span class="vol-section-kicker">XÁC NHẬN QUYÊN GÓP</span><h2>${pendingDonation.campaign}</h2></div><button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng"><i data-lucide="x"></i></button></div><div class="vol-donation-confirm-summary"><strong>${kind}</strong><span>${detail}</span><small>Người tiếp sức: ${form.elements.namedItem("name").value.trim()}</small></div>${donationQr}<div class="vol-dialog-actions"><button type="button" class="vol-button vol-button-muted" data-close-dialog>Quay lại</button><button type="button" class="vol-button vol-button-primary" data-confirm-donation><i data-lucide="circle-check"></i>Hoàn tất quyên góp</button></div></div>`;

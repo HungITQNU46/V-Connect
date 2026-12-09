@@ -4,6 +4,7 @@ const Post = require("../models/Post");
 const User = require("../models/User");
 const authService = require("../services/authService");
 const jwt = require("../utils/jwt");
+const paths = require("../utils/routePaths");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
 
 function setSessionCookie(res, token) {
@@ -82,7 +83,7 @@ module.exports = {
         users,
         query,
         selectedRole: role,
-        pagination: pagination(page, total, "/admin/users", { q: query, role }),
+        pagination: pagination(page, total, paths.admin.users, { q: query, role }),
         total
       });
     } catch (error) {
@@ -108,7 +109,7 @@ module.exports = {
         title: "Quản lý tổ chức",
         view: "pages/organizations"
       }, {
-        organizations, query, pagination: pagination(page, total, "/admin/organizations", { q: query }), total
+        organizations, query, pagination: pagination(page, total, paths.admin.organizations, { q: query }), total
       });
     } catch (error) {
       next(error);
@@ -145,7 +146,7 @@ module.exports = {
       const target = String(req.body.target || "").trim();
 
       if (!title || !message || !target) {
-        return redirectWithFlash(res, "/admin/notifications", "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
+        return redirectWithFlash(res, paths.admin.notifications, "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
       }
 
       let recipients = [];
@@ -164,7 +165,7 @@ module.exports = {
       }
 
       if (!recipients.length) {
-        return redirectWithFlash(res, "/admin/notifications", "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
+        return redirectWithFlash(res, paths.admin.notifications, "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
       }
 
       await Notification.insertMany(
@@ -179,7 +180,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        "/admin/notifications",
+        paths.admin.notifications,
         "success",
         `Đã gửi thông báo "${title}" tới ${recipients.length} tài khoản.`
       );

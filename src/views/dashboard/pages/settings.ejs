@@ -22,7 +22,7 @@
 <% } %>
 
 <div class="vol-panel vol-org-settings-panel">
-  <form class="vol-settings-form" action="/organizer/settings" method="post">
+  <form class="vol-settings-form" action="<%= paths.organizer.settings %>" method="post">
     <div class="vol-profile-avatar-row vol-org-avatar-row">
       <img id="org-avatar-preview" src="<%= currentAvatar %>" alt="Ảnh đại diện tổ chức" <%= currentAvatar ? "" : "hidden" %>>
       <span class="vol-avatar vol-avatar-large" id="org-avatar-fallback" <%= currentAvatar ? "hidden" : "" %>><%= avatarInitials %></span>
@@ -60,7 +60,7 @@
       </label>
     </div>
     <div class="vol-dialog-actions">
-      <a class="vol-button vol-button-muted" href="/organizer">Quay lại</a>
+      <a class="vol-button vol-button-muted" href="<%= paths.organizer.home %>">Quay lại</a>
       <button class="vol-button vol-button-primary" type="submit">
         <i data-lucide="save"></i>Lưu thông tin
       </button>
@@ -82,7 +82,7 @@
     </div>
   <% } %>
 
-  <form class="vol-settings-form" id="org-password-form" action="/organizer/settings/password#doi-mat-khau" method="post">
+  <form class="vol-settings-form" id="org-password-form" action="<%= paths.organizer.settingsPassword %>#doi-mat-khau" method="post">
     <div class="vol-form-grid vol-org-form-grid">
       <label for="currentPassword" class="vol-form-field-full">
         Mật khẩu hiện tại

@@ -77,7 +77,7 @@
           </button>
         </div>
 
-        <p class="auth-switch">Bạn đã có tài khoản? <a href="/auth/login">Đăng nhập</a></p>
+        <p class="auth-switch">Bạn đã có tài khoản? <a href="<%= paths.auth.login %>">Đăng nhập</a></p>
       </div>
 
       <div class="auth-form-step" id="register-form-step" hidden>
@@ -91,7 +91,7 @@
           <p id="register-description"></p>
         </div>
 
-        <form class="auth-form auth-register-form" action="/auth/register" method="post" data-role-form="volunteer" hidden>
+        <form class="auth-form auth-register-form" action="<%= paths.auth.register %>" method="post" data-role-form="volunteer" hidden>
           <input type="hidden" name="role" value="volunteer">
           <div class="auth-field">
             <label for="volunteer-name">Họ và tên</label>
@@ -138,7 +138,7 @@
           </button>
         </form>
 
-        <form class="auth-form auth-register-form" action="/auth/register" method="post" data-role-form="organizer" hidden>
+        <form class="auth-form auth-register-form" action="<%= paths.auth.register %>" method="post" data-role-form="organizer" hidden>
           <input type="hidden" name="role" value="organizer">
           <div class="auth-field">
             <label for="organizer-organization">Tên câu lạc bộ / tổ chức</label>
@@ -201,7 +201,7 @@
           </button>
         </form>
 
-        <p class="auth-switch">Bạn đã có tài khoản? <a href="/auth/login">Đăng nhập</a></p>
+        <p class="auth-switch">Bạn đã có tài khoản? <a href="<%= paths.auth.login %>">Đăng nhập</a></p>
       </div>
     </section>
   </main>

@@ -95,7 +95,7 @@
         <!-- Right CTA Buttons -->
         <div class="hidden xl:flex items-center gap-2.5 shrink-0">
           <% if (typeof user !== "undefined" && user) { %>
-            <% const dashHref = user.role === "admin" ? "/admin" : user.role === "organizer" ? "/organizer" : "/volunteer"; %>
+            <% const dashHref = user.role === "admin" ? paths.admin.home : user.role === "organizer" ? paths.organizer.home : paths.volunteer.home; %>
             <a href="<%= dashHref %>" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
               <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
               <span>Vào không gian <%= user.role === "organizer" ? "Ban tổ chức" : user.role === "admin" ? "Quản trị" : "Tình nguyện viên" %></span>
@@ -443,6 +443,14 @@
       }
     })();
 
+    const homeRoutes = {
+      login: <%- JSON.stringify(paths.auth.login) %>,
+      register: <%- JSON.stringify(paths.auth.register) %>,
+      registerActivityBase: <%- JSON.stringify(paths.publicApi.registerActivityBase) %>,
+      contributeSupportBase: <%- JSON.stringify(paths.publicApi.contributeSupportBase) %>,
+      supportQrBase: <%- JSON.stringify(paths.publicApi.supportQrBase) %>
+    };
+
     const homeState = {
       selectedCategoryTab: '',
       activities: Array.isArray(serverHomeData.activities) ? serverHomeData.activities : [],
@@ -770,7 +778,7 @@
       const applicantPhone = document.getElementById('quick-vol-phone')?.value?.trim() || '';
       const taskId = document.querySelector('input[name="quick-task-select"]:checked')?.value || '';
       try {
-        const res = await fetch(`/api/public/activities/${encodeURIComponent(activityId)}/register`, {
+        const res = await fetch(`${homeRoutes.registerActivityBase}/${encodeURIComponent(activityId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ applicantName, applicantPhone, taskId })
@@ -932,7 +940,7 @@
             <!-- Dynamic QR Card -->
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
               <div class="w-28 h-28 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">
-                <img src="/api/public/support/${encodeURIComponent(fc.id)}/qr.png" alt="Mã QR tiếp sức" class="w-full h-full object-contain">
+                <img src="${homeRoutes.supportQrBase}/${encodeURIComponent(fc.id)}" alt="Mã QR tiếp sức" class="w-full h-full object-contain">
               </div>
               <div class="text-xs space-y-1 text-center sm:text-left">
                 <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">THÔNG TIN TIẾP NHẬN BAN TỔ CHỨC</span>
@@ -1022,7 +1030,7 @@
       const donorName = document.getElementById('sup-donor-name')?.value?.trim() || '';
       const note = document.getElementById('sup-note-input')?.value?.trim() || '';
       try {
-        const res = await fetch(`/api/public/support/${encodeURIComponent(campaignId)}/contribute`, {
+        const res = await fetch(`${homeRoutes.contributeSupportBase}/${encodeURIComponent(campaignId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: 'money', amount, donorName, note })
@@ -1056,7 +1064,7 @@
       const donorName = document.getElementById('sup-item-donor')?.value?.trim() || '';
       const deliveryMethod = document.getElementById('sup-item-method')?.value || '';
       try {
-        const res = await fetch(`/api/public/support/${encodeURIComponent(campaignId)}/contribute`, {
+        const res = await fetch(`${homeRoutes.contributeSupportBase}/${encodeURIComponent(campaignId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: 'items', itemName, itemQuantity, itemUnit, donorName, deliveryMethod })
@@ -1124,7 +1132,7 @@
     }
 
     function openAuthQuickModal(mode = 'login') {
-      window.location.href = mode === 'login' ? '/auth/login' : '/auth/register';
+      window.location.href = mode === 'login' ? homeRoutes.login : homeRoutes.register;
     }
 
     function openModalBackdrop() {

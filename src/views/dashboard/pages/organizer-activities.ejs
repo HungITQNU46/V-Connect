@@ -23,7 +23,7 @@
     <p>Thiết lập thông tin chung, chỉ tiêu tuyển và phân chia đầu việc kèm kỹ năng bắt buộc/ưu tiên.</p>
   </div>
 
-  <form action="<%= editingActivity ? `/organizer/activities/${editingActivity._id}/edit` : '/organizer/activities' %>" method="post" class="vol-settings-form">
+  <form action="<%= editingActivity ? paths.organizer.activityEdit(editingActivity._id) : paths.organizer.activities %>" method="post" class="vol-settings-form">
     <div class="vol-cover-field">
       <% const currentCover = (editingActivity && editingActivity.coverImage) ? editingActivity.coverImage : ""; %>
       <span class="vol-cover-label">Hình ảnh hoạt động (tùy chọn)</span>
@@ -112,7 +112,7 @@
     </div>
 
     <div class="vol-dialog-actions">
-      <a class="vol-button vol-button-muted" href="/organizer/activities">Hủy</a>
+      <a class="vol-button vol-button-muted" href="<%= paths.organizer.activities %>">Hủy</a>
       <button type="submit" class="vol-button vol-button-primary">
         <i data-lucide="save"></i><%= editingActivity ? "Lưu thay đổi" : "Đăng hoạt động" %>
       </button>
@@ -120,7 +120,7 @@
   </form>
 </div>
 
-<form class="vol-filter-bar vol-org-filter-bar" action="/organizer/activities" method="get">
+<form class="vol-filter-bar vol-org-filter-bar" action="<%= paths.organizer.activities %>" method="get">
   <label class="vol-search">
     <i data-lucide="search"></i>
     <input type="search" name="q" value="<%= query %>" placeholder="Tìm tên hoạt động, địa điểm, lĩnh vực...">
@@ -204,12 +204,12 @@
         <% } %>
 
         <div class="vol-org-actions-row">
-          <a class="vol-button vol-button-muted" href="/organizer/activities?edit=<%= act._id %>"><i data-lucide="pencil"></i>Sửa</a>
-          <a class="vol-button vol-button-muted" href="/organizer/assignments?activityId=<%= act._id %>"><i data-lucide="clipboard-list"></i>Xét duyệt</a>
-          <a class="vol-button vol-button-muted" href="/organizer/attendance?activityId=<%= act._id %>"><i data-lucide="qr-code"></i>Điểm danh</a>
+          <a class="vol-button vol-button-muted" href="<%= paths.organizer.activities %>?edit=<%= act._id %>"><i data-lucide="pencil"></i>Sửa</a>
+          <a class="vol-button vol-button-muted" href="<%= paths.organizer.assignments %>?activityId=<%= act._id %>"><i data-lucide="clipboard-list"></i>Xét duyệt</a>
+          <a class="vol-button vol-button-muted" href="<%= paths.organizer.attendance %>?activityId=<%= act._id %>"><i data-lucide="qr-code"></i>Điểm danh</a>
           <button type="button" class="vol-button vol-button-muted" data-toggle-panel="notify-<%= act._id %>"><i data-lucide="bell-ring"></i>Gửi thông báo</button>
 
-          <form action="/organizer/activities/<%= act._id %>/status" method="post" class="vol-inline-form">
+          <form action="<%= paths.organizer.activityStatus(act._id) %>" method="post" class="vol-inline-form">
             <% if (act.status === "open") { %>
               <input type="hidden" name="status" value="closed">
               <button type="submit" class="vol-button vol-button-muted"><i data-lucide="lock"></i>Đóng hoạt động</button>
@@ -220,19 +220,19 @@
           </form>
 
           <% if (act.status !== "completed") { %>
-            <form action="/organizer/activities/<%= act._id %>/status" method="post" class="vol-inline-form">
+            <form action="<%= paths.organizer.activityStatus(act._id) %>" method="post" class="vol-inline-form">
               <input type="hidden" name="status" value="completed">
               <button type="submit" class="vol-button vol-button-primary"><i data-lucide="check-circle-2"></i>Hoàn thành</button>
             </form>
           <% } %>
 
-          <form action="/organizer/activities/<%= act._id %>/delete" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa hoạt động này và toàn bộ đăng ký liên quan?')">
+          <form action="<%= paths.organizer.activityDelete(act._id) %>" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa hoạt động này và toàn bộ đăng ký liên quan?')">
             <button type="submit" class="vol-upload-remove"><i data-lucide="trash-2"></i>Xóa</button>
           </form>
         </div>
 
         <div id="notify-<%= act._id %>" class="vol-inline-drawer" hidden>
-          <form action="/organizer/activities/<%= act._id %>/notify" method="post" class="vol-form-grid vol-org-form-grid">
+          <form action="<%= paths.organizer.activityNotify(act._id) %>" method="post" class="vol-form-grid vol-org-form-grid">
             <label>
               Tiêu đề thông báo
               <input name="title" required maxlength="120" value="Nhắc lịch tham gia hoạt động" placeholder="VD: Cập nhật giờ tập trung">

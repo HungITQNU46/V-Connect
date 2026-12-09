@@ -34,7 +34,7 @@
           </div>
           <div class="vol-shortage-right">
             <span class="vol-status-chip is-warn">Thiếu <%= al.missing %> (<%= al.assigned %>/<%= al.needed %>)</span>
-            <a class="vol-text-link" href="/organizer/assignments?activityId=<%= al.activityId %>">Xem <i data-lucide="arrow-up-right"></i></a>
+            <a class="vol-text-link" href="<%= paths.organizer.assignments %>?activityId=<%= al.activityId %>">Xem <i data-lucide="arrow-up-right"></i></a>
           </div>
         </div>
       <% }) %>
@@ -51,7 +51,7 @@
   <% if (!activities.length) { %>
     <div class="notice notice-info"><i data-lucide="info"></i><span>Bạn cần tạo ít nhất một hoạt động trước khi thêm ứng viên.</span></div>
   <% } else { %>
-    <form action="/organizer/assignments/add" method="post" class="vol-settings-form">
+    <form action="<%= paths.organizer.assignmentsAdd %>" method="post" class="vol-settings-form">
       <div class="vol-form-grid vol-org-form-grid">
         <label>
           Hoạt động *
@@ -131,7 +131,7 @@
               <span class="is-pref">Chưa cập nhật kỹ năng</span>
             <% } %>
           </div>
-          <form action="/organizer/assignments/add" method="post">
+          <form action="<%= paths.organizer.assignmentsAdd %>" method="post">
             <input type="hidden" name="activityId" value="<%= focusActivity._id %>">
             <input type="hidden" name="taskId" value="<%= s.recommendedTask ? s.recommendedTask._id : '' %>">
             <input type="hidden" name="volunteerId" value="<%= s.volunteer._id %>">
@@ -146,7 +146,7 @@
   </div>
 <% } %>
 
-<form class="vol-filter-bar vol-org-filter-bar" action="/organizer/assignments" method="get">
+<form class="vol-filter-bar vol-org-filter-bar" action="<%= paths.organizer.assignments %>" method="get">
   <label class="vol-search">
     <i data-lucide="megaphone"></i>
     <select name="activityId" aria-label="Lọc theo hoạt động">
@@ -213,7 +213,7 @@
               </td>
               <td>
                 <% if (reg.activity && reg.activity.tasks && reg.activity.tasks.length) { %>
-                  <form action="/organizer/assignments/<%= reg._id %>/assign" method="post" class="vol-inline-assign">
+                  <form action="<%= paths.organizer.assignmentAssign(reg._id) %>" method="post" class="vol-inline-assign">
                     <select name="taskId" aria-label="Chọn đầu việc">
                       <% reg.activity.tasks.forEach((t) => { %>
                         <option value="<%= t._id %>" <%= String(reg.taskId) === String(t._id) ? "selected" : "" %>><%= t.name %></option>
@@ -233,13 +233,13 @@
               <td>
                 <div class="vol-inline-actions">
                   <% if (reg.status !== "approved" && reg.status !== "completed") { %>
-                    <form action="/organizer/assignments/<%= reg._id %>/decision" method="post">
+                    <form action="<%= paths.organizer.assignmentDecision(reg._id) %>" method="post">
                       <input type="hidden" name="status" value="approved">
                       <button type="submit" class="vol-mini-btn is-approve">Duyệt</button>
                     </form>
                   <% } %>
                   <% if (reg.status !== "rejected" && reg.status !== "completed") { %>
-                    <form action="/organizer/assignments/<%= reg._id %>/decision" method="post">
+                    <form action="<%= paths.organizer.assignmentDecision(reg._id) %>" method="post">
                       <input type="hidden" name="status" value="rejected">
                       <button type="submit" class="vol-mini-btn is-reject">Từ chối</button>
                     </form>

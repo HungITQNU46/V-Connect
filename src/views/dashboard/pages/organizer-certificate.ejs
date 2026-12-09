@@ -142,7 +142,7 @@
 </head>
 <body>
   <div class="toolbar">
-    <a class="btn btn-muted" href="/organizer/attendance?activityId=<%= registration.activity ? registration.activity._id : '' %>">← Quay lại điểm danh</a>
+    <a class="btn btn-muted" href="<%= paths.organizer.attendance %>?activityId=<%= registration.activity ? registration.activity._id : '' %>">← Quay lại điểm danh</a>
     <button class="btn btn-primary" type="button" onclick="window.print()">In / Lưu PDF chứng nhận</button>
   </div>
 
@@ -164,7 +164,7 @@
 
       <div class="cert-footer">
         <div class="qr-wrap">
-          <img src="/organizer/attendance/<%= registration._id %>/certificate-qr.png" alt="Mã QR xác thực chứng nhận">
+          <img src="<%= paths.organizer.attendanceCertificateQr(registration._id) %>" alt="Mã QR xác thực chứng nhận">
           <div>
             <p><strong>Mã xác thực: <%= registration.certificateCode %></strong></p>
             <p>Ngày cấp: <%= formatDateVi(registration.certificateIssuedAt || registration.updatedAt) %></p>

@@ -1,10 +1,11 @@
 const authService = require("../services/authService");
 const jwt = require("../utils/jwt");
+const paths = require("../utils/routePaths");
 
 function dashboardPath(role) {
-  if (role === "admin") return "/admin";
-  if (role === "organizer") return "/organizer";
-  return "/volunteer";
+  if (role === "admin") return paths.admin.home;
+  if (role === "organizer") return paths.organizer.home;
+  return paths.volunteer.home;
 }
 
 function setSessionCookie(res, token) {

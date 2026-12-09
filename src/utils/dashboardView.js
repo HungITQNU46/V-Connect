@@ -1,22 +1,24 @@
+const paths = require("./routePaths");
+
 const adminNav = [
-  { label: "Tổng quan", href: "/admin", icon: "layout-dashboard" },
-  { label: "Người dùng", href: "/admin/users", icon: "users-round" },
-  { label: "Tổ chức", href: "/admin/organizations", icon: "building-2" },
-  { label: "Chiến dịch", href: "/admin/campaigns", icon: "megaphone" },
-  { label: "Báo cáo vi phạm", href: "/admin/reports", icon: "flag" },
-  { label: "Nhật ký hoạt động", href: "/admin/activity", icon: "history" },
-  { label: "Thông báo", href: "/admin/notifications", icon: "bell" },
-  { label: "Thống kê", href: "/admin/analytics", icon: "chart-no-axes-column-increasing" }
+  { label: "Tổng quan", href: paths.admin.home, icon: "layout-dashboard" },
+  { label: "Người dùng", href: paths.admin.users, icon: "users-round" },
+  { label: "Tổ chức", href: paths.admin.organizations, icon: "building-2" },
+  { label: "Chiến dịch", href: paths.admin.campaigns, icon: "megaphone" },
+  { label: "Báo cáo vi phạm", href: paths.admin.reports, icon: "flag" },
+  { label: "Nhật ký hoạt động", href: paths.admin.activity, icon: "history" },
+  { label: "Thông báo", href: paths.admin.notifications, icon: "bell" },
+  { label: "Thống kê", href: paths.admin.analytics, icon: "chart-no-axes-column-increasing" }
 ];
 
 const organizerNav = [
-  { label: "Tổng quan", href: "/organizer", icon: "layout-dashboard" },
-  { label: "Hoạt động & Điều phối", href: "/organizer/activities", icon: "megaphone" },
-  { label: "Xét duyệt & Phân công", href: "/organizer/assignments", icon: "clipboard-list" },
-  { label: "Điểm danh & Nghiệm thu", href: "/organizer/attendance", icon: "qr-code" },
-  { label: "Chiến dịch Tiếp sức", href: "/organizer/support", icon: "heart-handshake" },
-  { label: "Thông báo", href: "/organizer/notifications", icon: "bell" },
-  { label: "Thống kê & Báo cáo", href: "/organizer/reports", icon: "chart-no-axes-column-increasing" }
+  { label: "Tổng quan", href: paths.organizer.home, icon: "layout-dashboard" },
+  { label: "Hoạt động & Điều phối", href: paths.organizer.activities, icon: "megaphone" },
+  { label: "Xét duyệt & Phân công", href: paths.organizer.assignments, icon: "clipboard-list" },
+  { label: "Điểm danh & Nghiệm thu", href: paths.organizer.attendance, icon: "qr-code" },
+  { label: "Chiến dịch Tiếp sức", href: paths.organizer.support, icon: "heart-handshake" },
+  { label: "Thông báo", href: paths.organizer.notifications, icon: "bell" },
+  { label: "Thống kê & Báo cáo", href: paths.organizer.reports, icon: "chart-no-axes-column-increasing" }
 ];
 
 function renderDashboard(res, role, page, data = {}) {
@@ -29,6 +31,7 @@ function renderDashboard(res, role, page, data = {}) {
     nav,
     activePath: data.activePath || fullPath,
     pageView: page.view,
+    paths,
     ...data
   });
 }

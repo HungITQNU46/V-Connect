@@ -33,7 +33,7 @@
     <p>Chọn đối tượng nhận là tình nguyện viên theo từng hoạt động, toàn bộ tình nguyện viên của tổ chức hoặc cá nhân cụ thể.</p>
   </div>
 
-  <form action="/organizer/notifications" method="post" class="vol-settings-form">
+  <form action="<%= paths.organizer.notifications %>" method="post" class="vol-settings-form">
     <div class="vol-form-grid vol-org-form-grid">
       <label class="vol-form-field-full">
         Tiêu đề thông báo *
@@ -116,7 +116,7 @@
           </div>
           <div class="vol-inline-actions">
             <span class="vol-status-chip <%= item.isRead ? 'is-open' : 'is-warn' %>"><%= item.isRead ? "Đã đọc" : "Chưa đọc" %></span>
-            <form action="/organizer/notifications/<%= item._id %>/delete" method="post" class="vol-inline-form">
+            <form action="<%= paths.organizer.notificationDelete(item._id) %>" method="post" class="vol-inline-form">
               <button type="submit" class="vol-mini-btn is-reject">Xóa</button>
             </form>
           </div>

@@ -23,7 +23,7 @@
     <p>Thiết lập mục tiêu gây quỹ, danh mục nhu yếu phẩm, thời hạn và thông tin tiếp nhận.</p>
   </div>
 
-  <form action="<%= editingCampaign ? `/organizer/support/${editingCampaign._id}/edit` : '/organizer/support' %>" method="post" class="vol-settings-form">
+  <form action="<%= editingCampaign ? paths.organizer.supportEdit(editingCampaign._id) : paths.organizer.support %>" method="post" class="vol-settings-form">
     <div class="vol-form-grid vol-org-form-grid">
       <label class="vol-form-field-full">
         Tên chiến dịch *
@@ -92,7 +92,7 @@
     </div>
 
     <div class="vol-dialog-actions">
-      <a class="vol-button vol-button-muted" href="/organizer/support">Hủy</a>
+      <a class="vol-button vol-button-muted" href="<%= paths.organizer.support %>">Hủy</a>
       <button type="submit" class="vol-button vol-button-primary">
         <i data-lucide="save"></i><%= editingCampaign ? "Lưu chiến dịch" : "Khởi tạo chiến dịch" %>
       </button>
@@ -163,12 +163,12 @@
         <% } %>
 
         <div class="vol-org-actions-row">
-          <a class="vol-button vol-button-muted" href="/organizer/support?edit=<%= camp._id %>"><i data-lucide="pencil"></i>Sửa</a>
+          <a class="vol-button vol-button-muted" href="<%= paths.organizer.support %>?edit=<%= camp._id %>"><i data-lucide="pencil"></i>Sửa</a>
           <button type="button" class="vol-button vol-button-primary" data-toggle-panel="contrib-<%= camp._id %>"><i data-lucide="hand-coins"></i>Ghi nhận ủng hộ</button>
           <button type="button" class="vol-button vol-button-muted" data-toggle-panel="disburse-<%= camp._id %>"><i data-lucide="receipt"></i>Cập nhật giải ngân &amp; sao kê</button>
           <button type="button" class="vol-button vol-button-muted" data-toggle-panel="qr-<%= camp._id %>"><i data-lucide="qr-code"></i>Mã QR ủng hộ</button>
 
-          <form action="/organizer/support/<%= camp._id %>/status" method="post" class="vol-inline-form">
+          <form action="<%= paths.organizer.supportStatus(camp._id) %>" method="post" class="vol-inline-form">
             <input type="hidden" name="status" value="<%= camp.status === 'active' ? 'ended' : 'active' %>">
             <button type="submit" class="vol-button vol-button-muted">
               <i data-lucide="<%= camp.status === 'active' ? 'flag' : 'rotate-ccw' %>"></i>
@@ -176,13 +176,13 @@
             </button>
           </form>
 
-          <form action="/organizer/support/<%= camp._id %>/delete" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa chiến dịch và toàn bộ bản ghi đóng góp liên quan?')">
+          <form action="<%= paths.organizer.supportDelete(camp._id) %>" method="post" class="vol-inline-form" onsubmit="return confirm('Xóa chiến dịch và toàn bộ bản ghi đóng góp liên quan?')">
             <button type="submit" class="vol-upload-remove"><i data-lucide="trash-2"></i>Xóa</button>
           </form>
         </div>
 
         <div id="qr-<%= camp._id %>" class="vol-inline-drawer vol-qr-inline" hidden>
-          <img src="/organizer/support/<%= camp._id %>/qr.png" alt="Mã QR chiến dịch <%= camp.title %>">
+          <img src="<%= paths.organizer.supportQr(camp._id) %>" alt="Mã QR chiến dịch <%= camp.title %>">
           <div>
             <strong>Mã QR chuyển khoản tiếp sức</strong>
             <p><%= camp.bankName || "Chưa cập nhật ngân hàng" %> · STK: <b><%= camp.accountNumber || "—" %></b></p>
@@ -191,7 +191,7 @@
         </div>
 
         <div id="contrib-<%= camp._id %>" class="vol-inline-drawer" hidden>
-          <form action="/organizer/support/<%= camp._id %>/contributions" method="post" class="vol-form-grid vol-org-form-grid">
+          <form action="<%= paths.organizer.supportContributions(camp._id) %>" method="post" class="vol-form-grid vol-org-form-grid">
             <label>
               Nhà hảo tâm / Đơn vị *
               <input name="donorName" required maxlength="120" placeholder="VD: Nguyễn Văn A">
@@ -243,7 +243,7 @@
         </div>
 
         <div id="disburse-<%= camp._id %>" class="vol-inline-drawer" hidden>
-          <form action="/organizer/support/<%= camp._id %>/disbursements" method="post" class="vol-form-grid vol-org-form-grid">
+          <form action="<%= paths.organizer.supportDisbursements(camp._id) %>" method="post" class="vol-form-grid vol-org-form-grid">
             <label>
               Tiêu đề đợt giải ngân / sao kê *
               <input name="title" required maxlength="140" placeholder="VD: Đợt 1 - Trao 200 phần quà tại xã Tuy An">
@@ -307,7 +307,7 @@
       <span class="vol-section-kicker">DANH SÁCH ĐÓNG GÓP</span>
       <h2>Theo dõi &amp; xác nhận tiếp nhận (<%= contributions.length %>)</h2>
     </div>
-    <a class="vol-text-link" href="/organizer/reports/export/donations.csv">Xuất Excel ủng hộ <i data-lucide="download"></i></a>
+    <a class="vol-text-link" href="<%= paths.organizer.reportExport('donations') %>">Xuất Excel ủng hộ <i data-lucide="download"></i></a>
   </div>
 
   <% if (!contributions.length) { %>
@@ -353,7 +353,7 @@
               </td>
               <td>
                 <% if (c.status !== "confirmed") { %>
-                  <form action="/organizer/support/contributions/<%= c._id %>/confirm" method="post">
+                  <form action="<%= paths.organizer.supportContributionConfirm(c._id) %>" method="post">
                     <button type="submit" class="vol-mini-btn is-approve">Xác nhận nhận</button>
                   </form>
                 <% } else { %>

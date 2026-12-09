@@ -12,7 +12,7 @@
 <div class="notice notice-info" style="margin-top:12px;"><i data-lucide="info"></i><span>Hệ thống chưa có trạng thái hồ sơ hoặc quy trình duyệt tổ chức. Danh sách dưới đây chỉ phản ánh tài khoản organizer đã đăng ký.</span></div>
 
 <div class="vol-panel">
-  <form class="vol-filter-form" action="/admin/organizations" method="get" style="display:flex;align-items:center;gap:8px;">
+  <form class="vol-filter-form" action="<%= paths.admin.organizations %>" method="get" style="display:flex;align-items:center;gap:8px;">
     <label class="vol-search-field" style="display:flex;align-items:center;gap:8px;height:39px;padding:0 11px;border:1px solid #e8eee9;border-radius:9px;color:#90a09a;background:#fff;">
       <i data-lucide="search" style="width:15px;height:15px;"></i>
       <input type="search" name="q" value="<%= query %>" placeholder="Tìm tổ chức, đại diện, email..." aria-label="Tìm tổ chức" style="width:100%;min-width:0;border:0;outline:0;color:#173c36;font-size:11px;background:transparent;">

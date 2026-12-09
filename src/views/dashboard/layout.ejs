@@ -34,7 +34,7 @@
       <span><strong>V-<b>CONNECT</b></strong><small><%= spaceSubtitle %></small></span>
     </button>
     <% if (role === "organizer") { %>
-      <a class="vol-user-button" href="/organizer/settings" aria-label="Cài đặt hồ sơ tổ chức">
+      <a class="vol-user-button" href="<%= paths.organizer.settings %>" aria-label="Cài đặt hồ sơ tổ chức">
         <span class="vol-avatar"><% if (user && user.avatar) { %><img src="<%= user.avatar %>" alt="Ảnh đại diện <%= userName %>"><% } else { %><%= initials %><% } %></span>
         <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
         <i data-lucide="chevron-down" aria-hidden="true"></i>
@@ -51,8 +51,9 @@
     <aside class="vol-sidebar">
       <div class="vol-sidebar-label">KHÔNG GIAN CỦA BẠN</div>
       <nav aria-label="Điều hướng <%= roleLabel.toLowerCase() %>">
+        <% const homeHref = role === "admin" ? paths.admin.home : paths.organizer.home; %>
         <% nav.forEach((item) => { %>
-          <% const isCurrent = activePath === item.href || (item.href !== `/${role}` && activePath.startsWith(`${item.href}/`)); %>
+          <% const isCurrent = activePath === item.href || (item.href !== homeHref && activePath.startsWith(`${item.href}/`)); %>
           <a class="<%= isCurrent ? 'is-current' : '' %>" href="<%= item.href %>"<%- isCurrent ? ' aria-current="page"' : '' %>>
             <i data-lucide="<%= item.icon %>" aria-hidden="true"></i><%= item.label %>
           </a>
@@ -63,7 +64,7 @@
         <strong><%= role === "organizer" ? "Mỗi chiến dịch minh bạch đều tạo nên khác biệt." : "Mỗi giờ sẻ chia đều tạo nên khác biệt." %></strong>
         <a href="/">Về trang chủ <i data-lucide="arrow-up-right"></i></a>
       </div>
-      <a class="vol-back-home" href="/auth/logout"><i data-lucide="log-out"></i>Đăng xuất</a>
+      <a class="vol-back-home" href="<%= paths.auth.logout %>"><i data-lucide="log-out"></i>Đăng xuất</a>
     </aside>
 
     <div class="vol-content">
