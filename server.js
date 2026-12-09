@@ -8,6 +8,7 @@ const errorMiddleware = require("./src/middleware/errorMiddleware");
 
 const app = express();
 
+app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "src", "views"));
 
@@ -20,14 +21,19 @@ app.use("/", routes);
 app.use(errorMiddleware.notFound);
 app.use(errorMiddleware.handleError);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-async function startServer() {
+async function connectWithRetry() {
   try {
     await connectDatabase();
   } catch (error) {
     console.warn(`MongoDB chưa kết nối: ${error.message}`);
+    setTimeout(connectWithRetry, 10000).unref();
   }
+}
+
+async function startServer() {
+  await connectWithRetry();
 
   app.listen(PORT, () => {
     console.log(`V-Connect đang chạy tại http://localhost:${PORT}`);
