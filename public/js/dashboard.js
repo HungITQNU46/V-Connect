@@ -203,6 +203,16 @@
     }
   });
 
+  // Auto-submit dropdowns (e.g. inline task assignment selector)
+  document.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) || !target.matches("[data-auto-submit]")) return;
+    const form = target.closest("form");
+    if (!form) return;
+    target.classList.add("is-submitting");
+    form.submit();
+  });
+
   // Contribution kind switcher (money vs items)
   document.addEventListener("change", (event) => {
     const target = event.target;

@@ -845,7 +845,16 @@ module.exports = {
         }).catch(() => {});
       }
 
-      return redirectWithFlash(res, paths.organizer.assignments, "success", `Đã điều chỉnh phân công cho "${reg.applicantName}" → "${task.name}".`);
+      const backParams = new URLSearchParams();
+      if (isValidId(req.body.filterActivityId)) backParams.set("activityId", String(req.body.filterActivityId));
+      if (["pending", "approved", "completed", "rejected"].includes(req.body.filterStatus)) {
+        backParams.set("status", req.body.filterStatus);
+      }
+      const backUrl = backParams.toString()
+        ? `${paths.organizer.assignments}?${backParams.toString()}`
+        : paths.organizer.assignments;
+
+      return redirectWithFlash(res, backUrl, "success", `Đã điều chỉnh phân công cho "${reg.applicantName}" → "${task.name}".`);
     } catch (error) {
       next(error);
     }

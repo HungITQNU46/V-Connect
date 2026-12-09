@@ -214,12 +214,17 @@
               <td>
                 <% if (reg.activity && reg.activity.tasks && reg.activity.tasks.length) { %>
                   <form action="<%= paths.organizer.assignmentAssign(reg._id) %>" method="post" class="vol-inline-assign">
-                    <select name="taskId" aria-label="Chọn đầu việc">
+                    <% if (selectedActivityId) { %>
+                      <input type="hidden" name="filterActivityId" value="<%= selectedActivityId %>">
+                    <% } %>
+                    <% if (statusFilter) { %>
+                      <input type="hidden" name="filterStatus" value="<%= statusFilter %>">
+                    <% } %>
+                    <select name="taskId" aria-label="Chọn đầu việc" data-auto-submit>
                       <% reg.activity.tasks.forEach((t) => { %>
                         <option value="<%= t._id %>" <%= String(reg.taskId) === String(t._id) ? "selected" : "" %>><%= t.name %></option>
                       <% }) %>
                     </select>
-                    <button type="submit" class="vol-mini-btn">Đổi</button>
                   </form>
                 <% } else { %>
                   <span><%= reg.taskName || "Nhiệm vụ chung" %></span>
