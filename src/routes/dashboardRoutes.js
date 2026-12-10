@@ -62,7 +62,6 @@ organizer.get(`/${o.attendance}`, organizerController.attendancePage);
 organizer.get(`/${o.attendance}/:activityId/${o.attQr}`, organizerController.attendanceQr);
 organizer.post(`/${o.attendance}/:activityId/${o.attRegenQr}`, organizerController.regenerateAttendanceQr);
 organizer.post(`/${o.attendance}/:activityId/${o.attSendCode}`, organizerController.sendAttendanceCode);
-organizer.post(`/${o.attendance}/:registrationId/${o.attCheckin}`, organizerController.manualCheckIn);
 organizer.post(`/${o.attendance}/:registrationId/${o.attComplete}`, organizerController.completeAndCertify);
 organizer.get(`/${o.attendance}/:registrationId/${o.attCert}`, organizerController.viewCertificate);
 organizer.get(`/${o.attendance}/:registrationId/${o.attCertQr}`, organizerController.certificateQr);

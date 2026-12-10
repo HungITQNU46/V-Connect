@@ -9284,14 +9284,18 @@ html[data-theme="dark"] .vol-qr-volunteer-pill small {
    10-MINUTE ATTENDANCE SESSION CODE BOX & NOTIFICATION COUNTDOWN
    ========================================================================= */
 .vol-session-code-box {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: 18px;
-  padding: 16px;
+  padding: 14px;
   border-radius: 15px;
   border: 1px solid #d5e6dc;
   background: #f5fbf7;
   text-align: left;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
 }
 
 .vol-session-code-box.is-expired {
@@ -9305,14 +9309,19 @@ html[data-theme="dark"] .vol-qr-volunteer-pill small {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .vol-session-code-display {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 9px 11px;
   border-radius: 11px;
   background: #ffffff;
   border: 1px dashed #34d399;
@@ -9324,9 +9333,34 @@ html[data-theme="dark"] .vol-qr-volunteer-pill small {
 }
 
 .vol-session-code-display strong {
-  font-size: 20px;
-  letter-spacing: 0.14em;
+  font-size: 16px;
+  letter-spacing: 0.08em;
   color: #065f46;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.vol-session-code-display .vol-mini-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 6px 9px;
+  font-size: 11.5px;
+}
+
+.vol-session-code-box form {
+  width: 100%;
+  min-width: 0;
+}
+
+.vol-session-code-box form .vol-button {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  white-space: normal;
+  text-align: center;
 }
 
 .vol-session-code-box.is-expired .vol-session-code-display strong {

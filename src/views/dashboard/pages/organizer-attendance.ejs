@@ -2,7 +2,7 @@
   <div>
     <span class="vol-section-kicker">Điểm danh &amp; nghiệm thu</span>
     <h2>QR điểm danh, chốt giờ &amp; cấp chứng nhận</h2>
-    <p>Tạo mã QR theo hoạt động, hỗ trợ điểm danh thủ công, chốt giờ tình nguyện, đánh giá và cấp chứng nhận điện tử (e-Certificate).</p>
+    <p>Tạo mã QR theo hoạt động, gửi mã phiên 10 ký tự (10 phút) cho tình nguyện viên tự điểm danh, chốt giờ, đánh giá và cấp chứng nhận điện tử (e-Certificate).</p>
   </div>
 </div>
 
@@ -166,17 +166,6 @@
                 </div>
 
                 <div id="complete-edit-<%= p._id %>" class="vol-attendance-form-wrap" <%= isDone ? "hidden" : "" %>>
-                  <div class="vol-participant-quick">
-                    <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
-                      <input type="hidden" name="action" value="checkin">
-                      <button type="submit" class="vol-mini-btn"><i data-lucide="log-in"></i>Check-in thủ công</button>
-                    </form>
-                    <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
-                      <input type="hidden" name="action" value="checkout">
-                      <button type="submit" class="vol-mini-btn"><i data-lucide="log-out"></i>Check-out</button>
-                    </form>
-                  </div>
-
                   <form action="<%= paths.organizer.attendanceComplete(p._id) %>" method="post" class="vol-complete-form">
                     <label>
                       Giờ xác minh
