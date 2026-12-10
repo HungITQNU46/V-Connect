@@ -16,6 +16,14 @@ function dashboardPath(userOrRole) {
   return paths.volunteer.home;
 }
 
+function sanitizeNextUrl(raw) {
+  const val = String(raw || "").trim();
+  if (!val || !val.startsWith("/") || val.startsWith("//") || val.includes("\r") || val.includes("\n")) {
+    return "";
+  }
+  return val.slice(0, 500);
+}
+
 function setSessionCookie(res, token) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader(
@@ -26,8 +34,9 @@ function setSessionCookie(res, token) {
 
 module.exports = {
   loginPage(req, res) {
-    if (req.user) return res.redirect(dashboardPath(req.user));
-    return res.render("auth/login");
+    const nextUrl = sanitizeNextUrl(req.query.next);
+    if (req.user) return res.redirect(nextUrl || dashboardPath(req.user));
+    return res.render("auth/login", { nextUrl });
   },
 
   async login(req, res, next) {
@@ -35,19 +44,21 @@ module.exports = {
       const email = String(req.body.email || "").trim().toLowerCase();
       const password = String(req.body.password || "");
       const selectedRole = String(req.body.role || "").trim();
+      const nextUrl = sanitizeNextUrl(req.body.next || req.query.next);
       if (!email || !password || password.length > 256) {
-        return res.status(400).render("auth/login", { error: "Vui lòng nhập email và mật khẩu." });
+        return res.status(400).render("auth/login", { error: "Vui lòng nhập email và mật khẩu.", nextUrl });
       }
 
       const user = await authService.login(email, password);
       if (!user) {
-        return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác." });
+        return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác.", nextUrl });
       }
       if (user.isActive === false) {
         return res.status(403).render("auth/login", {
           error: user.lockReason
             ? `Tài khoản đã bị tạm khóa bởi quản trị viên (${user.lockReason}).`
-            : "Tài khoản của bạn hiện đang bị tạm khóa bởi quản trị viên."
+            : "Tài khoản của bạn hiện đang bị tạm khóa bởi quản trị viên.",
+          nextUrl
         });
       }
       if (
@@ -56,7 +67,7 @@ module.exports = {
         ["volunteer", "organizer", "admin"].includes(selectedRole) &&
         user.role !== selectedRole
       ) {
-        return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản." });
+        return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản.", nextUrl });
       }
 
       await User.updateOne(
@@ -65,7 +76,7 @@ module.exports = {
       ).catch(() => {});
 
       setSessionCookie(res, jwt.sign(user._id));
-      return res.redirect(dashboardPath(user));
+      return res.redirect(nextUrl || dashboardPath(user));
     } catch (error) {
       next(error);
     }

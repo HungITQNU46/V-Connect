@@ -85,6 +85,7 @@ const orgSeg = {
   attendance: seg("org:attendance"),
   attQr: seg("org:attQr"),
   attRegenQr: seg("org:attRegenQr"),
+  attSendCode: seg("org:attSendCode"),
   attCheckin: seg("org:attCheckin"),
   attComplete: seg("org:attComplete"),
   attCert: seg("org:attCert"),
@@ -117,7 +118,8 @@ const orgSeg = {
 const pubSeg = {
   registerActivity: seg("pub:registerActivity"),
   contributeSupport: seg("pub:contributeSupport"),
-  supportQr: seg("pub:supportQr")
+  supportQr: seg("pub:supportQr"),
+  qrAttendance: seg("pub:qrAttendance")
 };
 
 const paths = {
@@ -198,6 +200,7 @@ const paths = {
     attendance: `${mount.organizer}/${orgSeg.attendance}`,
     attendanceQr: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attQr}`,
     attendanceRegenQr: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attRegenQr}`,
+    attendanceSendCode: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attSendCode}`,
     attendanceCheckin: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attCheckin}`,
     attendanceComplete: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attComplete}`,
     attendanceCertificate: (id) => `${mount.organizer}/${orgSeg.attendance}/${encodeURIComponent(id)}/${orgSeg.attCert}`,
@@ -230,6 +233,7 @@ const paths = {
     registerActivityBase: `${mount.publicApi}/${pubSeg.registerActivity}`,
     contributeSupportBase: `${mount.publicApi}/${pubSeg.contributeSupport}`,
     supportQrBase: `${mount.publicApi}/${pubSeg.supportQr}`,
+    qrAttendance: `${mount.publicApi}/${pubSeg.qrAttendance}`,
     registerActivity: (id) => `${mount.publicApi}/${pubSeg.registerActivity}/${encodeURIComponent(id)}`,
     contributeSupport: (id) => `${mount.publicApi}/${pubSeg.contributeSupport}/${encodeURIComponent(id)}`,
     supportQr: (id) => `${mount.publicApi}/${pubSeg.supportQr}/${encodeURIComponent(id)}`

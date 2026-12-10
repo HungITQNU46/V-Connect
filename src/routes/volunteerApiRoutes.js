@@ -19,6 +19,7 @@ router.get("/activities/:activityId", asyncRoute(controller.getActivity));
 router.post("/activities/:activityId/registrations", asyncRoute(controller.registerForActivity));
 router.delete("/activities/:activityId/registrations", asyncRoute(controller.cancelRegistration));
 router.post("/activities/:activityId/checkin", asyncRoute(controller.checkInActivity));
+router.post("/attendance/scan", asyncRoute(controller.scanAttendanceQr));
 router.get("/registrations", asyncRoute(controller.listRegistrations));
 
 // Chiến dịch Tiếp sức & Đóng góp

@@ -189,7 +189,12 @@
 
         <div id="qr-<%= camp._id %>" class="vol-inline-drawer vol-qr-inline" hidden>
           <% if (camp.accountNumber && (camp.bankBin || camp.bankName)) { %>
-            <img src="<%= paths.organizer.supportQr(camp._id) %>" alt="Mã VietQR chiến dịch <%= camp.title %>">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;">
+              <img src="<%= paths.organizer.supportQr(camp._id) %>" alt="Mã VietQR chiến dịch <%= camp.title %>" style="width:196px;height:196px;image-rendering:pixelated;">
+              <a class="vol-mini-btn" href="<%= paths.organizer.supportQr(camp._id) %>" download="vietqr-<%= camp._id %>.png" style="width:100%;justify-content:center;">
+                <i data-lucide="download"></i>Tải ảnh QR
+              </a>
+            </div>
             <div>
               <span class="vol-status-chip is-open" style="margin-bottom:6px;">Chuẩn VietQR NAPAS 247</span>
               <strong>Quét bằng mọi app ngân hàng để chuyển khoản thật</strong>

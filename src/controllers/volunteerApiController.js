@@ -116,13 +116,21 @@ function normalizeActivity(raw, approvedCount = 0, taskFilledMap = new Map()) {
     };
   });
 
-  const { attendanceToken, ...publicData } = data;
+  const { attendanceToken, attendanceSessionCode, attendanceSessionSentAt, attendanceSessionExpiresAt, ...publicData } = data;
+  const activeSessionExpiry =
+    attendanceSessionCode &&
+    attendanceSessionExpiresAt &&
+    new Date(attendanceSessionExpiresAt).getTime() > Date.now()
+      ? attendanceSessionExpiresAt
+      : null;
+
   return {
     ...publicData,
     startsAt: data.startDate || data.startsAt || null,
     endsAt: data.endDate || data.endsAt || data.startDate || null,
     capacity: Number(data.totalNeeded ?? data.capacity) || 0,
     approvedCount: Number(approvedCount) || 0,
+    attendanceSessionExpiresAt: activeSessionExpiry,
     requiredSkills: [...skillSet],
     tasks
   };
@@ -338,6 +346,135 @@ function buildMilestoneBadges(completedCount, verifiedHours, confirmedDonations,
 }
 
 // =========================
+function parseAttendanceQrPayload(rawInput, expectedActivityId = "") {
+  const raw = String(rawInput || "").trim();
+  if (!raw) {
+    throw new HttpError(400, "Vui lòng quét mã QR hoặc nhập mã phiên 10 ký tự từ ban tổ chức.");
+  }
+
+  let parsedActivityId = String(expectedActivityId || "").trim();
+  let providedToken = raw;
+  let isQrPayload = false;
+
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) {
+    isQrPayload = true;
+    try {
+      const urlObj = new URL(raw, "https://v-connect.local");
+      const a = String(urlObj.searchParams.get("a") || urlObj.searchParams.get("activityId") || "").trim();
+      const t = String(urlObj.searchParams.get("t") || urlObj.searchParams.get("token") || "").trim();
+      if (!t) {
+        throw new HttpError(400, "Mã QR không phải mã điểm danh hợp lệ của V-CONNECT.");
+      }
+      if (expectedActivityId && a && a !== String(expectedActivityId)) {
+        throw new HttpError(400, "Mã QR này thuộc một hoạt động khác.");
+      }
+      if (a) parsedActivityId = a;
+      providedToken = t;
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(400, "Mã QR điểm danh không hợp lệ.");
+    }
+  } else if (raw.startsWith("{")) {
+    isQrPayload = true;
+    try {
+      const parsed = JSON.parse(raw);
+      const a = String(parsed.activityId || "").trim();
+      const t = String(parsed.token || "").trim();
+      if (expectedActivityId && a && a !== String(expectedActivityId)) {
+        throw new HttpError(400, "Mã QR này thuộc một hoạt động khác.");
+      }
+      if (a) parsedActivityId = a;
+      providedToken = t;
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(400, "Mã QR điểm danh không hợp lệ.");
+    }
+  }
+
+  return { activityId: parsedActivityId, token: providedToken, isQrPayload };
+}
+
+async function performVolunteerAttendanceCheck({ volunteerId, activityId, rawCode, requestedAction }) {
+  const {
+    activityId: resolvedActivityId,
+    token: providedToken,
+    isQrPayload
+  } = parseAttendanceQrPayload(rawCode, activityId);
+
+  if (!resolvedActivityId || !mongoose.Types.ObjectId.isValid(resolvedActivityId)) {
+    throw new HttpError(400, "Không xác định được hoạt động từ mã QR. Vui lòng quét trực tiếp mã QR của ban tổ chức.");
+  }
+
+  const activity = await Activity.findById(resolvedActivityId).lean();
+  if (!activity) throw new HttpError(404, "Không tìm thấy hoạt động.");
+
+  const registration = await Registration.findOne({
+    activity: resolvedActivityId,
+    volunteer: volunteerId,
+    status: { $in: ["approved", "completed"] }
+  });
+  if (!registration) {
+    throw new HttpError(403, `Hồ sơ của bạn tại "${activity.title}" cần được ban tổ chức duyệt trước khi điểm danh.`);
+  }
+
+  const expectedQr = String(activity.attendanceToken || "").trim().toLowerCase();
+  const expectedSession = String(activity.attendanceSessionCode || "").trim().toLowerCase();
+  const sessionExpiresAt = activity.attendanceSessionExpiresAt ? new Date(activity.attendanceSessionExpiresAt) : null;
+  const isSessionActive = Boolean(expectedSession && sessionExpiresAt && sessionExpiresAt.getTime() > Date.now());
+  const normalizedInput = String(providedToken || "").trim().toLowerCase();
+
+  if (isQrPayload) {
+    if (!expectedQr || !normalizedInput || normalizedInput !== expectedQr) {
+      throw new HttpError(400, "Mã QR điểm danh không chính xác hoặc đã bị làm mới. Vui lòng quét mã QR mới nhất từ ban tổ chức.");
+    }
+  } else {
+    const matchedFullQr = Boolean(expectedQr && normalizedInput === expectedQr);
+    if (!matchedFullQr) {
+      if (!expectedSession) {
+        throw new HttpError(400, "Ban tổ chức chưa phát mã phiên điểm danh 10 ký tự. Vui lòng chờ Ban tổ chức gửi mã qua Thông báo hoặc quét mã QR.");
+      }
+      if (normalizedInput === expectedSession) {
+        if (!isSessionActive) {
+          throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hiệu lực sau 10 phút. Vui lòng chờ Ban tổ chức gửi mã điểm danh mới hoặc quét mã QR.");
+        }
+      } else if (!isSessionActive) {
+        throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hạn sau 10 phút hoặc không chính xác. Vui lòng chờ Ban tổ chức gửi mã mới hoặc quét mã QR.");
+      } else {
+        throw new HttpError(400, "Mã phiên 10 ký tự không chính xác. Vui lòng kiểm tra mã mới nhất trong mục Thông báo hoặc quét mã QR.");
+      }
+    }
+  }
+
+  let action = requestedAction === "checkout" ? "checkout" : requestedAction === "checkin" ? "checkin" : "auto";
+  if (action === "auto") {
+    action = registration.checkedInAt && !registration.checkedOutAt ? "checkout" : "checkin";
+  }
+
+  const now = new Date();
+  if (action === "checkin") {
+    registration.checkedInAt = registration.checkedInAt || now;
+    registration.attendanceMode = "qr";
+  } else {
+    registration.checkedInAt = registration.checkedInAt || now;
+    registration.checkedOutAt = now;
+    registration.attendanceMode = "qr";
+    const diffHours = Math.max(0.5, Math.round(((now - registration.checkedInAt) / 3600000) * 10) / 10);
+    if (!registration.verifiedHours) registration.verifiedHours = diffHours;
+  }
+  await registration.save();
+
+  return {
+    message:
+      action === "checkin"
+        ? `Check-in thành công tại "${activity.title}" lúc ${now.toLocaleTimeString("vi-VN")}!`
+        : `Check-out thành công tại "${activity.title}" lúc ${now.toLocaleTimeString("vi-VN")}!`,
+    action,
+    activityId: String(activity._id),
+    activityTitle: activity.title,
+    registration: normalizeRegistration(registration)
+  };
+}
+
 // CONTROLLER VOLUNTEER
 // =========================
 
@@ -702,65 +839,30 @@ module.exports = {
     requireObject(req.body);
     const activityId = objectId(req.params.activityId, "Hoạt động");
     const rawCode = String(req.body.code || "").trim();
-    const action = req.body.action === "checkout" ? "checkout" : "checkin";
+    const action = req.body.action === "checkout" ? "checkout" : req.body.action === "auto" ? "auto" : "checkin";
 
-    if (!rawCode) {
-      throw new HttpError(400, "Vui lòng nhập mã điểm danh hoặc quét mã QR từ ban tổ chức.");
-    }
-
-    const activity = await Activity.findById(activityId).lean();
-    if (!activity) throw new HttpError(404, "Không tìm thấy hoạt động.");
-
-    const registration = await Registration.findOne({
-      activity: activityId,
-      volunteer: req.user._id,
-      status: { $in: ["approved", "completed"] }
+    const result = await performVolunteerAttendanceCheck({
+      volunteerId: req.user._id,
+      activityId,
+      rawCode,
+      requestedAction: action
     });
-    if (!registration) {
-      throw new HttpError(403, "Hồ sơ của bạn cần được ban tổ chức duyệt trước khi điểm danh.");
-    }
+    res.json(result);
+  },
 
-    let providedToken = rawCode;
-    if (rawCode.startsWith("{")) {
-      try {
-        const parsed = JSON.parse(rawCode);
-        if (parsed.activityId && String(parsed.activityId) !== String(activityId)) {
-          throw new HttpError(400, "Mã QR không thuộc hoạt động này.");
-        }
-        providedToken = String(parsed.token || "").trim();
-      } catch (err) {
-        if (err instanceof HttpError) throw err;
-        throw new HttpError(400, "Mã QR điểm danh không hợp lệ.");
-      }
-    }
+  async scanAttendanceQr(req, res) {
+    requireObject(req.body);
+    const rawCode = String(req.body.qrData || req.body.code || "").trim();
+    const fallbackActivityId = String(req.body.activityId || "").trim();
+    const requestedAction = ["checkin", "checkout", "auto"].includes(req.body.action) ? req.body.action : "auto";
 
-    const expected = String(activity.attendanceToken || "").trim().toLowerCase();
-    const normalizedInput = providedToken.toLowerCase();
-    const shortExpected = expected.slice(0, 10);
-
-    if (!expected || (normalizedInput !== expected && normalizedInput !== shortExpected)) {
-      throw new HttpError(400, "Mã điểm danh không chính xác hoặc đã hết hiệu lực. Vui lòng kiểm tra mã QR mới nhất từ ban tổ chức.");
-    }
-
-    const now = new Date();
-    if (action === "checkin") {
-      registration.checkedInAt = registration.checkedInAt || now;
-      registration.attendanceMode = "qr";
-    } else {
-      registration.checkedInAt = registration.checkedInAt || now;
-      registration.checkedOutAt = now;
-      registration.attendanceMode = "qr";
-      const diffHours = Math.max(0.5, Math.round(((now - registration.checkedInAt) / 3600000) * 10) / 10);
-      if (!registration.verifiedHours) registration.verifiedHours = diffHours;
-    }
-    await registration.save();
-
-    res.json({
-      message: action === "checkin"
-        ? `Check-in thành công lúc ${now.toLocaleTimeString("vi-VN")}!`
-        : `Check-out thành công lúc ${now.toLocaleTimeString("vi-VN")}!`,
-      registration: normalizeRegistration(registration)
+    const result = await performVolunteerAttendanceCheck({
+      volunteerId: req.user._id,
+      activityId: fallbackActivityId,
+      rawCode,
+      requestedAction
     });
+    res.json(result);
   },
 
   async listRegistrations(req, res) {

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f0fdf4">
+  <title>Điểm danh QR | V-CONNECT</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261211d">
+</head>
+<body class="volunteer-page vol-qr-landing-body">
+  <main class="vol-qr-landing-wrap">
+    <div class="vol-qr-landing-brand">
+      <span class="vol-brand-mark"><i data-lucide="heart-handshake" aria-hidden="true"></i></span>
+      <div>
+        <strong>V-<b>CONNECT</b></strong>
+        <small>Điểm danh hoạt động bằng mã QR</small>
+      </div>
+    </div>
+
+    <section class="vol-qr-landing-card">
+      <% if (notice) { %>
+        <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>" style="margin-bottom: 16px;">
+          <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+          <span><%= notice %></span>
+        </div>
+      <% } %>
+
+      <% if (invalidReason) { %>
+        <div class="vol-qr-landing-state is-error">
+          <span class="vol-qr-state-icon"><i data-lucide="qr-code"></i></span>
+          <h1>Không thể xác thực mã QR</h1>
+          <p><%= invalidReason %></p>
+          <a class="vol-button vol-button-primary" href="<%= user ? (user.role === 'volunteer' ? paths.volunteer.home : user.role === 'organizer' ? paths.organizer.home : paths.admin.home) : paths.home %>">
+            <i data-lucide="home"></i>Quay về V-CONNECT
+          </a>
+        </div>
+      <% } else { %>
+        <span class="vol-section-kicker">Hoạt động tình nguyện</span>
+        <h1 class="vol-qr-landing-title"><%= activity.title %></h1>
+
+        <div class="vol-qr-landing-meta">
+          <div><i data-lucide="building-2"></i><span>Ban tổ chức: <strong><%= organizerName %></strong></span></div>
+          <div><i data-lucide="calendar-days"></i><span class="vol-num-tabular"><%= formatDateVi(activity.startDate) %><% if (activity.timeRange) { %> · <%= activity.timeRange %><% } %></span></div>
+          <div><i data-lucide="map-pin"></i><span><%= activity.location %></span></div>
+        </div>
+
+        <% if (!user) { %>
+          <div class="vol-qr-landing-box">
+            <p>Vui lòng đăng nhập bằng tài khoản <strong>Tình nguyện viên</strong> để hệ thống ghi nhận điểm danh của bạn.</p>
+            <a class="vol-button vol-button-primary vol-qr-full-btn" href="<%= loginRedirectUrl %>">
+              <i data-lucide="log-in"></i>Đăng nhập để điểm danh ngay
+            </a>
+          </div>
+        <% } else if (user.role !== "volunteer") { %>
+          <div class="vol-qr-landing-box is-warn">
+            <p>Bạn đang đăng nhập với vai trò <strong><%= user.role === "organizer" ? "Ban tổ chức" : "Quản trị viên" %></strong>. Mã QR này dùng cho tài khoản <strong>Tình nguyện viên</strong> tự điểm danh.</p>
+            <div class="vol-qr-landing-actions">
+              <a class="vol-button vol-button-muted" href="<%= user.role === 'organizer' ? paths.organizer.attendance : paths.admin.home %>">Về trang quản lý</a>
+              <a class="vol-button vol-button-primary" href="<%= paths.auth.logout %>">Đăng xuất để đổi tài khoản</a>
+            </div>
+          </div>
+        <% } else if (!registration) { %>
+          <div class="vol-qr-landing-box is-warn">
+            <p>Tài khoản <strong><%= user.name %></strong> chưa có đăng ký được duyệt cho hoạt động này.</p>
+            <p class="vol-field-hint">Hãy kiểm tra mục <strong>Lịch tham gia của tôi</strong> hoặc liên hệ Ban tổ chức để được duyệt hồ sơ trước khi điểm danh.</p>
+            <a class="vol-button vol-button-primary vol-qr-full-btn" href="<%= paths.volunteer.home %>#lich-tham-gia">
+              <i data-lucide="calendar-check"></i>Mở Lịch tham gia của tôi
+            </a>
+          </div>
+        <% } else if (!["approved", "completed"].includes(registration.status)) { %>
+          <div class="vol-qr-landing-box is-warn">
+            <p>Hồ sơ đăng ký của bạn đang ở trạng thái <strong><%= registration.status === "pending" ? "Chờ Ban tổ chức duyệt" : "Không hợp lệ" %></strong>.</p>
+            <p class="vol-field-hint">Bạn chỉ có thể điểm danh sau khi Ban tổ chức phê duyệt đăng ký tham gia.</p>
+            <a class="vol-button vol-button-primary vol-qr-full-btn" href="<%= paths.volunteer.home %>#lich-tham-gia">
+              <i data-lucide="calendar-check"></i>Về trang Tình nguyện viên
+            </a>
+          </div>
+        <% } else { %>
+          <div class="vol-qr-volunteer-pill">
+            <span>Tình nguyện viên: <strong><%= user.name %></strong></span>
+            <% if (registration.taskName) { %>
+              <small>Nhiệm vụ: <%= registration.taskName %></small>
+            <% } %>
+          </div>
+
+          <div class="vol-qr-status-grid">
+            <div class="vol-qr-status-tile <%= registration.checkedInAt ? 'is-done' : '' %>">
+              <small>Check-in (Vào ca)</small>
+              <strong class="vol-num-tabular">
+                <%= registration.checkedInAt ? new Date(registration.checkedInAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %>
+              </strong>
+            </div>
+            <div class="vol-qr-status-tile <%= registration.checkedOutAt ? 'is-done' : '' %>">
+              <small>Check-out (Ra ca)</small>
+              <strong class="vol-num-tabular">
+                <%= registration.checkedOutAt ? new Date(registration.checkedOutAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %>
+              </strong>
+            </div>
+          </div>
+
+          <form action="<%= paths.publicApi.qrAttendance %>" method="post" class="vol-qr-confirm-form">
+            <input type="hidden" name="a" value="<%= activity._id %>">
+            <input type="hidden" name="t" value="<%= token %>">
+            <% if (!registration.checkedInAt) { %>
+              <input type="hidden" name="action" value="checkin">
+              <button type="submit" class="vol-button vol-button-primary vol-qr-full-btn">
+                <i data-lucide="scan-line"></i>Xác nhận Check-in điểm danh
+              </button>
+            <% } else if (!registration.checkedOutAt) { %>
+              <input type="hidden" name="action" value="checkout">
+              <button type="submit" class="vol-button vol-button-primary vol-qr-full-btn">
+                <i data-lucide="log-out"></i>Xác nhận Check-out kết thúc
+              </button>
+            <% } else { %>
+              <div class="notice notice-success" style="margin-bottom: 12px;">
+                <i data-lucide="badge-check"></i>
+                <span>Bạn đã hoàn tất cả Check-in và Check-out cho hoạt động này (<%= registration.verifiedHours || 0 %> giờ tạm tính).</span>
+              </div>
+            <% } %>
+          </form>
+
+          <a class="vol-button vol-button-muted vol-qr-full-btn" style="margin-top: 10px;" href="<%= paths.volunteer.home %>#lich-tham-gia">
+            <i data-lucide="arrow-left"></i>Về trang Tình nguyện viên
+          </a>
+        <% } %>
+      <% } %>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>if (window.lucide) window.lucide.createIcons();</script>
+</body>
+</html>

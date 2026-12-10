@@ -359,7 +359,13 @@ module.exports = {
         return res.status(400).type("text/plain").send("Chiến dịch chưa liên kết tài khoản ngân hàng chuẩn VietQR.");
       }
 
-      const png = await QRCode.toBuffer(qrData.payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
+      const png = await QRCode.toBuffer(qrData.payload, {
+        type: "png",
+        width: 440,
+        margin: 4,
+        errorCorrectionLevel: "L",
+        color: { dark: "#000000", light: "#FFFFFF" }
+      });
       res.set("Content-Type", "image/png");
       res.set("Cache-Control", "no-store");
       return res.send(png);

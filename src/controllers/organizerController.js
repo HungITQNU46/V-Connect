@@ -1029,13 +1029,9 @@ module.exports = {
         await activity.save();
       }
 
-      const payload = JSON.stringify({
-        type: "V-CONNECT_ATTENDANCE",
-        activityId: String(activity._id),
-        title: activity.title,
-        token: activity.attendanceToken
-      });
-      const png = await QRCode.toBuffer(payload, {
+      const origin = String(process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+      const checkinUrl = `${origin}${paths.publicApi.qrAttendance}?a=${encodeURIComponent(String(activity._id))}&t=${encodeURIComponent(activity.attendanceToken)}`;
+      const png = await QRCode.toBuffer(checkinUrl, {
         type: "png",
         width: 360,
         margin: 2,
@@ -1071,6 +1067,80 @@ module.exports = {
         "success",
         `Đã làm mới mã QR điểm danh cho "${activity.title}".`
       );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async sendAttendanceCode(req, res, next) {
+    try {
+      const { activityId } = req.params;
+      if (!isValidId(activityId)) {
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Mã hoạt động không hợp lệ.");
+      }
+
+      const activity = await Activity.findOne({ _id: activityId, organizer: req.user._id });
+      if (!activity) {
+        return redirectWithFlash(res, paths.organizer.attendance, "error", "Không tìm thấy hoạt động.");
+      }
+
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 phút
+      const sessionCode = crypto.randomBytes(5).toString("hex").toUpperCase();
+
+      activity.attendanceSessionCode = sessionCode;
+      activity.attendanceSessionSentAt = now;
+      activity.attendanceSessionExpiresAt = expiresAt;
+      await activity.save();
+
+      const approvedRegs = await Registration.find({
+        activity: activity._id,
+        organizer: req.user._id,
+        status: { $in: ["approved", "completed"] },
+        volunteer: { $ne: null }
+      })
+        .select("volunteer")
+        .lean();
+
+      const uniqueRecipientIds = [
+        ...new Set(approvedRegs.map((r) => String(r.volunteer)).filter(Boolean))
+      ];
+
+      const expiresTimeStr = expiresAt.toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      if (uniqueRecipientIds.length) {
+        await Notification.insertMany(
+          uniqueRecipientIds.map((recipientId) => ({
+            recipient: recipientId,
+            sender: req.user._id,
+            activity: activity._id,
+            type: "attendance_code",
+            title: `Mã điểm danh (10 phút) · ${activity.title}`,
+            message: `Mã phiên điểm danh 10 ký tự của bạn là: ${sessionCode} (hiệu lực đến ${expiresTimeStr}). Hãy mở mục Lịch tham gia hoặc Chi tiết hoạt động để nhập mã Check-in / Check-out.`,
+            attendanceCode: sessionCode,
+            expiresAt
+          }))
+        );
+      }
+
+      await recordAudit({
+        actor: req.user,
+        action: "organizer_attendance_code_sent",
+        targetType: "activity",
+        targetId: activity._id,
+        targetLabel: activity.title,
+        details: `Phát mã phiên 10 ký tự ${sessionCode} (10 phút) tới ${uniqueRecipientIds.length} tình nguyện viên`
+      });
+
+      const msg = uniqueRecipientIds.length
+        ? `Đã gửi mã phiên điểm danh ${sessionCode} (hiệu lực 10 phút) tới thông báo của ${uniqueRecipientIds.length} tình nguyện viên đã duyệt.`
+        : `Đã kích hoạt mã phiên điểm danh ${sessionCode} (hiệu lực 10 phút). Hiện chưa có tài khoản tình nguyện viên nào được duyệt để nhận thông báo.`;
+
+      return redirectWithFlash(res, `${paths.organizer.attendance}?activityId=${activityId}`, "success", msg);
     } catch (error) {
       next(error);
     }
@@ -1674,7 +1744,13 @@ module.exports = {
         return res.status(400).type("text/plain").send("Chiến dịch chưa cấu hình đúng ngân hàng và số tài khoản chuẩn VietQR.");
       }
 
-      const png = await QRCode.toBuffer(qrData.payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
+      const png = await QRCode.toBuffer(qrData.payload, {
+        type: "png",
+        width: 440,
+        margin: 4,
+        errorCorrectionLevel: "L",
+        color: { dark: "#000000", light: "#FFFFFF" }
+      });
       res.set("Content-Type", "image/png");
       res.set("Cache-Control", "no-store");
       return res.send(png);

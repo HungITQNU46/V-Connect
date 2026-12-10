@@ -47,6 +47,9 @@ const activitySchema = new mongoose.Schema(
       type: String,
       default: () => crypto.randomBytes(12).toString("hex")
     },
+    attendanceSessionCode: { type: String, trim: true, default: "" },
+    attendanceSessionSentAt: { type: Date, default: null },
+    attendanceSessionExpiresAt: { type: Date, default: null },
     announcements: [announcementSchema]
   },
   { timestamps: true }

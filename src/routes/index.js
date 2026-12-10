@@ -21,6 +21,8 @@ router.get("/", postController.index);
 router.post(`${paths.publicApi.registerActivityBase}/:id`, postController.publicRegisterActivity);
 router.post(`${paths.publicApi.contributeSupportBase}/:id`, postController.publicContributeSupport);
 router.get(`${paths.publicApi.supportQrBase}/:id`, postController.publicSupportQr);
+router.get(paths.publicApi.qrAttendance, volunteerController.qrCheckInPage);
+router.post(paths.publicApi.qrAttendance, volunteerController.qrCheckInSubmit);
 
 // Volunteer routes (encoded)
 router.get(paths.volunteer.home, authMiddleware.requireRole("volunteer"), volunteerController.dashboard);

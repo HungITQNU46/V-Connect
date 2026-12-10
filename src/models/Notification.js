@@ -8,6 +8,8 @@ const notificationSchema = new mongoose.Schema(
     type: { type: String, required: true, trim: true, default: "general" },
     title: { type: String, trim: true, default: "" },
     message: { type: String, required: true, trim: true },
+    attendanceCode: { type: String, trim: true, default: "" },
+    expiresAt: { type: Date, default: null },
     isRead: { type: Boolean, default: false }
   },
   { timestamps: true }

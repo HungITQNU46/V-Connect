@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261211a">
+  <link rel="stylesheet" href="/css/style.css?v=20261211f">
 </head>
 <body class="volunteer-page" data-attendance-qr-base="<%= paths.volunteer.attendanceQrBase %>" data-donation-qr-base="<%= paths.volunteer.donationQrBase %>">
   <%
@@ -101,13 +101,18 @@
 
       <section id="lich-tham-gia" class="vol-schedule-section vol-function-view" hidden>
         <div class="vol-section-heading">
-          <div><span class="vol-section-kicker">Đừng bỏ lỡ</span><h2>Lịch tham gia của tôi</h2><p>Theo dõi xác nhận và nhiệm vụ được phân công.</p></div>
-          <label class="vol-date-chip vol-vi-date" data-vi-date>
-            <i data-lucide="calendar"></i>
-            <span class="vol-vi-date-text is-placeholder">dd/mm/yyyy</span>
-            <button type="button" class="vol-vi-date-clear" aria-label="Xóa ngày lọc" hidden>&times;</button>
-            <input id="schedule-date-filter" type="date" aria-label="Lọc lịch theo ngày tháng năm">
-          </label>
+          <div><span class="vol-section-kicker">Đừng bỏ lỡ</span><h2>Lịch tham gia của tôi</h2><p>Theo dõi xác nhận, nhiệm vụ được phân công và quét QR điểm danh.</p></div>
+          <div class="vol-schedule-heading-controls">
+            <button type="button" class="vol-button vol-button-primary" data-open-qr-scanner>
+              <i data-lucide="qr-code"></i>Quét QR điểm danh
+            </button>
+            <label class="vol-date-chip vol-vi-date" data-vi-date>
+              <i data-lucide="calendar"></i>
+              <span class="vol-vi-date-text is-placeholder">dd/mm/yyyy</span>
+              <button type="button" class="vol-vi-date-clear" aria-label="Xóa ngày lọc" hidden>&times;</button>
+              <input id="schedule-date-filter" type="date" aria-label="Lọc lịch theo ngày tháng năm">
+            </label>
+          </div>
         </div>
         <div id="schedule-list" class="vol-schedule-list"></div>
       </section>
@@ -217,8 +222,62 @@
   <dialog id="support-dialog" class="vol-dialog"></dialog>
   <dialog id="certificate-dialog" class="vol-dialog"></dialog>
 
+  <dialog id="qr-scanner-dialog" class="vol-dialog vol-qr-scanner-dialog" aria-labelledby="qr-scanner-title">
+    <div class="vol-dialog-form vol-qr-scanner-body">
+      <div class="vol-dialog-heading">
+        <div>
+          <span class="vol-section-kicker">Điểm danh hoạt động</span>
+          <h2 id="qr-scanner-title">Quét mã QR từ Ban tổ chức</h2>
+        </div>
+        <button type="button" class="vol-icon-button" data-close-qr-scanner aria-label="Đóng máy quét QR">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="vol-qr-mode-group" role="radiogroup" aria-label="Chế độ điểm danh">
+        <label class="vol-qr-mode-pill">
+          <input type="radio" name="qrScanAction" value="auto" checked>
+          <span>Tự động</span>
+        </label>
+        <label class="vol-qr-mode-pill">
+          <input type="radio" name="qrScanAction" value="checkin">
+          <span>Check-in (Vào ca)</span>
+        </label>
+        <label class="vol-qr-mode-pill">
+          <input type="radio" name="qrScanAction" value="checkout">
+          <span>Check-out (Ra ca)</span>
+        </label>
+      </div>
+
+      <div class="vol-qr-camera-stage" id="qr-camera-stage">
+        <video id="qr-scanner-video" autoplay playsinline muted></video>
+        <canvas id="qr-scanner-canvas" hidden></canvas>
+        <div class="vol-qr-reticle" aria-hidden="true">
+          <span></span>
+        </div>
+        <div class="vol-qr-camera-status" id="qr-scanner-status">Đang khởi động camera...</div>
+      </div>
+
+      <div id="qr-scanner-result" class="notice" hidden></div>
+
+      <div class="vol-qr-scanner-tools">
+        <button type="button" class="vol-button vol-button-muted" id="qr-switch-camera">
+          <i data-lucide="switch-camera"></i>Đổi camera
+        </button>
+        <label class="vol-button vol-button-primary" style="cursor:pointer;">
+          <i data-lucide="image-up"></i>Chọn ảnh mã QR
+          <input id="qr-image-file" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+      <small class="vol-field-hint" style="display:block;text-align:center;">
+        Mẹo: Bạn cũng có thể mở trực tiếp Camera điện thoại hoặc Zalo để quét mã QR của Ban tổ chức.
+      </small>
+    </div>
+  </dialog>
+
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/volunteer-dashboard.js?v=20261210o" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="/js/volunteer-dashboard.js?v=20261211f" defer></script>
   <script src="/js/theme.js?v=20261210k" defer></script>
 </body>
 </html>

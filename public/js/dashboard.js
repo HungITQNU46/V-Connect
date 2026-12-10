@@ -1232,6 +1232,72 @@
     }
   }
 
+  // =========================================================================
+  // ORGANIZER 10-MINUTE ATTENDANCE SESSION CODE COUNTDOWN & COPY
+  // =========================================================================
+  const countdownBadges = document.querySelectorAll("[data-countdown-expires]");
+  if (countdownBadges.length) {
+    const tickCountdowns = () => {
+      const now = Date.now();
+      countdownBadges.forEach((el) => {
+        const rawIso = el.dataset.countdownExpires || "";
+        if (!rawIso) return;
+        const targetMs = new Date(rawIso).getTime();
+        if (Number.isNaN(targetMs)) return;
+        const diffSec = Math.max(0, Math.floor((targetMs - now) / 1000));
+        const prefix = el.dataset.countdownPrefix || "";
+        const expiredLabel = el.dataset.countdownExpired || "Đã hết hạn";
+
+        if (diffSec <= 0) {
+          el.textContent = expiredLabel;
+          el.classList.remove("is-open", "is-warn");
+          el.classList.add("is-closed");
+          const box = el.closest("[data-session-code-box]");
+          if (box) {
+            box.classList.remove("is-active");
+            box.classList.add("is-expired");
+            const hint = box.querySelector("[data-session-code-hint]");
+            if (hint) {
+              hint.textContent = "Mã phiên 10 ký tự đã hết hiệu lực sau 10 phút. Nhấn nút bên dưới để gửi mã điểm danh mới.";
+            }
+            const copyBtn = box.querySelector("[data-copy-session-code]");
+            if (copyBtn) copyBtn.hidden = true;
+          }
+          el.dataset.countdownExpires = "";
+          return;
+        }
+
+        const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
+        const ss = String(diffSec % 60).padStart(2, "0");
+        el.textContent = `${prefix}${mm}:${ss}`;
+        if (diffSec <= 60) {
+          el.classList.remove("is-open");
+          el.classList.add("is-warn");
+        }
+      });
+    };
+    tickCountdowns();
+    window.setInterval(tickCountdowns, 1000);
+  }
+
+  document.addEventListener("click", async (event) => {
+    const copyBtn = event.target instanceof Element ? event.target.closest("[data-copy-session-code]") : null;
+    if (!copyBtn) return;
+    const code = copyBtn.dataset.copySessionCode || "";
+    if (!code || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      const original = copyBtn.innerHTML;
+      copyBtn.textContent = "Đã chép!";
+      setTimeout(() => {
+        copyBtn.innerHTML = original;
+        if (window.lucide) window.lucide.createIcons();
+      }, 1400);
+    } catch {
+      // ignore clipboard errors
+    }
+  });
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

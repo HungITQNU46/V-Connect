@@ -970,16 +970,38 @@
       `
       : "";
 
+    const sessionExpMs = activity.attendanceSessionExpiresAt
+      ? new Date(activity.attendanceSessionExpiresAt).getTime()
+      : 0;
+    const hasActiveSession = sessionExpMs > Date.now();
+    const sessionSecLeft = hasActiveSession
+      ? Math.max(0, Math.floor((sessionExpMs - Date.now()) / 1000))
+      : 0;
+    const sessionMmSs = `${String(Math.floor(sessionSecLeft / 60)).padStart(2, "0")}:${String(sessionSecLeft % 60).padStart(2, "0")}`;
+
     const checkinHtml = status === "approved"
       ? `
         <div class="vol-detail-section vol-checkin-box">
-          <strong>Điểm danh QR / Mã phiên từ Ban tổ chức</strong>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <strong>Điểm danh QR hoặc Mã phiên 10 ký tự</strong>
+            <button type="button" class="vol-button vol-button-primary" data-open-qr-scanner="${escapeHtml(activity.id)}">
+              <i data-lucide="qr-code"></i>Quét mã QR ngay
+            </button>
+          </div>
           <p class="vol-checkin-meta">
             Check-in: <b>${activity.application.checkedInAt ? escapeHtml(formatTime(activity.application.checkedInAt)) : "Chưa điểm danh"}</b>
             · Check-out: <b>${activity.application.checkedOutAt ? escapeHtml(formatTime(activity.application.checkedOutAt)) : "Chưa ghi nhận"}</b>
           </p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <input id="vol-checkin-code" type="text" class="vol-dialog-input" placeholder="Nhập mã phiên 10 ký tự từ QR ban tổ chức" style="flex:1;min-width:200px;">
+          ${
+            hasActiveSession
+              ? `<p class="vol-checkin-session-note">
+                  <span class="vol-status-chip is-open vol-num-tabular" data-vol-countdown="${escapeHtml(new Date(sessionExpMs).toISOString())}" data-countdown-prefix="Mã phiên còn ">Mã phiên còn ${sessionMmSs}</span>
+                  <span>Kiểm tra mã 10 ký tự trong mục <b>Thông báo</b> (biểu tượng chuông).</span>
+                </p>`
+              : `<p class="vol-field-hint" style="margin:4px 0 0;">Mã phiên 10 ký tự có hiệu lực 10 phút khi Ban tổ chức nhấn gửi (xem trong mục Thông báo), hoặc bạn có thể quét mã QR bất cứ lúc nào.</p>`
+          }
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;">
+            <input id="vol-checkin-code" type="text" class="vol-dialog-input" placeholder="Nhập mã phiên 10 ký tự từ Thông báo" maxlength="64" style="flex:1;min-width:200px;">
             <button type="button" class="vol-button vol-button-primary" data-vol-checkin="${escapeHtml(activity.id)}" data-checkin-action="checkin">Check-in</button>
             <button type="button" class="vol-button vol-button-muted" data-vol-checkin="${escapeHtml(activity.id)}" data-checkin-action="checkout">Check-out</button>
           </div>
@@ -1168,6 +1190,251 @@
   }
 
   // ==========================================
+  // 5B. IN-APP QR ATTENDANCE CAMERA SCANNER
+  // ==========================================
+  const qrScannerState = {
+    stream: null,
+    rafId: 0,
+    facingMode: "environment",
+    contextActivityId: "",
+    busy: false,
+    detector: null
+  };
+
+  function getQrScanAction() {
+    const checked = document.querySelector('input[name="qrScanAction"]:checked');
+    return checked ? checked.value : "auto";
+  }
+
+  function setQrScannerStatus(text) {
+    const el = document.getElementById("qr-scanner-status");
+    if (el) el.textContent = text;
+  }
+
+  function setQrScannerResult(type, text) {
+    const box = document.getElementById("qr-scanner-result");
+    if (!box) return;
+    if (!text) {
+      box.hidden = true;
+      box.className = "notice";
+      box.textContent = "";
+      return;
+    }
+    box.hidden = false;
+    box.className = `notice ${type === "error" ? "notice-error" : "notice-success"}`;
+    box.innerHTML = `<i data-lucide="${type === "error" ? "circle-alert" : "circle-check"}"></i><span>${escapeHtml(text)}</span>`;
+    refreshIcons();
+  }
+
+  function stopQrScannerCamera() {
+    if (qrScannerState.rafId) {
+      cancelAnimationFrame(qrScannerState.rafId);
+      qrScannerState.rafId = 0;
+    }
+    if (qrScannerState.stream) {
+      qrScannerState.stream.getTracks().forEach(track => {
+        try {
+          track.stop();
+        } catch {
+          // ignore
+        }
+      });
+      qrScannerState.stream = null;
+    }
+    const video = document.getElementById("qr-scanner-video");
+    if (video) video.srcObject = null;
+  }
+
+  async function handleDecodedAttendanceQr(qrText) {
+    if (qrScannerState.busy || !qrText) return;
+    qrScannerState.busy = true;
+    stopQrScannerCamera();
+    setQrScannerStatus("Đã nhận diện mã QR · Đang xác thực...");
+    setQrScannerResult("", "");
+
+    try {
+      const result = await api("/api/volunteer/attendance/scan", {
+        method: "POST",
+        body: JSON.stringify({
+          qrData: qrText,
+          activityId: qrScannerState.contextActivityId || "",
+          action: getQrScanAction()
+        })
+      });
+      setQrScannerStatus("Điểm danh thành công!");
+      setQrScannerResult("success", result.message || "Điểm danh bằng mã QR thành công!");
+      showToast(result.message || "Điểm danh thành công!");
+      await refreshDashboard();
+
+      const activityDialog = document.getElementById("activity-dialog");
+      if (activityDialog?.open && result.activityId) {
+        await showActivityDetails(result.activityId);
+      }
+      setTimeout(() => {
+        const scannerDialog = document.getElementById("qr-scanner-dialog");
+        if (scannerDialog?.open) scannerDialog.close();
+      }, 1500);
+    } catch (error) {
+      setQrScannerResult("error", error.message || "Không thể điểm danh bằng mã QR này.");
+      setQrScannerStatus("Quét lại hoặc chọn ảnh mã QR hợp lệ");
+      qrScannerState.busy = false;
+      setTimeout(() => {
+        const scannerDialog = document.getElementById("qr-scanner-dialog");
+        if (scannerDialog?.open && !qrScannerState.busy) {
+          startQrScannerCamera();
+        }
+      }, 1400);
+      return;
+    }
+    qrScannerState.busy = false;
+  }
+
+  function decodeCanvasQr(canvas, ctx) {
+    if (typeof window.jsQR === "function") {
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const found = window.jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: "attemptBoth"
+      });
+      if (found && found.data) return found.data;
+    }
+    return "";
+  }
+
+  async function scanQrVideoFrame() {
+    const dialog = document.getElementById("qr-scanner-dialog");
+    const video = document.getElementById("qr-scanner-video");
+    const canvas = document.getElementById("qr-scanner-canvas");
+    if (!dialog?.open || !video || !canvas || qrScannerState.busy) return;
+
+    if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+      try {
+        if (qrScannerState.detector) {
+          const codes = await qrScannerState.detector.detect(video);
+          if (codes && codes.length && codes[0].rawValue) {
+            await handleDecodedAttendanceQr(codes[0].rawValue);
+            return;
+          }
+        } else {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const raw = decodeCanvasQr(canvas, ctx);
+            if (raw) {
+              await handleDecodedAttendanceQr(raw);
+              return;
+            }
+          }
+        }
+      } catch {
+        // continue scanning next frame
+      }
+    }
+    qrScannerState.rafId = requestAnimationFrame(scanQrVideoFrame);
+  }
+
+  async function startQrScannerCamera() {
+    stopQrScannerCamera();
+    const video = document.getElementById("qr-scanner-video");
+    if (!video) return;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setQrScannerStatus('Trình duyệt không hỗ trợ camera. Hãy bấm "Chọn ảnh mã QR".');
+      return;
+    }
+
+    if ("BarcodeDetector" in window && !qrScannerState.detector) {
+      try {
+        const supported = await window.BarcodeDetector.getSupportedFormats();
+        if (supported.includes("qr_code")) {
+          qrScannerState.detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        }
+      } catch {
+        qrScannerState.detector = null;
+      }
+    }
+
+    setQrScannerStatus("Đang mở camera...");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: qrScannerState.facingMode },
+          width: { ideal: 960 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+      qrScannerState.stream = stream;
+      video.srcObject = stream;
+      await video.play();
+      setQrScannerStatus("Đưa mã QR điểm danh vào khung hình...");
+      qrScannerState.rafId = requestAnimationFrame(scanQrVideoFrame);
+    } catch {
+      setQrScannerStatus('Không truy cập được camera. Hãy cấp quyền hoặc bấm "Chọn ảnh mã QR".');
+    }
+  }
+
+  async function decodeQrFromUploadedImage(file) {
+    if (!file) return;
+    setQrScannerResult("", "");
+    setQrScannerStatus("Đang đọc mã QR từ ảnh...");
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Không thể đọc tệp ảnh đã chọn."));
+        image.src = objectUrl;
+      });
+      const canvas = document.getElementById("qr-scanner-canvas");
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      let decoded = "";
+      if ("BarcodeDetector" in window) {
+        try {
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const hits = await detector.detect(canvas);
+          if (hits && hits.length && hits[0].rawValue) decoded = hits[0].rawValue;
+        } catch {
+          // fallback to jsQR
+        }
+      }
+      if (!decoded) {
+        decoded = decodeCanvasQr(canvas, ctx);
+      }
+      if (!decoded) {
+        setQrScannerResult("error", "Không tìm thấy mã QR rõ nét trong ảnh. Vui lòng chụp lại rõ hơn hoặc dùng camera trực tiếp.");
+        setQrScannerStatus("Sẵn sàng quét lại");
+        return;
+      }
+      await handleDecodedAttendanceQr(decoded);
+    } catch (error) {
+      setQrScannerResult("error", error.message || "Không thể đọc ảnh mã QR.");
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  async function openQrScanner(activityId = "") {
+    const dialog = document.getElementById("qr-scanner-dialog");
+    if (!dialog) return;
+    qrScannerState.contextActivityId = String(activityId || "").trim();
+    qrScannerState.busy = false;
+    setQrScannerResult("", "");
+    const autoRadio = dialog.querySelector('input[name="qrScanAction"][value="auto"]');
+    if (autoRadio) autoRadio.checked = true;
+    if (!dialog.open) dialog.showModal();
+    refreshIcons();
+    await startQrScannerCamera();
+  }
+
+  // ==========================================
   // 6. SCHEDULE
   // ==========================================
 
@@ -1236,6 +1503,16 @@
             <span class="vol-status ${statusClass}">
               ${escapeHtml(activity.status)}
             </span>
+
+            ${
+              !pending && !rejected
+                ? `<button type="button"
+                    class="vol-detail-button vol-schedule-qr-btn"
+                    data-open-qr-scanner="${escapeHtml(activity.id)}">
+                    <i data-lucide="qr-code"></i> Quét QR
+                  </button>`
+                : ""
+            }
 
             <button type="button"
               class="vol-detail-button"
@@ -1335,7 +1612,14 @@
       const bankHtml = (campaign.bankName || campaign.accountNumber)
         ? `
           <div class="vol-detail-section vol-qr-inline" style="margin:10px 0;">
-            ${campaign.hasBankQr && campaign.qrUrl ? `<img id="support-vietqr-img" data-qr-base="${escapeHtml(campaign.qrUrl)}" src="${escapeHtml(campaign.qrUrl)}" alt="Mã VietQR ủng hộ" style="width:132px;height:132px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;padding:4px;">` : ""}
+            ${campaign.hasBankQr && campaign.qrUrl ? `
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;">
+                <img id="support-vietqr-img" data-qr-base="${escapeHtml(campaign.qrUrl)}" src="${escapeHtml(campaign.qrUrl)}" alt="Mã VietQR ủng hộ" style="width:196px;height:196px;border-radius:12px;border:1px solid #d7e5dd;background:#fff;padding:6px;image-rendering:pixelated;">
+                <a id="support-vietqr-download" class="vol-mini-btn" href="${escapeHtml(campaign.qrUrl)}" download="vietqr-vconnect-${escapeHtml(campaign.id)}.png" style="width:100%;justify-content:center;">
+                  <i data-lucide="download"></i>Tải ảnh QR
+                </a>
+              </div>
+            ` : ""}
             <div>
               ${campaign.hasBankQr ? '<span class="vol-status-chip is-open" style="margin-bottom:6px;display:inline-flex;">VietQR NAPAS 247</span>' : ""}
               <strong>Thông tin chuyển khoản ngân hàng</strong>
@@ -1605,12 +1889,41 @@
         item.sender?.name ||
         "Hệ thống V-CONNECT";
 
+      const attCode = String(item.attendanceCode || "").trim().toUpperCase();
+      const expMs = item.expiresAt ? new Date(item.expiresAt).getTime() : 0;
+      const isCodeActive = Boolean(attCode && expMs > Date.now());
+      const secLeft = isCodeActive ? Math.max(0, Math.floor((expMs - Date.now()) / 1000)) : 0;
+      const mmss = `${String(Math.floor(secLeft / 60)).padStart(2, "0")}:${String(secLeft % 60).padStart(2, "0")}`;
+      const actId = item.activity?._id || item.activity || "";
+
+      const codeBarHtml = attCode
+        ? `
+          <div class="vol-notif-code-bar ${isCodeActive ? "is-active" : "is-expired"}">
+            <span class="vol-notif-code-pill vol-num-tabular">${escapeHtml(attCode)}</span>
+            <span
+              class="vol-status-chip vol-num-tabular ${isCodeActive ? "is-open" : "is-closed"}"
+              data-vol-countdown="${isCodeActive ? escapeHtml(new Date(expMs).toISOString()) : ""}"
+              data-countdown-prefix="Còn "
+              data-countdown-expired="Đã hết hạn">
+              ${isCodeActive ? `Còn ${mmss}` : "Đã hết hạn"}
+            </span>
+            ${
+              isCodeActive
+                ? `<button type="button" class="vol-mini-btn" data-copy-text="${escapeHtml(attCode)}"><i data-lucide="copy"></i>Chép</button>
+                   ${actId ? `<button type="button" class="vol-mini-btn is-approve" data-use-attendance-code="${escapeHtml(attCode)}" data-attendance-activity="${escapeHtml(String(actId))}">Điểm danh</button>` : ""}`
+                : ""
+            }
+          </div>
+        `
+        : "";
+
       return `
         <article class="vol-notif-item ${item.isRead ? "" : "is-unread"}" data-read-notification="${escapeHtml(item._id)}">
-          <span class="vol-notif-item-icon"><i data-lucide="${item.isRead ? "bell" : "bell-ring"}"></i></span>
+          <span class="vol-notif-item-icon"><i data-lucide="${attCode ? "key-round" : item.isRead ? "bell" : "bell-ring"}"></i></span>
           <div class="vol-notif-item-copy">
             <strong>${escapeHtml(item.title || item.message)}</strong>
             ${item.title ? `<p>${escapeHtml(item.message)}</p>` : ""}
+            ${codeBarHtml}
             <small>${escapeHtml(senderName)}${item.activity?.title ? ` · ${escapeHtml(item.activity.title)}` : ""} · ${escapeHtml(formatDate(item.createdAt))}</small>
           </div>
           ${item.isRead ? "" : '<span class="vol-notif-dot" aria-label="Chưa đọc"></span>'}
@@ -1619,6 +1932,44 @@
     }).join("");
 
     window.lucide?.createIcons();
+    tickVolunteerCountdowns();
+  }
+
+  function tickVolunteerCountdowns() {
+    const now = Date.now();
+    document.querySelectorAll("[data-vol-countdown]").forEach(el => {
+      const iso = el.dataset.volCountdown || "";
+      if (!iso) return;
+      const target = new Date(iso).getTime();
+      if (Number.isNaN(target)) return;
+      const diffSec = Math.max(0, Math.floor((target - now) / 1000));
+      const prefix = el.dataset.countdownPrefix || "";
+      const expiredText = el.dataset.countdownExpired || "Đã hết hạn";
+
+      if (diffSec <= 0) {
+        el.textContent = expiredText;
+        el.classList.remove("is-open", "is-warn");
+        el.classList.add("is-closed");
+        const bar = el.closest(".vol-notif-code-bar");
+        if (bar) {
+          bar.classList.remove("is-active");
+          bar.classList.add("is-expired");
+          bar.querySelectorAll("button").forEach(btn => {
+            btn.hidden = true;
+          });
+        }
+        el.dataset.volCountdown = "";
+        return;
+      }
+
+      const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
+      const ss = String(diffSec % 60).padStart(2, "0");
+      el.textContent = `${prefix}${mm}:${ss}`;
+      if (diffSec <= 60) {
+        el.classList.remove("is-open");
+        el.classList.add("is-warn");
+      }
+    });
   }
 
   async function markNotificationRead(notifId) {
@@ -2215,6 +2566,18 @@
         return;
       }
 
+      const openQrBtn = event.target.closest("[data-open-qr-scanner]");
+      if (openQrBtn) {
+        await openQrScanner(openQrBtn.dataset.openQrScanner || "");
+        return;
+      }
+
+      if (event.target.closest("[data-close-qr-scanner]")) {
+        stopQrScannerCamera();
+        document.getElementById("qr-scanner-dialog")?.close();
+        return;
+      }
+
       const checkinButton =
         event.target.closest("[data-vol-checkin]");
 
@@ -2226,21 +2589,40 @@
         return;
       }
 
-      const notifRow =
-        event.target.closest("[data-read-notification]");
-
-      if (notifRow) {
-        await markNotificationRead(notifRow.dataset.readNotification);
+      const useCodeBtn = event.target.closest("[data-use-attendance-code]");
+      if (useCodeBtn) {
+        event.stopPropagation();
+        const code = useCodeBtn.dataset.useAttendanceCode || "";
+        const actId = useCodeBtn.dataset.attendanceActivity || "";
+        const notifPopover = document.getElementById("vol-notif-popover");
+        if (notifPopover) notifPopover.hidden = true;
+        if (actId) {
+          await showActivityDetails(actId);
+          const input = document.getElementById("vol-checkin-code");
+          if (input && code) {
+            input.value = code;
+            input.focus();
+          }
+        }
         return;
       }
 
       const copyBtn = event.target.closest("[data-copy-text]");
       if (copyBtn) {
+        event.stopPropagation();
         const text = copyBtn.dataset.copyText || "";
         if (text && navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(text).catch(() => {});
           showToast(`Đã sao chép: ${text}`);
         }
+        return;
+      }
+
+      const notifRow =
+        event.target.closest("[data-read-notification]");
+
+      if (notifRow) {
+        await markNotificationRead(notifRow.dataset.readNotification);
         return;
       }
     });
@@ -2264,9 +2646,12 @@
         window.clearTimeout(qrAmountTimer);
         qrAmountTimer = window.setTimeout(() => {
           const val = Number.parseInt(event.target.value, 10);
-          img.src = Number.isInteger(val) && val >= 10000
+          const nextUrl = Number.isInteger(val) && val >= 1000
             ? `${img.dataset.qrBase}?amount=${val}`
             : img.dataset.qrBase;
+          img.src = nextUrl;
+          const dl = document.getElementById("support-vietqr-download");
+          if (dl) dl.href = nextUrl;
         }, 350);
       }
     );
@@ -2296,6 +2681,23 @@
       toolbarLogo.classList.remove("is-spinning");
     });
 
+    // Máy quét QR điểm danh (tắt camera khi đóng, đổi camera, chọn ảnh QR)
+    const qrDialog = document.getElementById("qr-scanner-dialog");
+    qrDialog?.addEventListener("close", () => {
+      stopQrScannerCamera();
+      qrScannerState.busy = false;
+    });
+    document.getElementById("qr-switch-camera")?.addEventListener("click", () => {
+      qrScannerState.facingMode =
+        qrScannerState.facingMode === "environment" ? "user" : "environment";
+      startQrScannerCamera();
+    });
+    document.getElementById("qr-image-file")?.addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (file) await decodeQrFromUploadedImage(file);
+    });
+
     // Đóng dialog khi bấm bên ngoài nội dung
     document.querySelectorAll("dialog").forEach(dialog => {
       dialog.addEventListener("click", event => {
@@ -2319,6 +2721,7 @@
 
     await refreshDashboard();
 
+    window.setInterval(tickVolunteerCountdowns, 1000);
     window.lucide?.createIcons();
   }
 

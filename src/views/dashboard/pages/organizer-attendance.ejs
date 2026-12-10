@@ -49,14 +49,62 @@
         <div class="vol-qr-image-box">
           <img src="<%= paths.organizer.attendanceQr(selectedActivity._id) %>?t=<%= encodeURIComponent(selectedActivity.attendanceToken || '') %>" alt="Mã QR điểm danh <%= selectedActivity.title %>">
         </div>
-        <small class="vol-field-hint">Mã phiên: <strong><%= (selectedActivity.attendanceToken || "").slice(0, 10).toUpperCase() %></strong></small>
+        <small class="vol-field-hint" style="display:block;margin-top:4px;">Tình nguyện viên quét trực tiếp bằng Camera điện thoại, Zalo hoặc nút <strong>Quét QR điểm danh</strong> trên web.</small>
         <div class="vol-qr-actions">
           <a class="vol-button vol-button-muted" href="<%= paths.organizer.attendanceQr(selectedActivity._id) %>" download="qr-diem-danh-<%= selectedActivity._id %>.png">
             <i data-lucide="download"></i>Tải ảnh QR
           </a>
           <form action="<%= paths.organizer.attendanceRegenQr(selectedActivity._id) %>" method="post">
-            <button type="submit" class="vol-button vol-button-primary">
+            <button type="submit" class="vol-button vol-button-muted">
               <i data-lucide="refresh-cw"></i>Làm mới mã QR
+            </button>
+          </form>
+        </div>
+
+        <%
+          const sessionCode = String(selectedActivity.attendanceSessionCode || "").trim().toUpperCase();
+          const sessionExpiresMs = selectedActivity.attendanceSessionExpiresAt ? new Date(selectedActivity.attendanceSessionExpiresAt).getTime() : 0;
+          const isSessionActive = Boolean(sessionCode && sessionExpiresMs > Date.now());
+          const sessionRemainingSec = isSessionActive ? Math.max(0, Math.floor((sessionExpiresMs - Date.now()) / 1000)) : 0;
+          const fmtMinSec = (sec) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+        %>
+        <div class="vol-session-code-box <%= isSessionActive ? 'is-active' : 'is-expired' %>" data-session-code-box>
+          <div class="vol-session-code-head">
+            <span class="vol-section-kicker" style="margin:0;">Mã phiên 10 ký tự (10 phút)</span>
+            <span
+              class="vol-status-chip vol-num-tabular <%= isSessionActive ? 'is-open' : 'is-offline' %>"
+              data-countdown-expires="<%= isSessionActive ? new Date(sessionExpiresMs).toISOString() : '' %>"
+              data-countdown-prefix="Còn "
+              data-countdown-expired="Đã hết hạn">
+              <%= isSessionActive ? `Còn ${fmtMinSec(sessionRemainingSec)}` : (sessionCode ? "Đã hết hạn" : "Chưa gửi mã") %>
+            </span>
+          </div>
+
+          <% if (sessionCode) { %>
+            <div class="vol-session-code-display">
+              <strong class="vol-num-tabular" data-session-code-value><%= sessionCode %></strong>
+              <% if (isSessionActive) { %>
+                <button type="button" class="vol-mini-btn" data-copy-session-code="<%= sessionCode %>">
+                  <i data-lucide="copy"></i>Sao chép
+                </button>
+              <% } %>
+            </div>
+            <small class="vol-field-hint" data-session-code-hint>
+              <% if (isSessionActive) { %>
+                Mã đã gửi vào Thông báo của tất cả TNV đã duyệt. Hết 10 phút mã sẽ tự động ngừng hiệu lực.
+              <% } else { %>
+                Mã phiên gần nhất đã hết hạn sau 10 phút. Nhấn nút bên dưới để phát mã mới cho tình nguyện viên.
+              <% } %>
+            </small>
+          <% } else { %>
+            <small class="vol-field-hint" data-session-code-hint>
+              Nhấn nút bên dưới để tạo mã phiên 10 ký tự (hiệu lực 10 phút) và gửi ngay vào Thông báo của tình nguyện viên đã duyệt.
+            </small>
+          <% } %>
+
+          <form action="<%= paths.organizer.attendanceSendCode(selectedActivity._id) %>" method="post" style="margin-top:10px;">
+            <button type="submit" class="vol-button vol-button-primary" style="width:100%;justify-content:center;">
+              <i data-lucide="send"></i><%= sessionCode ? "Gửi mã điểm danh mới (10 phút)" : "Gửi mã điểm danh cho TNV (10 phút)" %>
             </button>
           </form>
         </div>
