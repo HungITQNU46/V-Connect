@@ -4,6 +4,7 @@ const path = require("path");
 const express = require("express");
 const connectDatabase = require("./src/config/database");
 const routes = require("./src/routes");
+const paths = require("./src/utils/routePaths");
 const errorMiddleware = require("./src/middleware/errorMiddleware");
 
 const app = express();
@@ -12,6 +13,8 @@ app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "src", "views"));
 
+// Cho phép payload lớn hơn (tối đa 25MB) riêng cho endpoint nộp hồ sơ KYC (nhiều ảnh/PDF)
+app.use(paths.organizer.verification, express.json({ limit: "25mb" }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use("/uploads/images", express.static(path.join(__dirname, "uploads", "images")));

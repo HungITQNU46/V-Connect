@@ -2022,9 +2022,21 @@ module.exports = {
       let nonProfitCommitted = Boolean(body.nonProfitCommitted);
 
       if (typeConfig.requiresSocialLink) {
-        if (!/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(socialLink)) {
+        if (socialLink && !/^https?:\/\//i.test(socialLink)) {
+          socialLink = `https://${socialLink}`;
+        }
+        let validSocialUrl = false;
+        try {
+          const parsedUrl = new URL(socialLink);
+          validSocialUrl =
+            (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") &&
+            Boolean(parsedUrl.hostname && parsedUrl.hostname.includes("."));
+        } catch {
+          validSocialUrl = false;
+        }
+        if (!validSocialUrl) {
           return res.status(400).json({
-            error: "Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (bắt đầu bằng https:// hoặc http://)."
+            error: "Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (ví dụ: https://facebook.com/ten-nhom)."
           });
         }
       } else {

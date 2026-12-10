@@ -95,7 +95,7 @@ organizer.post(`/${o.settings}`, dashboardController.updateOrganizerSettings);
 organizer.get(`/${o.settings}/${o.settingsPassword}`, (req, res) => res.redirect(`${paths.organizer.settings}#doi-mat-khau`));
 organizer.post(`/${o.settings}/${o.settingsPassword}`, dashboardController.updateOrganizerPassword);
 organizer.get(`/${o.verification}`, organizerController.verificationPage);
-organizer.post(`/${o.verification}`, express.json({ limit: "22mb" }), organizerController.submitVerification);
+organizer.post(`/${o.verification}`, organizerController.submitVerification);
 organizer.get(`/${o.verification}/${o.verificationFile}/:slot`, organizerController.viewVerificationFile);
 
 // Backward-compatible redirects for previous organizer paths

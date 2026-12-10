@@ -799,6 +799,100 @@
           reader.readAsDataURL(file);
         });
 
+      const detectKycMime = (file) => {
+        const raw = String(file.type || "").toLowerCase();
+        if (raw === "image/jpg") return "image/jpeg";
+        if (allowedMimes.includes(raw)) return raw;
+        const name = String(file.name || "").toLowerCase();
+        if (name.endsWith(".pdf")) return "application/pdf";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name.endsWith(".png")) return "image/png";
+        return raw;
+      };
+
+      const prepareKycFile = async (file, mime) => {
+        const rawDataUrl = await readFileAsDataUrl(file);
+        // Nếu là PDF hoặc ảnh nhỏ (<= 700KB), giữ nguyên file gốc
+        if (mime === "application/pdf" || file.size <= 700 * 1024) {
+          return {
+            fileName: file.name,
+            mimeType: mime,
+            sizeBytes: file.size,
+            dataUrl: rawDataUrl
+          };
+        }
+        // Tự động nén ảnh dung lượng lớn (từ điện thoại) xuống tối đa 1800px để tải nhanh & không vượt giới hạn lưu trữ
+        try {
+          const compressed = await new Promise((resolve, reject) => {
+            const objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxSide = 1800;
+                const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) {
+                  URL.revokeObjectURL(objectUrl);
+                  reject(new Error("Canvas unavailable"));
+                  return;
+                }
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                const outUrl = canvas.toDataURL("image/jpeg", 0.85);
+                URL.revokeObjectURL(objectUrl);
+                resolve(outUrl);
+              } catch (err) {
+                URL.revokeObjectURL(objectUrl);
+                reject(err);
+              }
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(objectUrl);
+              reject(new Error("Image decode failed"));
+            };
+            img.src = objectUrl;
+          });
+          if (compressed && compressed.length < rawDataUrl.length) {
+            const approxBytes = Math.round(((compressed.split(",")[1] || "").length * 3) / 4);
+            return {
+              fileName: file.name.replace(/\.png$/i, ".jpg"),
+              mimeType: "image/jpeg",
+              sizeBytes: approxBytes,
+              dataUrl: compressed
+            };
+          }
+        } catch {
+          // fallback to original image
+        }
+        return {
+          fileName: file.name,
+          mimeType: mime,
+          sizeBytes: file.size,
+          dataUrl: rawDataUrl
+        };
+      };
+
+      const normalizeSocialUrl = (raw) => {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) return "";
+        const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+        try {
+          const parsed = new URL(withProto);
+          if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.includes(".")) {
+            return withProto;
+          }
+        } catch {
+          // invalid URL
+        }
+        return "";
+      };
+
       const getSelectedType = () => {
         const checked = kycForm.querySelector('input[name="organizationType"]:checked');
         return checked ? checked.value : "legal_entity";
@@ -894,7 +988,7 @@
             const file = e.target.files?.[0];
             if (!file) return;
             showError("");
-            const mime = file.type === "image/jpg" ? "image/jpeg" : file.type;
+            const mime = detectKycMime(file);
             if (!allowedMimes.includes(mime)) {
               showError(`Tệp "${file.name}" không đúng định dạng. Chỉ hỗ trợ PDF, JPG, PNG.`);
               e.target.value = "";
@@ -906,13 +1000,8 @@
               return;
             }
             try {
-              const dataUrl = await readFileAsDataUrl(file);
-              uploadedFiles[docDef.slot] = {
-                fileName: file.name,
-                mimeType: mime,
-                sizeBytes: file.size,
-                dataUrl
-              };
+              const prepared = await prepareKycFile(file, mime);
+              uploadedFiles[docDef.slot] = prepared;
               renderDynamicFields();
             } catch (err) {
               showError(err.message || "Không thể đọc tệp đã chọn.");
@@ -1019,13 +1108,21 @@
           }
         }
 
-        const socialLink = document.getElementById("kyc-social-link")?.value.trim() || "";
+        const socialInput = document.getElementById("kyc-social-link");
+        const rawSocialLink = socialInput?.value.trim() || "";
+        const socialLink = normalizeSocialUrl(rawSocialLink);
         const nonProfitCommitted = Boolean(document.getElementById("kyc-nonprofit-checkbox")?.checked);
 
-        if (typeMeta.requiresSocialLink && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(socialLink)) {
-          showError("Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (bắt đầu bằng https:// hoặc http://).");
-          document.getElementById("kyc-social-link")?.focus();
-          return;
+        if (typeMeta.requiresSocialLink) {
+          if (!socialLink) {
+            showError("Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (ví dụ: https://facebook.com/ten-nhom).");
+            socialInput?.focus({ preventScroll: true });
+            return;
+          }
+          if (socialInput && socialInput.value.trim() !== socialLink) {
+            socialInput.value = socialLink;
+            kycForm.dataset.draftSocialLink = socialLink;
+          }
         }
         if (typeMeta.requiresCommitment && !nonProfitCommitted) {
           showError("Vui lòng tích chọn cam kết hoạt động phi lợi nhuận và chịu trách nhiệm pháp lý.");
@@ -1034,7 +1131,8 @@
 
         if (submitBtn) {
           submitBtn.disabled = true;
-          submitBtn.querySelector("span").textContent = "Đang tải hồ sơ lên...";
+          const labelSpan = submitBtn.querySelector("span");
+          if (labelSpan) labelSpan.textContent = "Đang tải hồ sơ lên...";
         }
 
         try {
@@ -1050,7 +1148,13 @@
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) {
-            showError(data.error || "Không thể gửi hồ sơ xác minh. Vui lòng thử lại.");
+            const fallbackMsg =
+              response.status === 413
+                ? "Tổng dung lượng tệp tải lên quá lớn. Vui lòng chọn ảnh/tệp nhẹ hơn rồi thử lại."
+                : response.status === 401 || response.status === 403
+                  ? "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang và đăng nhập lại."
+                  : `Không thể gửi hồ sơ xác minh (mã lỗi ${response.status}). Vui lòng thử lại.`;
+            showError(data.error || fallbackMsg);
             return;
           }
           window.location.href = data.redirectUrl || window.location.pathname;
@@ -1059,7 +1163,8 @@
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.querySelector("span").textContent = "Gửi hồ sơ xác minh";
+            const labelSpan = submitBtn.querySelector("span");
+            if (labelSpan) labelSpan.textContent = "Gửi hồ sơ xác minh";
           }
         }
       });
