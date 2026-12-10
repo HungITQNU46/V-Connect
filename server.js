@@ -11,7 +11,7 @@ const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "src", "views"));
 
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use("/uploads/images", express.static(path.join(__dirname, "uploads", "images")));
 app.use(express.static(path.join(__dirname, "public")));
@@ -20,7 +20,7 @@ app.use("/", routes);
 app.use(errorMiddleware.notFound);
 app.use(errorMiddleware.handleError);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   try {

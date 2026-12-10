@@ -685,7 +685,9 @@ html[data-theme="dark"] .vol-back-home:hover {
 
 .vol-filter-bar {
   gap: 10px;
-  height: 58px;
+  min-height: 58px;
+  height: auto;
+  flex-wrap: wrap;
   box-sizing: border-box;
   margin-bottom: 16px;
   padding: 7px;
@@ -1068,6 +1070,11 @@ html[data-theme="dark"] .vol-back-home:hover {
   background: #fff5df;
 }
 
+.vol-status.is-rejected {
+  color: #b42332;
+  background: #fff0f1;
+}
+
 .vol-schedule-actions {
   display: flex;
   align-items: center;
@@ -1089,6 +1096,7 @@ html[data-theme="dark"] .vol-back-home:hover {
   font: inherit;
   font-size: 11px;
   font-weight: 750;
+  text-decoration: none;
 }
 
 .vol-detail-button svg {
@@ -1499,7 +1507,7 @@ html[data-theme="dark"] .vol-back-home:hover {
 
 .vol-journey-toolbar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
   align-items: stretch;
   margin-bottom: 16px;
@@ -1705,6 +1713,24 @@ html[data-theme="dark"] .vol-back-home:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.vol-journey-list-heading > div > strong {
+  display: block;
+  margin-top: 5px;
+  color: #64746a;
+  font-size: 11px;
+}
+
+#journey-badge-card > strong {
+  display: block;
+  margin: 14px 0 0;
+  color: #64746a;
+  font-size: 11px;
+}
+
+.vol-journey-lists .vol-badges {
+  margin-top: 0;
 }
 
 .vol-journey-lists:has(.vol-journey-list-card[hidden]) {
@@ -2390,8 +2416,9 @@ html[data-theme="dark"] .vol-back-home:hover {
 }
 
 .vol-dialog {
-  width: min(560px, calc(100% - 28px));
-  max-height: min(86vh, 760px);
+  width: min(640px, calc(100% - 32px));
+  max-height: min(90vh, 780px);
+  overflow-y: auto;
   padding: 0;
   color: #26382d;
   background: white;
@@ -2527,6 +2554,135 @@ html[data-theme="dark"] .vol-back-home:hover {
   margin-top: 19px;
   padding-top: 15px;
   border-top: 1px solid #edf1ed;
+}
+
+#profile-dialog {
+  font-family: "Times New Roman", Times, serif;
+  line-height: 1.5;
+  border-color: #d7e8dc;
+  border-radius: 22px;
+}
+
+#profile-dialog .vol-dialog-form {
+  padding: 30px;
+}
+
+#profile-dialog .vol-dialog-heading {
+  margin-bottom: 22px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e8f0ea;
+}
+
+#profile-dialog .vol-dialog-heading h2 {
+  margin-top: 6px;
+  color: #173d2b;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+#profile-dialog .vol-section-kicker {
+  color: #16835c;
+  font-size: 12px;
+  letter-spacing: .08em;
+}
+
+#profile-dialog .vol-profile-avatar-row {
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 15px;
+  background: #f5faf6;
+  border: 1px solid #e8f0ea;
+  border-radius: 14px;
+}
+
+#profile-dialog .vol-profile-avatar-row > img,
+#profile-dialog .vol-avatar-large {
+  width: 60px;
+  height: 60px;
+}
+
+#profile-dialog .vol-upload-button {
+  min-height: 40px;
+  padding: 0 15px;
+  font-size: 14px;
+}
+
+#profile-dialog .vol-profile-avatar-row > small {
+  color: #718078;
+  font-size: 12px;
+}
+
+#profile-dialog .vol-form-grid {
+  gap: 16px;
+}
+
+#profile-dialog .vol-form-grid label {
+  gap: 8px;
+  color: #40594a;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-form-grid input,
+#profile-dialog .vol-form-grid select {
+  min-height: 48px;
+  padding: 0 14px;
+  border-color: #dce8df;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-form-grid input:focus,
+#profile-dialog .vol-form-grid select:focus {
+  border-color: #31a874;
+  box-shadow: 0 0 0 3px #31a87420;
+}
+
+#profile-dialog .vol-choice-group {
+  margin-top: 20px;
+}
+
+#profile-dialog .vol-choice-group legend {
+  margin-bottom: 10px;
+  color: #40594a;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-choice-list {
+  gap: 9px;
+}
+
+#profile-dialog .vol-choice-list label {
+  gap: 8px;
+  padding: 9px 12px;
+  color: #52675a;
+  background: #f4f8f4;
+  border: 1px solid #e5eee7;
+  border-radius: 10px;
+  font-size: 13px;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+#profile-dialog .vol-choice-list label:has(input:checked) {
+  color: #17613f;
+  background: #eaf6ee;
+  border-color: #b9ddc6;
+}
+
+#profile-dialog .vol-choice-list input {
+  width: 15px;
+  height: 15px;
+}
+
+#profile-dialog .vol-dialog-actions {
+  gap: 11px;
+  margin-top: 24px;
+  padding-top: 18px;
+}
+
+#profile-dialog .vol-button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
 .vol-button-muted {
@@ -3119,6 +3275,39 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
   .vol-dialog-content {
     padding: 17px;
   }
+
+  #profile-dialog .vol-dialog-form {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  #profile-dialog .vol-dialog-form {
+    padding: 19px;
+  }
+
+  #profile-dialog .vol-dialog-heading h2 {
+    font-size: 21px;
+  }
+
+  #profile-dialog .vol-profile-avatar-row {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  #profile-dialog .vol-profile-avatar-row > small {
+    flex-basis: 100%;
+    margin-left: 69px;
+  }
+
+  #profile-dialog .vol-form-grid label,
+  #profile-dialog .vol-choice-group legend {
+    font-size: 14px;
+  }
+
+  #profile-dialog .vol-choice-list label {
+    font-size: 12px;
+  }
 }
 
 /* --- Admin/Organizer views extra classes --- */
@@ -3622,4 +3811,171 @@ html[data-theme="dark"] .vol-scope-list li {
 
 html[data-theme="dark"] .vol-scope-list li svg {
   color: #6ee7b7;
+}
+/* ===== Card hoạt động: ảnh bìa + giao diện giống mẫu =====
+   Dán vào CUỐI public/css/volunteer-dashboard.css
+   (xóa các đoạn CSS cũ mình đã đưa trước đó để tránh đè nhau) */
+
+.vol-activity-card {
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.vol-activity-banner:has(.vol-activity-cover) {
+  min-height: 200px;
+  padding: 14px;
+}
+
+.vol-activity-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vol-activity-banner:has(.vol-activity-cover)::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0) 35%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
+}
+
+.vol-activity-banner:has(.vol-activity-cover)::after {
+  display: none;
+}
+
+/* Nhãn danh mục: chữ trắng, không nền */
+.vol-activity-banner:has(.vol-activity-cover) .vol-activity-tags .vol-pill:first-child {
+  padding-left: 0;
+  color: #fff;
+  font-weight: 800;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* Pill trạng thái: trắng, chữ cam, có icon lửa */
+.vol-activity-banner:has(.vol-activity-cover) .vol-pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  background: #fff;
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.vol-pill-status svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Tên tổ chức + dấu tích */
+.vol-activity-meta {
+  justify-content: flex-start;
+  gap: 6px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.vol-activity-meta svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.vol-activity-meta .vol-verified {
+  color: #bbf7d0;
+}
+
+/* Thân card */
+.vol-activity-body h3 {
+  min-height: 0;
+  margin-bottom: 8px;
+}
+
+.vol-skill-tags span {
+  padding: 6px 12px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+/* Tiến độ màu cam */
+.vol-activity-progress .vol-progress-label span {
+  font-weight: 700;
+}
+
+.vol-activity-progress .vol-progress-label strong {
+  color: #ea580c;
+}
+
+.vol-activity-progress .vol-progress-track {
+  background: #f1f5f9;
+}
+
+.vol-activity-progress .vol-progress-track span {
+  background: #f97316;
+}
+
+/* Nút */
+.vol-card-actions button:first-child {
+  color: #1e293b;
+  font-weight: 800;
+  background: #f1f5f9;
+}
+
+.vol-card-actions button:last-child:not(.is-registered):not(:disabled) {
+  color: #fff;
+  font-weight: 800;
+  background: #059669;
+}
+/* Khung ảnh cố định chiều cao như mẫu */
+.vol-activity-banner:has(.vol-activity-cover) {
+  height: 200px;
+  min-height: 200px;
+  padding: 16px 18px;
+}
+
+/* Ảnh hơi tối, hơi dịu màu */
+.vol-activity-cover {
+  filter: brightness(0.82) saturate(0.95);
+}
+
+/* Lớp phủ tối đều + đậm dần ở đáy để chữ dễ đọc */
+.vol-activity-banner:has(.vol-activity-cover)::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.30) 0%,
+    rgba(15, 23, 42, 0.18) 45%,
+    rgba(15, 23, 42, 0.60) 100%
+  );
+}
+
+/* Viền và đổ bóng nhẹ cho card */
+.vol-activity-card {
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* Thân card thoáng hơn như mẫu */
+.vol-activity-body {
+  padding: 22px 24px 24px;
 }

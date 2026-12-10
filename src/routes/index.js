@@ -8,6 +8,8 @@ const postController = require("../controllers/postController");
 const volunteerController = require("../controllers/volunteerController");
 const authMiddleware = require("../middleware/authMiddleware");
 const dashboardRoutes = require("./dashboardRoutes");
+const volunteerApiRoutes = require("./volunteerApiRoutes");
+const organizerApiRoutes = require("./organizerApiRoutes");
 
 const router = express.Router();
 
@@ -17,6 +19,8 @@ router.get("/volunteer", authMiddleware.requireRole("volunteer"), volunteerContr
 router.get("/volunteer/attendance/:activityId/qr.png", volunteerController.attendanceQr);
 router.get("/volunteer/donation/:campaignId/qr.png", volunteerController.donationQr);
 router.use("/auth", authRoutes);
+router.use("/api/volunteer", volunteerApiRoutes);
+router.use("/api/organizer", organizerApiRoutes);
 router.use("/admin", authMiddleware.requireRole("admin"), dashboardRoutes.admin);
 router.use("/organizer", authMiddleware.requireRole("organizer"), dashboardRoutes.organizer);
 router.use("/users", userRoutes);

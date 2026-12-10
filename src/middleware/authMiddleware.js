@@ -21,7 +21,7 @@ function attachUser(req, res, next) {
   if (!session) return next();
 
   User.findById(session.userId)
-    .select("name email role organizationName phone")
+    .select("name email role organizationName phone avatar volunteerProfile")
     .then((user) => {
       if (user) req.user = user;
       next();

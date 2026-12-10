@@ -1,5 +1,17 @@
 const mongoose = require("mongoose");
 
+const volunteerProfileSchema = new mongoose.Schema(
+  {
+    region: { type: String, trim: true, maxlength: 120 },
+    skills: [{ type: String, trim: true, maxlength: 80 }],
+    interests: [{ type: String, trim: true, maxlength: 80 }],
+    availability: [{ type: String, trim: true, maxlength: 80 }],
+    availableRegions: [{ type: String, trim: true, maxlength: 120 }],
+    verifiedSkills: [{ type: String, trim: true, maxlength: 80 }]
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -13,7 +25,8 @@ const userSchema = new mongoose.Schema(
     organizationName: { type: String, trim: true },
     phone: { type: String, trim: true },
     avatar: String,
-    bio: String
+    bio: String,
+    volunteerProfile: { type: volunteerProfileSchema, default: () => ({}) }
   },
   { timestamps: true }
 );
