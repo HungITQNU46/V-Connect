@@ -78,22 +78,21 @@
       <span>Khi Ban tổ chức mới nộp hồ sơ xác minh (KYC), hồ sơ sẽ xuất hiện tại đây để bạn kiểm tra và phê duyệt.</span>
     </div>
   <% } else { %>
-    <div class="vol-table-wrap">
+    <div class="vol-table-wrap vol-kyc-table-scroll">
       <table class="vol-kyc-admin-table">
-        <colgroup>
-          <col style="width: 24%">
-          <col style="width: 24%">
-          <col style="width: 26%">
-          <col style="width: 14%">
-          <col style="width: 12%">
-        </colgroup>
         <thead>
           <tr>
-            <th>Ban tổ chức &amp; Đại diện</th>
-            <th>Loại hình &amp; Thông tin thêm</th>
-            <th>Tài liệu minh chứng (Xem trước)</th>
-            <th>Trạng thái &amp; Ngày nộp</th>
-            <th>Xét duyệt</th>
+            <th class="vol-kyc-th-org">Ban tổ chức</th>
+            <th class="vol-kyc-th-rep">Người đại diện</th>
+            <th class="vol-kyc-th-email">Email</th>
+            <th class="vol-kyc-th-phone">Số điện thoại</th>
+            <th class="vol-kyc-th-type">Loại hình</th>
+            <th class="vol-kyc-th-link">Link hoạt động</th>
+            <th class="vol-kyc-th-commit">Cam kết</th>
+            <th class="vol-kyc-th-docs">Tài liệu minh chứng</th>
+            <th class="vol-kyc-th-date">Ngày nộp</th>
+            <th class="vol-kyc-th-status">Trạng thái</th>
+            <th class="vol-kyc-th-actions">Xét duyệt</th>
           </tr>
         </thead>
         <tbody>
@@ -106,52 +105,59 @@
               const validAvatar = safeAvatar(org.avatar) ? org.avatar : "";
               const typeMeta = kycTypes[app.organizationType] || { shortLabel: app.organizationType, title: app.organizationType };
               const typeIndex = Object.keys(kycTypes).indexOf(app.organizationType) + 1;
+              const hasPhone = Boolean(org.phone && !String(org.phone).includes("@"));
+              const decisionValue = app.status === "verified" ? "verified" : app.status === "rejected" ? "reject" : "";
+              const selectTone = app.status === "verified" ? "is-verified" : app.status === "rejected" ? "is-rejected" : "is-pending";
             %>
             <tr>
-              <td class="vol-kyc-col-org">
+              <td class="vol-kyc-td-org">
                 <div class="vol-user-cell vol-kyc-org-cell">
                   <span class="vol-table-avatar is-org">
                     <span class="vol-avatar-initials"><%= initials %></span>
                     <% if (validAvatar) { %><img src="<%= validAvatar %>" alt="" onerror="this.remove()"><% } %>
                   </span>
-                  <div class="vol-user-meta vol-kyc-org-meta">
-                    <span class="vol-primary-cell vol-kyc-org-name"><%= orgName %></span>
-                    <div class="vol-kyc-contact-line">
-                      <span>Đại diện: <strong><%= repName %></strong></span>
-                    </div>
-                    <div class="vol-kyc-contact-line" title="<%= org.email %>">
-                      <i data-lucide="mail"></i>
-                      <span class="vol-kyc-truncate"><%= org.email %></span>
-                    </div>
-                    <% if (org.phone && !String(org.phone).includes("@")) { %>
-                      <div class="vol-kyc-contact-line vol-num-tabular">
-                        <i data-lucide="phone"></i>
-                        <span><%= org.phone %></span>
-                      </div>
-                    <% } %>
-                  </div>
+                  <span class="vol-primary-cell vol-kyc-org-name"><%= orgName %></span>
                 </div>
               </td>
 
-              <td class="vol-kyc-col-type">
-                <div class="vol-kyc-type-stack">
-                  <span class="vol-status-chip is-done vol-kyc-type-badge">Loại <%= typeIndex || 1 %> · <%= typeMeta.shortLabel %></span>
-                  <% if (app.socialLink) { %>
-                    <div class="vol-kyc-extra-line vol-kyc-link-line">
-                      <i data-lucide="globe"></i>
-                      <a href="<%= app.socialLink %>" target="_blank" rel="noopener noreferrer" class="vol-kyc-social-link" title="<%= app.socialLink %>"><%= app.socialLink.replace(/^https?:\/\/(www\.)?/i, "") %></a>
-                    </div>
-                  <% } %>
-                  <% if (app.nonProfitCommitted) { %>
-                    <div class="vol-kyc-extra-line is-ok">
-                      <i data-lucide="shield-check"></i>
-                      <span>Đã cam kết phi lợi nhuận &amp; chịu trách nhiệm pháp lý</span>
-                    </div>
-                  <% } %>
-                </div>
+              <td class="vol-kyc-td-rep">
+                <span class="vol-kyc-cell-text"><%= repName || "—" %></span>
               </td>
 
-              <td class="vol-kyc-col-docs">
+              <td class="vol-kyc-td-email">
+                <span class="vol-kyc-cell-muted vol-kyc-truncate" title="<%= org.email || '' %>"><%= org.email || "—" %></span>
+              </td>
+
+              <td class="vol-kyc-td-phone">
+                <span class="vol-kyc-cell-muted vol-num-tabular"><%= hasPhone ? org.phone : "—" %></span>
+              </td>
+
+              <td class="vol-kyc-td-type">
+                <span class="vol-status-chip is-done vol-kyc-type-badge">Loại <%= typeIndex || 1 %> · <%= typeMeta.shortLabel %></span>
+              </td>
+
+              <td class="vol-kyc-td-link">
+                <% if (app.socialLink) { %>
+                  <a href="<%= app.socialLink %>" target="_blank" rel="noopener noreferrer" class="vol-kyc-social-pill" title="<%= app.socialLink %>">
+                    <i data-lucide="globe"></i>
+                    <span><%= app.socialLink.replace(/^https?:\/\/(www\.)?/i, "") %></span>
+                  </a>
+                <% } else { %>
+                  <span class="vol-kyc-empty-dash">—</span>
+                <% } %>
+              </td>
+
+              <td class="vol-kyc-td-commit">
+                <% if (app.nonProfitCommitted) { %>
+                  <span class="vol-status-chip is-open vol-kyc-commit-chip" title="Đã cam kết hoạt động phi lợi nhuận và chịu trách nhiệm pháp lý">
+                    <i data-lucide="shield-check"></i>Đã cam kết
+                  </span>
+                <% } else { %>
+                  <span class="vol-kyc-empty-dash">—</span>
+                <% } %>
+              </td>
+
+              <td class="vol-kyc-td-docs">
                 <div class="vol-kyc-doc-list">
                   <% (app.documents || []).forEach((doc) => { %>
                     <button
@@ -169,40 +175,43 @@
                 </div>
               </td>
 
-              <td class="vol-kyc-col-status">
-                <div class="vol-kyc-status-stack">
-                  <span class="vol-status-chip <%= app.status === 'verified' ? 'is-open' : app.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
-                    <%= app.status === "verified" ? "Đã xác minh" : app.status === "rejected" ? "Từ chối" : "Chờ duyệt" %>
-                  </span>
-                  <div class="vol-status-sub vol-num-tabular">Nộp: <%= formatDateTimeVi(app.submittedAt) %></div>
-                  <% if (app.status === "rejected" && app.rejectionReason) { %>
-                    <div class="vol-status-sub is-danger">Lý do: <%= app.rejectionReason %></div>
-                  <% } else if (app.status === "verified" && app.reviewedAt) { %>
-                    <div class="vol-status-sub vol-num-tabular">Duyệt: <%= formatDateVi(app.reviewedAt) %></div>
+              <td class="vol-kyc-td-date">
+                <div class="vol-kyc-date-stack vol-num-tabular">
+                  <span><%= formatDateTimeVi(app.submittedAt) %></span>
+                  <% if (app.status === "verified" && app.reviewedAt) { %>
+                    <small>Duyệt: <%= formatDateVi(app.reviewedAt) %></small>
                   <% } %>
                 </div>
               </td>
 
-              <td class="vol-kyc-col-actions">
-                <div class="vol-kyc-action-group">
-                  <% if (app.status !== "verified") { %>
-                    <form action="<%= paths.admin.kycApprove(app._id) %>" method="post" onsubmit="return confirm('Phê duyệt hồ sơ xác minh của <%= orgName %>?');">
-                      <button type="submit" class="vol-mini-btn is-approve vol-kyc-btn">
-                        <i data-lucide="check-circle-2"></i>Phê duyệt
-                      </button>
-                    </form>
-                  <% } %>
-                  <% if (app.status !== "rejected") { %>
-                    <button
-                      type="button"
-                      class="vol-mini-btn is-reject vol-kyc-btn"
-                      data-open-kyc-reject
-                      data-reject-action="<%= paths.admin.kycReject(app._id) %>"
-                      data-reject-org="<%= orgName %>">
-                      <i data-lucide="x-circle"></i>Từ chối
-                    </button>
+              <td class="vol-kyc-td-status">
+                <div class="vol-kyc-status-stack">
+                  <span class="vol-status-chip <%= app.status === 'verified' ? 'is-open' : app.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                    <%= app.status === "verified" ? "Đã xác minh" : app.status === "rejected" ? "Từ chối" : "Chờ duyệt" %>
+                  </span>
+                  <% if (app.status === "rejected" && app.rejectionReason) { %>
+                    <div class="vol-status-sub is-danger" title="<%= app.rejectionReason %>">Lý do: <%= app.rejectionReason %></div>
                   <% } %>
                 </div>
+              </td>
+
+              <td class="vol-kyc-td-actions">
+                <select
+                  class="vol-kyc-decision-select <%= selectTone %>"
+                  aria-label="Xét duyệt hồ sơ của <%= orgName %>"
+                  data-kyc-decision-select
+                  data-current-status="<%= app.status %>"
+                  data-prev-value="<%= decisionValue %>"
+                  data-approve-action="<%= paths.admin.kycApprove(app._id) %>"
+                  data-reject-action="<%= paths.admin.kycReject(app._id) %>"
+                  data-org-name="<%= orgName %>">
+                  <% if (app.status === "pending") { %>
+                    <option value="" selected disabled>Chờ duyệt</option>
+                  <% } %>
+                  <option value="approve">Phê duyệt</option>
+                  <option value="verified" <%= app.status === "verified" ? "selected" : "" %>>Đã xác minh</option>
+                  <option value="reject" <%= app.status === "rejected" ? "selected" : "" %>>Từ chối</option>
+                </select>
               </td>
             </tr>
           <% }) %>

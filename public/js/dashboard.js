@@ -716,13 +716,42 @@
   }
 
   // =========================================================================
-  // ADMIN KYC REJECT MODAL (mandatory reason + quick presets)
+  // ADMIN KYC REJECT MODAL & DECISION DROPDOWN (Phê duyệt / Đã xác minh / Từ chối)
   // =========================================================================
   const kycRejectDialog = document.getElementById("admin-kyc-reject-dialog");
   if (kycRejectDialog) {
     const rejectForm = document.getElementById("admin-kyc-reject-form");
     const rejectOrgLabel = document.getElementById("kyc-reject-org-label");
     const rejectInput = document.getElementById("kyc-reject-reason-input");
+    let pendingDecisionSelect = null;
+    let isSubmittingReject = false;
+
+    const resetPendingSelect = () => {
+      if (pendingDecisionSelect && !isSubmittingReject) {
+        pendingDecisionSelect.value = pendingDecisionSelect.dataset.prevValue ?? "";
+      }
+      pendingDecisionSelect = null;
+      isSubmittingReject = false;
+    };
+
+    const openRejectModal = (actionUrl, orgName, triggerSelect = null) => {
+      if (!rejectForm) return;
+      pendingDecisionSelect = triggerSelect;
+      isSubmittingReject = false;
+      rejectForm.action = actionUrl || "";
+      if (rejectOrgLabel) {
+        rejectOrgLabel.textContent = `Tổ chức: ${orgName || ""}`;
+      }
+      if (rejectInput) rejectInput.value = "";
+      kycRejectDialog.showModal();
+      rejectInput?.focus();
+    };
+
+    rejectForm?.addEventListener("submit", () => {
+      isSubmittingReject = true;
+    });
+
+    kycRejectDialog.addEventListener("close", resetPendingSelect);
 
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -742,13 +771,43 @@
 
       const openBtn = target.closest("[data-open-kyc-reject]");
       if (openBtn && rejectForm) {
-        rejectForm.action = openBtn.dataset.rejectAction || "";
-        if (rejectOrgLabel) {
-          rejectOrgLabel.textContent = `Tổ chức: ${openBtn.dataset.rejectOrg || ""}`;
+        openRejectModal(openBtn.dataset.rejectAction, openBtn.dataset.rejectOrg, null);
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLSelectElement) || !target.matches("[data-kyc-decision-select]")) return;
+
+      const decision = target.value;
+      const prevValue = target.dataset.prevValue ?? "";
+      const currentStatus = target.dataset.currentStatus || "";
+      const orgName = target.dataset.orgName || "Ban tổ chức";
+
+      if (decision === "approve" || decision === "verified") {
+        if (currentStatus === "verified") {
+          target.value = "verified";
+          return;
         }
-        if (rejectInput) rejectInput.value = "";
-        kycRejectDialog.showModal();
-        rejectInput?.focus();
+        const confirmMsg =
+          decision === "verified"
+            ? `Xác nhận đánh dấu "Đã xác minh" cho hồ sơ của ${orgName}?`
+            : `Phê duyệt hồ sơ xác minh của ${orgName}?`;
+        if (!window.confirm(confirmMsg)) {
+          target.value = prevValue;
+          return;
+        }
+        target.classList.add("is-submitting");
+        const form = document.createElement("form");
+        form.method = "post";
+        form.action = target.dataset.approveAction || "";
+        document.body.appendChild(form);
+        form.submit();
+        return;
+      }
+
+      if (decision === "reject") {
+        openRejectModal(target.dataset.rejectAction, orgName, target);
       }
     });
 
