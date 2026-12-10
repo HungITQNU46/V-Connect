@@ -80,6 +80,13 @@
   <% } else { %>
     <div class="vol-table-wrap">
       <table class="vol-kyc-admin-table">
+        <colgroup>
+          <col style="width: 24%">
+          <col style="width: 24%">
+          <col style="width: 26%">
+          <col style="width: 14%">
+          <col style="width: 12%">
+        </colgroup>
         <thead>
           <tr>
             <th>Ban tổ chức &amp; Đại diện</th>
@@ -102,40 +109,46 @@
             %>
             <tr>
               <td class="vol-kyc-col-org">
-                <div class="vol-user-cell">
+                <div class="vol-user-cell vol-kyc-org-cell">
                   <span class="vol-table-avatar is-org">
                     <span class="vol-avatar-initials"><%= initials %></span>
                     <% if (validAvatar) { %><img src="<%= validAvatar %>" alt="" onerror="this.remove()"><% } %>
                   </span>
-                  <div class="vol-user-meta">
-                    <div class="vol-user-name-row">
-                      <span class="vol-primary-cell"><%= orgName %></span>
+                  <div class="vol-user-meta vol-kyc-org-meta">
+                    <span class="vol-primary-cell vol-kyc-org-name"><%= orgName %></span>
+                    <div class="vol-kyc-contact-line">
+                      <span>Đại diện: <strong><%= repName %></strong></span>
                     </div>
-                    <div class="vol-user-contact"><span>Đại diện: <strong><%= repName %></strong></span></div>
-                    <div class="vol-user-contact">
-                      <span><%= org.email %></span>
-                      <% if (org.phone && !String(org.phone).includes("@")) { %>
-                        <span class="vol-dot-sep">·</span>
-                        <span class="vol-num-tabular"><%= org.phone %></span>
-                      <% } %>
+                    <div class="vol-kyc-contact-line" title="<%= org.email %>">
+                      <i data-lucide="mail"></i>
+                      <span class="vol-kyc-truncate"><%= org.email %></span>
                     </div>
+                    <% if (org.phone && !String(org.phone).includes("@")) { %>
+                      <div class="vol-kyc-contact-line vol-num-tabular">
+                        <i data-lucide="phone"></i>
+                        <span><%= org.phone %></span>
+                      </div>
+                    <% } %>
                   </div>
                 </div>
               </td>
 
               <td class="vol-kyc-col-type">
-                <span class="vol-status-chip is-done">Loại <%= typeIndex || 1 %> · <%= typeMeta.shortLabel %></span>
-                <% if (app.socialLink) { %>
-                  <div class="vol-kyc-extra-line">
-                    <i data-lucide="globe"></i>
-                    <a href="<%= app.socialLink %>" target="_blank" rel="noopener noreferrer" class="vol-text-link"><%= app.socialLink %></a>
-                  </div>
-                <% } %>
-                <% if (app.nonProfitCommitted) { %>
-                  <div class="vol-kyc-extra-line is-ok">
-                    <i data-lucide="shield-check"></i>Đã cam kết phi lợi nhuận &amp; chịu trách nhiệm pháp lý
-                  </div>
-                <% } %>
+                <div class="vol-kyc-type-stack">
+                  <span class="vol-status-chip is-done vol-kyc-type-badge">Loại <%= typeIndex || 1 %> · <%= typeMeta.shortLabel %></span>
+                  <% if (app.socialLink) { %>
+                    <div class="vol-kyc-extra-line vol-kyc-link-line">
+                      <i data-lucide="globe"></i>
+                      <a href="<%= app.socialLink %>" target="_blank" rel="noopener noreferrer" class="vol-kyc-social-link" title="<%= app.socialLink %>"><%= app.socialLink.replace(/^https?:\/\/(www\.)?/i, "") %></a>
+                    </div>
+                  <% } %>
+                  <% if (app.nonProfitCommitted) { %>
+                    <div class="vol-kyc-extra-line is-ok">
+                      <i data-lucide="shield-check"></i>
+                      <span>Đã cam kết phi lợi nhuận &amp; chịu trách nhiệm pháp lý</span>
+                    </div>
+                  <% } %>
+                </div>
               </td>
 
               <td class="vol-kyc-col-docs">
@@ -157,15 +170,17 @@
               </td>
 
               <td class="vol-kyc-col-status">
-                <span class="vol-status-chip <%= app.status === 'verified' ? 'is-open' : app.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
-                  <%= app.status === "verified" ? "Đã xác minh" : app.status === "rejected" ? "Từ chối" : "Chờ duyệt" %>
-                </span>
-                <div class="vol-status-sub vol-num-tabular">Nộp: <%= formatDateTimeVi(app.submittedAt) %></div>
-                <% if (app.status === "rejected" && app.rejectionReason) { %>
-                  <div class="vol-status-sub is-danger">Lý do: <%= app.rejectionReason %></div>
-                <% } else if (app.status === "verified" && app.reviewedAt) { %>
-                  <div class="vol-status-sub vol-num-tabular">Duyệt: <%= formatDateVi(app.reviewedAt) %></div>
-                <% } %>
+                <div class="vol-kyc-status-stack">
+                  <span class="vol-status-chip <%= app.status === 'verified' ? 'is-open' : app.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                    <%= app.status === "verified" ? "Đã xác minh" : app.status === "rejected" ? "Từ chối" : "Chờ duyệt" %>
+                  </span>
+                  <div class="vol-status-sub vol-num-tabular">Nộp: <%= formatDateTimeVi(app.submittedAt) %></div>
+                  <% if (app.status === "rejected" && app.rejectionReason) { %>
+                    <div class="vol-status-sub is-danger">Lý do: <%= app.rejectionReason %></div>
+                  <% } else if (app.status === "verified" && app.reviewedAt) { %>
+                    <div class="vol-status-sub vol-num-tabular">Duyệt: <%= formatDateVi(app.reviewedAt) %></div>
+                  <% } %>
+                </div>
               </td>
 
               <td class="vol-kyc-col-actions">
