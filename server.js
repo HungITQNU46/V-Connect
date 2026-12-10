@@ -16,6 +16,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use("/uploads/images", express.static(path.join(__dirname, "uploads", "images")));
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/favicon.ico", (req, res) => res.redirect(302, "/favicon.svg"));
 
 app.use("/", routes);
 app.use(errorMiddleware.notFound);
