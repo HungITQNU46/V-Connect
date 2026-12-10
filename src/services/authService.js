@@ -34,7 +34,7 @@ module.exports = {
       email: email.toLowerCase(),
       passwordHash,
       role,
-      ...(role === "organizer" ? { organizationName, phone } : {})
+      ...(role === "organizer" ? { organizationName, phone, organizationStatus: "pending" } : {})
     });
   },
 

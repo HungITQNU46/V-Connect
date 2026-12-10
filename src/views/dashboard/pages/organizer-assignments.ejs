@@ -164,6 +164,7 @@
       <option value="approved" <%= statusFilter === "approved" ? "selected" : "" %>>Đã duyệt</option>
       <option value="completed" <%= statusFilter === "completed" ? "selected" : "" %>>Đã hoàn thành</option>
       <option value="rejected" <%= statusFilter === "rejected" ? "selected" : "" %>>Từ chối</option>
+      <option value="cancelled" <%= statusFilter === "cancelled" ? "selected" : "" %>>TNV đã hủy</option>
     </select>
   </label>
   <button type="submit" class="vol-button vol-button-primary">Lọc</button>
@@ -212,7 +213,14 @@
                 <div class="vol-cell-sub"><%= (reg.skills || []).length ? reg.skills.join(", ") : "Chưa khai báo" %></div>
               </td>
               <td>
-                <% if (reg.activity && reg.activity.tasks && reg.activity.tasks.length) { %>
+                <% if (reg.activity) { %>
+                  <%
+                    const actTasks = Array.isArray(reg.activity.tasks) ? reg.activity.tasks : [];
+                    const existingNames = new Set(actTasks.map((t) => String(t.name || "").trim().toLowerCase()));
+                    const extraPresets = (typeof standardTasks !== "undefined" ? standardTasks : []).filter(
+                      (name) => !existingNames.has(name.toLowerCase())
+                    );
+                  %>
                   <form action="<%= paths.organizer.assignmentAssign(reg._id) %>" method="post" class="vol-inline-assign">
                     <% if (selectedActivityId) { %>
                       <input type="hidden" name="filterActivityId" value="<%= selectedActivityId %>">
@@ -221,9 +229,20 @@
                       <input type="hidden" name="filterStatus" value="<%= statusFilter %>">
                     <% } %>
                     <select name="taskId" aria-label="Chọn đầu việc" data-auto-submit>
-                      <% reg.activity.tasks.forEach((t) => { %>
-                        <option value="<%= t._id %>" <%= String(reg.taskId) === String(t._id) ? "selected" : "" %>><%= t.name %></option>
-                      <% }) %>
+                      <% if (actTasks.length) { %>
+                        <optgroup label="Đầu việc của hoạt động">
+                          <% actTasks.forEach((t) => { %>
+                            <option value="<%= t._id %>" <%= String(reg.taskId) === String(t._id) ? "selected" : "" %>><%= t.name %></option>
+                          <% }) %>
+                        </optgroup>
+                      <% } %>
+                      <% if (extraPresets.length) { %>
+                        <optgroup label="Đầu việc phổ biến">
+                          <% extraPresets.forEach((presetName) => { %>
+                            <option value="preset:<%= presetName %>" <%= (!reg.taskId && reg.taskName === presetName) ? "selected" : "" %>><%= presetName %></option>
+                          <% }) %>
+                        </optgroup>
+                      <% } %>
                     </select>
                   </form>
                 <% } else { %>
@@ -231,8 +250,8 @@
                 <% } %>
               </td>
               <td>
-                <span class="vol-status-chip <%= reg.status === 'approved' || reg.status === 'completed' ? 'is-open' : reg.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
-                  <%= reg.status === 'pending' ? 'Chờ duyệt' : reg.status === 'approved' ? 'Đã duyệt' : reg.status === 'completed' ? 'Hoàn thành' : 'Từ chối' %>
+                <span class="vol-status-chip <%= reg.status === 'approved' || reg.status === 'completed' ? 'is-open' : (reg.status === 'rejected' || reg.status === 'cancelled') ? 'is-closed' : 'is-warn' %>">
+                  <%= reg.status === 'pending' ? 'Chờ duyệt' : reg.status === 'approved' ? 'Đã duyệt' : reg.status === 'completed' ? 'Hoàn thành' : reg.status === 'cancelled' ? 'TNV đã hủy' : 'Từ chối' %>
                 </span>
               </td>
               <td>

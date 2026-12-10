@@ -685,7 +685,9 @@ html[data-theme="dark"] .vol-back-home:hover {
 
 .vol-filter-bar {
   gap: 10px;
-  height: 58px;
+  min-height: 58px;
+  height: auto;
+  flex-wrap: wrap;
   box-sizing: border-box;
   margin-bottom: 16px;
   padding: 7px;
@@ -1068,6 +1070,11 @@ html[data-theme="dark"] .vol-back-home:hover {
   background: #fff5df;
 }
 
+.vol-status.is-rejected {
+  color: #b42332;
+  background: #fff0f1;
+}
+
 .vol-schedule-actions {
   display: flex;
   align-items: center;
@@ -1089,6 +1096,7 @@ html[data-theme="dark"] .vol-back-home:hover {
   font: inherit;
   font-size: 11px;
   font-weight: 750;
+  text-decoration: none;
 }
 
 .vol-detail-button svg {
@@ -1499,7 +1507,7 @@ html[data-theme="dark"] .vol-back-home:hover {
 
 .vol-journey-toolbar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
   align-items: stretch;
   margin-bottom: 16px;
@@ -1705,6 +1713,24 @@ html[data-theme="dark"] .vol-back-home:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.vol-journey-list-heading > div > strong {
+  display: block;
+  margin-top: 5px;
+  color: #64746a;
+  font-size: 11px;
+}
+
+#journey-badge-card > strong {
+  display: block;
+  margin: 14px 0 0;
+  color: #64746a;
+  font-size: 11px;
+}
+
+.vol-journey-lists .vol-badges {
+  margin-top: 0;
 }
 
 .vol-journey-lists:has(.vol-journey-list-card[hidden]) {
@@ -2390,8 +2416,9 @@ html[data-theme="dark"] .vol-back-home:hover {
 }
 
 .vol-dialog {
-  width: min(560px, calc(100% - 28px));
-  max-height: min(86vh, 760px);
+  width: min(640px, calc(100% - 32px));
+  max-height: min(90vh, 780px);
+  overflow-y: auto;
   padding: 0;
   color: #26382d;
   background: white;
@@ -2527,6 +2554,135 @@ html[data-theme="dark"] .vol-back-home:hover {
   margin-top: 19px;
   padding-top: 15px;
   border-top: 1px solid #edf1ed;
+}
+
+#profile-dialog {
+  font-family: "Times New Roman", Times, serif;
+  line-height: 1.5;
+  border-color: #d7e8dc;
+  border-radius: 22px;
+}
+
+#profile-dialog .vol-dialog-form {
+  padding: 30px;
+}
+
+#profile-dialog .vol-dialog-heading {
+  margin-bottom: 22px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e8f0ea;
+}
+
+#profile-dialog .vol-dialog-heading h2 {
+  margin-top: 6px;
+  color: #173d2b;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+#profile-dialog .vol-section-kicker {
+  color: #16835c;
+  font-size: 12px;
+  letter-spacing: .08em;
+}
+
+#profile-dialog .vol-profile-avatar-row {
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 15px;
+  background: #f5faf6;
+  border: 1px solid #e8f0ea;
+  border-radius: 14px;
+}
+
+#profile-dialog .vol-profile-avatar-row > img,
+#profile-dialog .vol-avatar-large {
+  width: 60px;
+  height: 60px;
+}
+
+#profile-dialog .vol-upload-button {
+  min-height: 40px;
+  padding: 0 15px;
+  font-size: 14px;
+}
+
+#profile-dialog .vol-profile-avatar-row > small {
+  color: #718078;
+  font-size: 12px;
+}
+
+#profile-dialog .vol-form-grid {
+  gap: 16px;
+}
+
+#profile-dialog .vol-form-grid label {
+  gap: 8px;
+  color: #40594a;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-form-grid input,
+#profile-dialog .vol-form-grid select {
+  min-height: 48px;
+  padding: 0 14px;
+  border-color: #dce8df;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-form-grid input:focus,
+#profile-dialog .vol-form-grid select:focus {
+  border-color: #31a874;
+  box-shadow: 0 0 0 3px #31a87420;
+}
+
+#profile-dialog .vol-choice-group {
+  margin-top: 20px;
+}
+
+#profile-dialog .vol-choice-group legend {
+  margin-bottom: 10px;
+  color: #40594a;
+  font-size: 15px;
+}
+
+#profile-dialog .vol-choice-list {
+  gap: 9px;
+}
+
+#profile-dialog .vol-choice-list label {
+  gap: 8px;
+  padding: 9px 12px;
+  color: #52675a;
+  background: #f4f8f4;
+  border: 1px solid #e5eee7;
+  border-radius: 10px;
+  font-size: 13px;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+#profile-dialog .vol-choice-list label:has(input:checked) {
+  color: #17613f;
+  background: #eaf6ee;
+  border-color: #b9ddc6;
+}
+
+#profile-dialog .vol-choice-list input {
+  width: 15px;
+  height: 15px;
+}
+
+#profile-dialog .vol-dialog-actions {
+  gap: 11px;
+  margin-top: 24px;
+  padding-top: 18px;
+}
+
+#profile-dialog .vol-button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
 .vol-button-muted {
@@ -3119,6 +3275,39 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
   .vol-dialog-content {
     padding: 17px;
   }
+
+  #profile-dialog .vol-dialog-form {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  #profile-dialog .vol-dialog-form {
+    padding: 19px;
+  }
+
+  #profile-dialog .vol-dialog-heading h2 {
+    font-size: 21px;
+  }
+
+  #profile-dialog .vol-profile-avatar-row {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  #profile-dialog .vol-profile-avatar-row > small {
+    flex-basis: 100%;
+    margin-left: 69px;
+  }
+
+  #profile-dialog .vol-form-grid label,
+  #profile-dialog .vol-choice-group legend {
+    font-size: 14px;
+  }
+
+  #profile-dialog .vol-choice-list label {
+    font-size: 12px;
+  }
 }
 
 /* --- Admin/Organizer views extra classes --- */
@@ -3142,12 +3331,17 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
 
 .vol-status-chip {
   display: inline-flex;
-  padding: 5px 8px;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  color: #47776a;
-  background: #edf7f3;
-  font-size: 9px;
+  color: #047857;
+  background: #ecfdf5;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .vol-notification-row,
@@ -3581,29 +3775,34 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
 }
 
 .vol-status-chip.is-open {
-  color: #087c56;
-  background: #e7f7ef;
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
 }
 
 .vol-status-chip.is-closed {
-  color: #64748b;
-  background: #f1f5f9;
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 .vol-status-chip.is-done {
   color: #1d4ed8;
   background: #eff6ff;
+  border-color: #bfdbfe;
 }
 
 .vol-status-chip.is-warn {
-  color: #a8640f;
-  background: #fff4df;
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 
 .vol-status-chip.is-badge {
   gap: 4px;
   color: #9a5b11;
   background: #fff5e1;
+  border-color: #f6dca3;
 }
 
 .vol-status-chip.is-badge svg {
@@ -4013,18 +4212,28 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
   gap: 8px;
 }
 
+.vol-attendance-form-wrap {
+  display: grid;
+  gap: 12px;
+}
+
+.vol-attendance-form-wrap[hidden] {
+  display: none !important;
+}
+
 .vol-complete-form {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   align-items: end;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px dashed #e2ece5;
 }
 
 .vol-complete-form label {
   display: grid;
   gap: 5px;
+  min-width: 0;
   color: #56665c;
   font-size: 11px;
   font-weight: 700;
@@ -4032,18 +4241,21 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
 
 .vol-complete-form input,
 .vol-complete-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   height: 36px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 1px solid #dfe8e2;
   border-radius: 8px;
   background: #fff;
   color: #273c31;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .vol-checkbox-inline {
-  grid-column: span 2;
+  grid-column: span 1;
   display: inline-flex !important;
   align-items: center;
   gap: 7px !important;
@@ -4053,11 +4265,13 @@ html[data-theme="dark"] .vol-journey-chart-column.is-current span {
 .vol-checkbox-inline input {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
   accent-color: #087c56;
 }
 
 .vol-complete-form .vol-button {
-  grid-column: span 2;
+  grid-column: span 1;
+  width: 100%;
 }
 
 .vol-split-input {
@@ -4795,4 +5009,1576 @@ html[data-theme="dark"] .vol-scope-list li {
 
 html[data-theme="dark"] .vol-scope-list li svg {
   color: #6ee7b7;
+}
+
+
+/* ===== Card hoạt động: ảnh bìa + giao diện giống mẫu =====
+   Dán vào CUỐI public/css/volunteer-dashboard.css
+   (xóa các đoạn CSS cũ mình đã đưa trước đó để tránh đè nhau) */
+
+.vol-activity-card {
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.vol-activity-banner:has(.vol-activity-cover) {
+  min-height: 200px;
+  padding: 14px;
+}
+
+.vol-activity-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vol-activity-banner:has(.vol-activity-cover)::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0) 35%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
+}
+
+.vol-activity-banner:has(.vol-activity-cover)::after {
+  display: none;
+}
+
+/* Nhãn danh mục: chữ trắng, không nền */
+.vol-activity-banner:has(.vol-activity-cover) .vol-activity-tags .vol-pill:first-child {
+  padding-left: 0;
+  color: #fff;
+  font-weight: 800;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* Pill trạng thái: trắng, chữ cam, có icon lửa */
+.vol-activity-banner:has(.vol-activity-cover) .vol-pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  background: #fff;
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.vol-pill-status svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Tên tổ chức + dấu tích */
+.vol-activity-meta {
+  justify-content: flex-start;
+  gap: 6px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.vol-activity-meta svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.vol-activity-meta .vol-verified {
+  color: #bbf7d0;
+}
+
+/* Thân card */
+.vol-activity-body h3 {
+  min-height: 0;
+  margin-bottom: 8px;
+}
+
+.vol-skill-tags span {
+  padding: 6px 12px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+/* Tiến độ màu cam */
+.vol-activity-progress .vol-progress-label span {
+  font-weight: 700;
+}
+
+.vol-activity-progress .vol-progress-label strong {
+  color: #ea580c;
+}
+
+.vol-activity-progress .vol-progress-track {
+  background: #f1f5f9;
+}
+
+.vol-activity-progress .vol-progress-track span {
+  background: #f97316;
+}
+
+/* Nút */
+.vol-card-actions button:first-child {
+  color: #1e293b;
+  font-weight: 800;
+  background: #f1f5f9;
+}
+
+.vol-card-actions button:last-child:not(.is-registered):not(:disabled) {
+  color: #fff;
+  font-weight: 800;
+  background: #059669;
+}
+/* Khung ảnh cố định chiều cao như mẫu */
+.vol-activity-banner:has(.vol-activity-cover) {
+  height: 200px;
+  min-height: 200px;
+  padding: 16px 18px;
+}
+
+/* Ảnh hơi tối, hơi dịu màu */
+.vol-activity-cover {
+  filter: brightness(0.82) saturate(0.95);
+}
+
+/* Lớp phủ tối đều + đậm dần ở đáy để chữ dễ đọc */
+.vol-activity-banner:has(.vol-activity-cover)::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.30) 0%,
+    rgba(15, 23, 42, 0.18) 45%,
+    rgba(15, 23, 42, 0.60) 100%
+  );
+}
+
+/* Viền và đổ bóng nhẹ cho card */
+.vol-activity-card {
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* Thân card thoáng hơn như mẫu */
+.vol-activity-body {
+  padding: 22px 24px 24px;
+}
+
+/* --- Unified Volunteer notifications bell popover, QR check-in & password subform --- */
+.vol-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vol-notif-menu {
+  position: relative;
+}
+
+.vol-bell-button {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #e6eee8;
+  background: #fff;
+  color: #31473c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.vol-bell-button:hover,
+.vol-bell-button[aria-expanded="true"] {
+  background: #edf8f2;
+  border-color: #bbf7d0;
+  color: #059669;
+}
+
+.vol-bell-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vol-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.vol-notif-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(370px, calc(100vw - 24px));
+  background: #fff;
+  border: 1px solid #e4ece6;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  z-index: 60;
+}
+
+.vol-notif-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf2ee;
+}
+
+.vol-notif-popover-head strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #163026;
+}
+
+.vol-notif-popover-head small {
+  display: block;
+  font-size: 11px;
+  color: #6b7c74;
+}
+
+.vol-notif-read-all {
+  border: 0;
+  background: transparent;
+  color: #059669;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.vol-notif-read-all:hover {
+  background: #edf8f2;
+}
+
+.vol-notif-popover-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.vol-notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.vol-notif-item:hover {
+  background: #f5faf7;
+}
+
+.vol-notif-item.is-unread {
+  background: #edf9f2;
+}
+
+.vol-notif-item-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #e3f7ec;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vol-notif-item-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.vol-notif-item-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.vol-notif-item-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #17332a;
+  line-height: 1.35;
+}
+
+.vol-notif-item-copy p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #4b5e55;
+  line-height: 1.45;
+}
+
+.vol-notif-item-copy small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #7c8d85;
+}
+
+.vol-notif-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.vol-notif-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: #6b7c74;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.vol-notif-empty svg {
+  width: 24px;
+  height: 24px;
+  color: #10b981;
+}
+
+.vol-notif-empty strong {
+  font-size: 13px;
+  color: #1c352b;
+}
+
+.vol-notif-empty span {
+  font-size: 12px;
+}
+
+.vol-checkin-box {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.vol-password-subform {
+  border-top: 1px solid #e2eae3;
+  padding-top: 18px;
+}
+
+html[data-theme="dark"] .vol-bell-button {
+  background: #172033;
+  border-color: #263244;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .vol-bell-button:hover,
+html[data-theme="dark"] .vol-bell-button[aria-expanded="true"] {
+  background: #132a22;
+  border-color: #1f5c43;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-bell-badge {
+  box-shadow: 0 0 0 2px #0f172a;
+}
+
+html[data-theme="dark"] .vol-notif-popover {
+  background: #111827;
+  border-color: #263244;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .vol-notif-popover-head {
+  border-bottom-color: #1f2937;
+}
+
+html[data-theme="dark"] .vol-notif-popover-head strong,
+html[data-theme="dark"] .vol-notif-item-copy strong,
+html[data-theme="dark"] .vol-notif-empty strong {
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .vol-notif-item-copy p {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .vol-notif-item:hover {
+  background: #172033;
+}
+
+html[data-theme="dark"] .vol-notif-item.is-unread,
+html[data-theme="dark"] .vol-checkin-box {
+  background: #132a22;
+  border-color: #1f5c43;
+}
+
+html[data-theme="dark"] .vol-notif-item-icon {
+  background: #153629;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-password-subform {
+  border-top-color: #243247;
+}
+
+/* --- Dialog inline input helper (light + dark) --- */
+.vol-dialog-input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #dbe5df;
+  border-radius: 10px;
+  background: #fff;
+  color: #173c36;
+  font: inherit;
+  font-size: 13px;
+}
+
+.vol-checkin-meta {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #526a62;
+}
+
+/* =========================================================================
+   UNIFIED HARMONIOUS V-CONNECT DARK MODE (Deep Forest Charcoal + Emerald)
+   ========================================================================= */
+html[data-theme="dark"],
+html[data-theme="dark"] body.volunteer-page,
+.volunteer-page[data-theme="dark"] {
+  color-scheme: dark;
+  color: #d6e4dc;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(16, 185, 129, 0.06), transparent 45%),
+    #0c1310;
+}
+
+/* Topbar & Sidebar */
+html[data-theme="dark"] .vol-topbar {
+  background: rgba(15, 23, 20, 0.90);
+  border-bottom-color: #1e2d27;
+  backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .vol-sidebar {
+  background: #0f1714;
+  border-right-color: #1e2d27;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .vol-sidebar-label {
+  color: #6b8277;
+}
+
+html[data-theme="dark"] .vol-sidebar nav a {
+  color: #c2d4ca;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+html[data-theme="dark"] .vol-sidebar nav a:hover {
+  color: #eef5f1;
+  background: #17231e;
+  border-color: #253830;
+}
+
+html[data-theme="dark"] .vol-sidebar nav a.is-current {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(52, 211, 153, 0.28);
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .vol-sidebar nav a.is-current svg {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-sidebar-card {
+  background: linear-gradient(155deg, #13211c 0%, #10261e 100%);
+  border-color: #223b31;
+}
+
+html[data-theme="dark"] .vol-sidebar-card strong {
+  color: #e2efe8;
+}
+
+html[data-theme="dark"] .vol-sidebar-card-icon {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-sidebar-card a {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-back-home {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.09);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+html[data-theme="dark"] .vol-back-home:hover {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+}
+
+/* Brand, Bell & User button */
+html[data-theme="dark"] .vol-brand,
+html[data-theme="dark"] .vol-brand strong,
+html[data-theme="dark"] .vol-user-button,
+html[data-theme="dark"] .vol-user-copy strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-brand small,
+html[data-theme="dark"] .vol-user-copy small {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-user-button:hover {
+  background: #17231e;
+}
+
+html[data-theme="dark"] .vol-bell-button {
+  background: #15211c;
+  border-color: #24362e;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .vol-bell-button:hover,
+html[data-theme="dark"] .vol-bell-button[aria-expanded="true"] {
+  background: #142c23;
+  border-color: #225442;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-bell-badge {
+  box-shadow: 0 0 0 2px #0f1714;
+}
+
+html[data-theme="dark"] .vol-notif-popover {
+  background: #131d19;
+  border-color: #24362e;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .vol-notif-popover-head {
+  border-bottom-color: #1f2e28;
+}
+
+html[data-theme="dark"] .vol-notif-item:hover {
+  background: #192621;
+}
+
+html[data-theme="dark"] .vol-notif-item.is-unread,
+html[data-theme="dark"] .vol-checkin-box {
+  background: #132a21;
+  border-color: #225442;
+}
+
+/* Primary surfaces & Cards */
+html[data-theme="dark"] .vol-panel,
+html[data-theme="dark"] .vol-stat-card,
+html[data-theme="dark"] .vol-activity-card,
+html[data-theme="dark"] .vol-campaign-card,
+html[data-theme="dark"] .vol-schedule-section,
+html[data-theme="dark"] .vol-journey-chart-card,
+html[data-theme="dark"] .vol-journey-list-card,
+html[data-theme="dark"] .vol-journey-summary-card,
+html[data-theme="dark"] .vol-support-stat,
+html[data-theme="dark"] .vol-dialog {
+  color: #d6e4dc;
+  background: #131d19;
+  border-color: #22312b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .vol-activity-card:hover,
+html[data-theme="dark"] .vol-campaign-card:hover {
+  border-color: #2d473d;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+
+/* Activity banner seamless blend into dark card */
+html[data-theme="dark"] .vol-activity-cover {
+  filter: brightness(0.76) saturate(0.95);
+}
+
+html[data-theme="dark"] .vol-activity-banner:has(.vol-activity-cover)::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 19, 16, 0.28) 0%,
+    rgba(12, 19, 16, 0.16) 42%,
+    rgba(19, 29, 25, 0.88) 100%
+  );
+}
+
+html[data-theme="dark"] .vol-activity-banner:has(.vol-activity-cover) .vol-pill-status {
+  background: rgba(15, 24, 20, 0.84);
+  color: #fb923c;
+  border: 1px solid rgba(251, 146, 60, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+/* Inner / elevated cards */
+html[data-theme="dark"] .vol-schedule-item,
+html[data-theme="dark"] .vol-journey-record,
+html[data-theme="dark"] .vol-org-progress-box,
+html[data-theme="dark"] .vol-org-task-box,
+html[data-theme="dark"] .vol-inline-drawer,
+html[data-theme="dark"] .vol-suggestion-card,
+html[data-theme="dark"] .vol-participant-card,
+html[data-theme="dark"] .vol-export-card,
+html[data-theme="dark"] .vol-disbursement-item,
+html[data-theme="dark"] .vol-shortage-item,
+html[data-theme="dark"] .vol-detail-section,
+html[data-theme="dark"] .vol-empty-state {
+  background: #182520;
+  border-color: #263831;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .vol-alert-panel {
+  background: #1d1a14;
+  border-color: #4a3a1e;
+}
+
+/* Headings & Typography */
+html[data-theme="dark"] .vol-section-kicker,
+html[data-theme="dark"] .vol-eyebrow {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-section-heading h2,
+html[data-theme="dark"] .vol-panel-heading h2,
+html[data-theme="dark"] .vol-org-card-title h3,
+html[data-theme="dark"] .vol-org-item-meta h3,
+html[data-theme="dark"] .vol-activity-body h3,
+html[data-theme="dark"] .vol-campaign-card h3,
+html[data-theme="dark"] .vol-dialog-heading h2,
+html[data-theme="dark"] .vol-stat-card > strong,
+html[data-theme="dark"] .vol-stat-card strong,
+html[data-theme="dark"] .vol-journey-summary-card strong,
+html[data-theme="dark"] .vol-support-stat strong,
+html[data-theme="dark"] .vol-journey-record strong,
+html[data-theme="dark"] .vol-schedule-info strong,
+html[data-theme="dark"] .vol-participant-head strong,
+html[data-theme="dark"] .vol-suggestion-top strong,
+html[data-theme="dark"] .vol-detail-section > strong,
+html[data-theme="dark"] .vol-primary-cell,
+html[data-theme="dark"] .vol-empty-state strong,
+html[data-theme="dark"] .vol-unavailable-card h3,
+html[data-theme="dark"] .vol-notif-popover-head strong,
+html[data-theme="dark"] .vol-notif-item-copy strong,
+html[data-theme="dark"] .vol-notif-empty strong,
+html[data-theme="dark"] #journey-badge-card > strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-section-heading p,
+html[data-theme="dark"] .vol-org-card-title p,
+html[data-theme="dark"] .vol-org-desc,
+html[data-theme="dark"] .vol-org-subline,
+html[data-theme="dark"] .vol-activity-location,
+html[data-theme="dark"] .vol-activity-date,
+html[data-theme="dark"] .vol-campaign-card p,
+html[data-theme="dark"] .vol-detail-copy,
+html[data-theme="dark"] .vol-detail-section p,
+html[data-theme="dark"] .vol-detail-section li,
+html[data-theme="dark"] .vol-schedule-info small,
+html[data-theme="dark"] .vol-journey-record small,
+html[data-theme="dark"] .vol-journey-summary-card small,
+html[data-theme="dark"] .vol-support-stat small,
+html[data-theme="dark"] .vol-stat-label,
+html[data-theme="dark"] .vol-stat-caption,
+html[data-theme="dark"] .vol-field-hint,
+html[data-theme="dark"] .vol-cell-sub,
+html[data-theme="dark"] .vol-checkin-meta,
+html[data-theme="dark"] .vol-notif-item-copy p,
+html[data-theme="dark"] .vol-notif-item-copy small,
+html[data-theme="dark"] .vol-footer {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-text-link {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-text-link:hover {
+  color: #6ee7b7;
+}
+
+/* Filter bars & Form inputs */
+html[data-theme="dark"] .vol-filter-bar,
+html[data-theme="dark"] .vol-journey-filter-bar,
+html[data-theme="dark"] .vol-journey-history-filter-bar,
+html[data-theme="dark"] .vol-journey-filter-field,
+html[data-theme="dark"] .vol-journey-type-filter,
+html[data-theme="dark"] .vol-date-chip {
+  background: #131d19;
+  border-color: #23332c;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .vol-filter-bar label,
+html[data-theme="dark"] .vol-filter-bar label > span,
+html[data-theme="dark"] .vol-form-grid label,
+html[data-theme="dark"] .vol-org-form-grid label,
+html[data-theme="dark"] .vol-dialog-form label,
+html[data-theme="dark"] .vol-choice-group legend,
+html[data-theme="dark"] .vol-complete-form label {
+  color: #c2d4ca;
+}
+
+html[data-theme="dark"] .vol-filter-bar input,
+html[data-theme="dark"] .vol-filter-bar select,
+html[data-theme="dark"] .vol-date-chip input,
+html[data-theme="dark"] .vol-journey-filter-field input,
+html[data-theme="dark"] .vol-journey-type-filter select,
+html[data-theme="dark"] .vol-form-grid input,
+html[data-theme="dark"] .vol-form-grid select,
+html[data-theme="dark"] .vol-form-grid textarea,
+html[data-theme="dark"] .vol-org-form-grid input,
+html[data-theme="dark"] .vol-org-form-grid select,
+html[data-theme="dark"] .vol-org-form-grid textarea,
+html[data-theme="dark"] .vol-dialog-form input,
+html[data-theme="dark"] .vol-dialog-form select,
+html[data-theme="dark"] .vol-dialog-form textarea,
+html[data-theme="dark"] .vol-dialog-input,
+html[data-theme="dark"] .vol-dynamic-row input,
+html[data-theme="dark"] .vol-inline-assign select,
+html[data-theme="dark"] .vol-complete-form input,
+html[data-theme="dark"] .vol-complete-form select,
+html[data-theme="dark"] .vol-search-field {
+  background: #182520 !important;
+  border-color: #2a3d35 !important;
+  color: #eef5f1 !important;
+}
+
+html[data-theme="dark"] .vol-filter-bar input::placeholder,
+html[data-theme="dark"] .vol-form-grid input::placeholder,
+html[data-theme="dark"] .vol-org-form-grid textarea::placeholder,
+html[data-theme="dark"] .vol-dialog-form input::placeholder,
+html[data-theme="dark"] .vol-dialog-input::placeholder,
+html[data-theme="dark"] .vol-dynamic-row input::placeholder,
+html[data-theme="dark"] .vol-complete-form input::placeholder {
+  color: #6b8277;
+}
+
+html[data-theme="dark"] .vol-form-grid input:focus,
+html[data-theme="dark"] .vol-form-grid select:focus,
+html[data-theme="dark"] .vol-org-form-grid textarea:focus,
+html[data-theme="dark"] .vol-dialog-form input:focus,
+html[data-theme="dark"] .vol-dialog-form select:focus,
+html[data-theme="dark"] .vol-dialog-input:focus {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+html[data-theme="dark"] .vol-org-form-grid input[readonly],
+html[data-theme="dark"] .vol-form-grid input[readonly] {
+  background: #101915 !important;
+  color: #8ca398 !important;
+  border-color: #1f2e28 !important;
+}
+
+/* Activity Cards, Progress & Buttons */
+html[data-theme="dark"] .vol-skill-tags span,
+html[data-theme="dark"] .vol-badges span {
+  background: #1a2a24;
+  color: #c4d8ce;
+  border: 1px solid #283d34;
+}
+
+html[data-theme="dark"] .vol-activity-progress .vol-progress-label span,
+html[data-theme="dark"] .vol-progress-label span {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-activity-progress .vol-progress-label strong {
+  color: #fb923c;
+}
+
+html[data-theme="dark"] .vol-campaign-total strong,
+html[data-theme="dark"] .vol-progress-label strong {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-progress-track,
+html[data-theme="dark"] .vol-activity-progress .vol-progress-track {
+  background: #1f2f29;
+}
+
+html[data-theme="dark"] .vol-card-actions button:first-child,
+html[data-theme="dark"] .vol-button-muted,
+html[data-theme="dark"] .vol-detail-button,
+html[data-theme="dark"] .vol-icon-button,
+html[data-theme="dark"] .vol-mini-btn,
+html[data-theme="dark"] .vol-upload-button {
+  background: #1b2a24;
+  color: #e2efe8;
+  border: 1px solid #2b4037;
+}
+
+html[data-theme="dark"] .vol-card-actions button:first-child:hover,
+html[data-theme="dark"] .vol-button-muted:hover,
+html[data-theme="dark"] .vol-detail-button:hover,
+html[data-theme="dark"] .vol-icon-button:hover,
+html[data-theme="dark"] .vol-mini-btn:hover,
+html[data-theme="dark"] .vol-upload-button:hover {
+  background: #23372f;
+  border-color: #38574a;
+  color: #f4faf6;
+}
+
+html[data-theme="dark"] .vol-card-actions button:last-child:not(.is-registered):not(:disabled),
+html[data-theme="dark"] .vol-button-primary {
+  background: #059669;
+  color: #fff;
+  border: 1px solid #10b981;
+}
+
+html[data-theme="dark"] .vol-card-actions button:last-child:not(.is-registered):not(:disabled):hover,
+html[data-theme="dark"] .vol-button-primary:hover {
+  background: #10b981;
+}
+
+html[data-theme="dark"] .vol-card-actions button.is-registered {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+html[data-theme="dark"] .vol-choice-list label {
+  background: #182520;
+  color: #c9d8d0;
+  border-color: #2a3d35;
+}
+
+html[data-theme="dark"] .vol-choice-list label:has(input:checked),
+html[data-theme="dark"] #profile-dialog .vol-choice-list label:has(input:checked) {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+/* Status pills & badges */
+html[data-theme="dark"] .vol-status,
+html[data-theme="dark"] .vol-status-chip,
+html[data-theme="dark"] .vol-status-chip.is-open,
+html[data-theme="dark"] .vol-mini-btn.is-approve,
+html[data-theme="dark"] .vol-match-pill {
+  background: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
+html[data-theme="dark"] .vol-status.is-pending,
+html[data-theme="dark"] .vol-status-chip.is-warn,
+html[data-theme="dark"] .vol-status-chip.is-badge {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.26);
+}
+
+html[data-theme="dark"] .vol-status.is-rejected,
+html[data-theme="dark"] .vol-status-chip.is-closed,
+html[data-theme="dark"] .vol-mini-btn.is-reject,
+html[data-theme="dark"] .vol-upload-remove {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.26);
+}
+
+/* Tables & Admin pills */
+html[data-theme="dark"] .vol-table-wrap th {
+  color: #8ca398;
+  background: #101915;
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-table-wrap td {
+  color: #c9d8d0;
+  border-color: #1e2d27;
+}
+
+html[data-theme="dark"] .vol-table-wrap tbody tr:hover {
+  background: rgba(52, 211, 153, 0.035);
+}
+
+html[data-theme="dark"] .live-label,
+html[data-theme="dark"] .total-pill {
+  background: #132a21 !important;
+  border-color: #225442 !important;
+  color: #6ee7b7 !important;
+}
+
+/* Keep QR images scannable on soft light frame */
+html[data-theme="dark"] .vol-qr-image-box img,
+html[data-theme="dark"] .vol-qr-inline img {
+  background: #ffffff;
+  padding: 6px;
+  border-radius: 12px;
+}
+
+/* Dialog backdrop & Toast */
+html[data-theme="dark"] .vol-dialog::backdrop {
+  background: rgba(6, 11, 9, 0.74);
+  backdrop-filter: blur(4px);
+}
+
+html[data-theme="dark"] .vol-toast {
+  background: #182520;
+  color: #eef5f1;
+  border: 1px solid #2b4037;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Schedule date pill & Chart */
+html[data-theme="dark"] .vol-schedule-date {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+html[data-theme="dark"] .vol-schedule-date strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-journey-chart-column strong {
+  color: #d6e4dc;
+}
+
+html[data-theme="dark"] .vol-journey-chart-column span {
+  background: #1c2c26;
+  border-color: #2c433a;
+}
+
+html[data-theme="dark"] .vol-journey-chart-column.is-current span {
+  background: linear-gradient(180deg, #34d399, #059669);
+  border-color: #10b981;
+}
+
+html[data-theme="dark"] .vol-password-subform,
+html[data-theme="dark"] .vol-complete-form,
+html[data-theme="dark"] .vol-dialog-actions {
+  border-color: #22312b;
+}
+
+/* Soft dark-tinted icon badges (eliminates glaring pastel squares) */
+html[data-theme="dark"] .vol-stat-icon.is-green,
+html[data-theme="dark"] .vol-support-stat-icon.is-money,
+html[data-theme="dark"] .vol-journey-summary-icon.is-green,
+html[data-theme="dark"] .vol-journey-record-icon,
+html[data-theme="dark"] .vol-campaign-icon,
+html[data-theme="dark"] .vol-notification-icon,
+html[data-theme="dark"] .vol-unavailable-icon,
+html[data-theme="dark"] .vol-post-icon,
+html[data-theme="dark"] .vol-notif-item-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-stat-icon.is-amber,
+html[data-theme="dark"] .vol-support-stat-icon.is-count,
+html[data-theme="dark"] .vol-campaign-icon.is-orange,
+html[data-theme="dark"] .vol-campaign-icon.is-amber,
+html[data-theme="dark"] .vol-journey-record-icon.is-donation {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .vol-stat-icon.is-blue,
+html[data-theme="dark"] .vol-support-stat-icon.is-goods,
+html[data-theme="dark"] .vol-campaign-icon.is-blue {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+html[data-theme="dark"] .vol-stat-icon.is-rose,
+html[data-theme="dark"] .vol-campaign-icon.is-rose,
+html[data-theme="dark"] .vol-notification-icon.is-urgent {
+  background: rgba(244, 63, 94, 0.15);
+  color: #fda4af;
+}
+
+/* Profile modal ID-specificity overrides so no light colors leak */
+html[data-theme="dark"] #profile-dialog {
+  background: #131d19;
+  border-color: #24362e;
+  color: #d6e4dc;
+}
+
+html[data-theme="dark"] #profile-dialog .vol-dialog-heading h2 {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] #profile-dialog .vol-form-grid label,
+html[data-theme="dark"] #profile-dialog .vol-choice-group legend {
+  color: #c2d4ca;
+}
+
+html[data-theme="dark"] #profile-dialog .vol-profile-avatar-row > small {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] #profile-dialog .vol-choice-list label {
+  background: #182520;
+  color: #c9d8d0;
+  border-color: #2a3d35;
+}
+
+html[data-theme="dark"] #profile-dialog .vol-choice-list label:has(input:checked) {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+/* Remaining Organizer / Admin / Pagination / Notice surfaces unified to Forest Charcoal */
+html[data-theme="dark"] .vol-cover-label,
+html[data-theme="dark"] .vol-sublist-header strong,
+html[data-theme="dark"] .vol-journey-list-heading > div > strong,
+html[data-theme="dark"] .vol-notification-copy strong,
+html[data-theme="dark"] .vol-post-row p,
+html[data-theme="dark"] .pagination strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-campaign-top > span:last-child,
+html[data-theme="dark"] .vol-sublist-header small,
+html[data-theme="dark"] .vol-notif-body,
+html[data-theme="dark"] .vol-notification-copy span,
+html[data-theme="dark"] .vol-notification-copy small {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-cover-upload-box,
+html[data-theme="dark"] .vol-sublist-block,
+html[data-theme="dark"] .vol-scope-list,
+html[data-theme="dark"] .page-button {
+  background: #182520;
+  border-color: #263831;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .page-button:hover:not(.is-disabled) {
+  background: #21332c;
+  border-color: #345245;
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-cover-preview,
+html[data-theme="dark"] .vol-org-activity-cover,
+html[data-theme="dark"] .vol-notification-row,
+html[data-theme="dark"] .vol-post-row {
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-org-skill-line span.is-req {
+  background: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+html[data-theme="dark"] .vol-org-skill-line span.is-pref {
+  background: #1b2a24;
+  color: #c2d4ca;
+  border-color: #2a3f36;
+}
+
+html[data-theme="dark"] .vol-password-toggle {
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-password-toggle:hover {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .notice-info {
+  background: #132520;
+  border-color: #224a3d;
+  color: #a7f3d0;
+}
+
+html[data-theme="dark"] .notice-success {
+  background: #112b21;
+  border-color: #1f5c43;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .notice-error {
+  background: #2c1618;
+  border-color: #5f272b;
+  color: #fecaca;
+}
+
+/* Online / Offline user presence chips */
+.vol-online-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  vertical-align: middle;
+}
+
+.vol-status-chip.is-offline {
+  background: #f1f5f2;
+  color: #64746b;
+  border: 1px solid #dfe7e2;
+}
+
+html[data-theme="dark"] .vol-status-chip.is-offline {
+  background: #1a2520;
+  color: #8ca398;
+  border-color: #293932;
+}
+
+/* ============================================================================
+   POLISHED PRODUCTION DATA TABLE & ADMIN USERS UI (Light + Dark)
+   ============================================================================ */
+.vol-panel.vol-panel-table {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.vol-panel-table .vol-table-wrap {
+  border-radius: 0;
+}
+
+.vol-table-wrap table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.vol-table-wrap thead th {
+  padding: 13px 18px;
+  background: #f7faf8;
+  border-bottom: 1px solid #e5eee8;
+  color: #64786e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vol-table-wrap tbody td {
+  padding: 15px 18px;
+  border-bottom: 1px solid #eef3f0;
+  color: #4b5f56;
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+.vol-table-wrap tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+.vol-table-wrap tbody tr:hover {
+  background: #f8fbf9;
+}
+
+.vol-table-wrap tbody tr.is-row-locked {
+  background: rgba(254, 242, 242, 0.35);
+}
+
+.vol-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Account / Organization cell */
+.vol-col-user {
+  min-width: 270px;
+  max-width: 400px;
+  white-space: normal !important;
+}
+
+.vol-user-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.vol-table-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-top: 1px;
+}
+
+.vol-table-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vol-table-avatar.is-admin {
+  background: linear-gradient(135deg, #059669, #0d9488);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.22);
+}
+
+.vol-table-avatar.is-org {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.vol-table-avatar.is-vol {
+  background: #e6f7ef;
+  color: #047857;
+  border: 1px solid #c6f0dc;
+}
+
+.vol-user-meta {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.vol-user-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.vol-user-name-row .vol-primary-cell {
+  color: #14281f;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vol-user-rep {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7d74;
+  background: #f2f6f4;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.vol-user-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #64766d;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.vol-dot-sep {
+  opacity: 0.55;
+}
+
+.vol-org-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.vol-org-mini-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f3f7f5;
+  border: 1px solid #e5ede8;
+  color: #52675d;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.vol-org-mini-stats strong {
+  color: #173025;
+  font-weight: 700;
+}
+
+/* Role, Status, Date & Action columns */
+.vol-col-role {
+  width: 174px;
+}
+
+.vol-col-status {
+  min-width: 185px;
+}
+
+.vol-col-date {
+  width: 115px;
+}
+
+.vol-col-actions {
+  width: 184px;
+}
+
+.vol-role-self-badge {
+  padding: 6px 12px;
+  font-size: 11.5px;
+}
+
+.vol-role-self-badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+.vol-status-sub {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #7c8d84;
+  font-weight: 500;
+}
+
+.vol-status-sub.is-danger {
+  color: #b91c1c;
+}
+
+.vol-date-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #54685e;
+  font-variant-numeric: tabular-nums;
+}
+
+.vol-self-note {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f4f7f5;
+  color: #76887f;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Crisp uniform table select dropdowns */
+.vol-table-wrap .vol-inline-assign select,
+.vol-table-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 158px;
+  min-width: 158px;
+  max-width: 158px;
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #d9e4dd;
+  border-radius: 10px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23566d62' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px 15px;
+  color: #1f362c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.vol-table-wrap .vol-inline-assign select:hover,
+.vol-table-select:hover {
+  border-color: #10b981;
+  background-color: #fafdfb;
+}
+
+.vol-table-wrap .vol-inline-assign select:focus,
+.vol-table-select:focus {
+  outline: none;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.vol-table-select.vol-action-select {
+  width: 162px;
+  min-width: 162px;
+  max-width: 162px;
+  background-color: #f9fbfa;
+}
+
+/* Table Footer with summary + pagination */
+.vol-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  background: #fafcfb;
+  border-top: 1px solid #eaf1ed;
+}
+
+.vol-table-summary {
+  font-size: 12px;
+  color: #6b7d74;
+}
+
+.vol-table-summary strong {
+  color: #1a3026;
+  font-weight: 700;
+}
+
+.vol-table-footer .pagination {
+  padding-top: 0;
+  margin: 0;
+}
+
+/* Dark Mode parity for polished table */
+html[data-theme="dark"] .vol-panel.vol-panel-table {
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-table-wrap thead th {
+  background: #101915;
+  border-color: #22312b;
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-table-wrap tbody td {
+  border-color: #1d2b25;
+  color: #c9d8d0;
+}
+
+html[data-theme="dark"] .vol-table-wrap tbody tr:hover {
+  background: rgba(52, 211, 153, 0.04);
+}
+
+html[data-theme="dark"] .vol-table-wrap tbody tr.is-row-locked {
+  background: rgba(239, 68, 68, 0.05);
+}
+
+html[data-theme="dark"] .vol-user-name-row .vol-primary-cell {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-user-rep {
+  background: #1a2923;
+  color: #9cb3a7;
+}
+
+html[data-theme="dark"] .vol-user-contact,
+html[data-theme="dark"] .vol-status-sub,
+html[data-theme="dark"] .vol-date-text,
+html[data-theme="dark"] .vol-table-summary {
+  color: #8ea59a;
+}
+
+html[data-theme="dark"] .vol-status-sub.is-danger {
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .vol-org-mini-stats span {
+  background: #182520;
+  border-color: #253830;
+  color: #9bb1a6;
+}
+
+html[data-theme="dark"] .vol-org-mini-stats strong,
+html[data-theme="dark"] .vol-table-summary strong {
+  color: #e4efe9;
+}
+
+html[data-theme="dark"] .vol-table-avatar.is-org {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+html[data-theme="dark"] .vol-table-avatar.is-vol {
+  background: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
+html[data-theme="dark"] .vol-self-note {
+  background: #182520;
+  color: #8ca398;
+}
+
+html[data-theme="dark"] .vol-table-wrap .vol-inline-assign select,
+html[data-theme="dark"] .vol-table-select,
+html[data-theme="dark"] .vol-table-select.vol-action-select {
+  background-color: #182520;
+  border-color: #293d35;
+  color: #e2ede7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%239cb3a7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .vol-table-wrap .vol-inline-assign select:hover,
+html[data-theme="dark"] .vol-table-select:hover {
+  border-color: #10b981;
+  background-color: #1e2f28;
+}
+
+html[data-theme="dark"] .vol-table-footer {
+  background: #101915;
+  border-color: #22312b;
+}
+
+@media (max-width: 760px) {
+  .vol-table-wrap thead th,
+  .vol-table-wrap tbody td {
+    padding: 12px 14px;
+  }
+
+  .vol-table-footer {
+    justify-content: center;
+    padding: 12px 14px;
+  }
 }

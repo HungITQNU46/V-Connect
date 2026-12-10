@@ -81,6 +81,7 @@
           <div class="vol-org-card-stack">
             <% participants.forEach((p) => { %>
               <div class="vol-participant-card">
+                <% const isDone = p.status === "completed"; %>
                 <div class="vol-participant-head">
                   <div>
                     <strong><%= p.applicantName %></strong>
@@ -89,10 +90,16 @@
                       Check-in: <b><%= p.checkedInAt ? new Date(p.checkedInAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %></b>
                       · Check-out: <b><%= p.checkedOutAt ? new Date(p.checkedOutAt).toLocaleTimeString("vi-VN") : "Chưa ghi nhận" %></b>
                     </small>
+                    <% if (isDone) { %>
+                      <small>
+                        Đánh giá: <b><%= p.rating || 5 %>/5★</b>
+                        <% if (p.evaluationNote) { %> · Nhận xét: <%= p.evaluationNote %><% } %>
+                      </small>
+                    <% } %>
                   </div>
                   <div class="vol-org-chips">
-                    <span class="vol-status-chip <%= p.status === 'completed' ? 'is-open' : 'is-warn' %>">
-                      <%= p.status === 'completed' ? `Đã nghiệm thu · ${p.verifiedHours}h` : 'Chưa nghiệm thu' %>
+                    <span class="vol-status-chip <%= isDone ? 'is-open' : 'is-warn' %>">
+                      <%= isDone ? `Đã nghiệm thu · ${p.verifiedHours}h` : 'Chưa nghiệm thu' %>
                     </span>
                     <% if (p.badge) { %>
                       <span class="vol-status-chip is-badge"><i data-lucide="award"></i><%= p.badge %></span>
@@ -102,54 +109,61 @@
                         e-Cert: <%= p.certificateCode %>
                       </a>
                     <% } %>
+                    <% if (isDone) { %>
+                      <button type="button" class="vol-mini-btn" data-toggle-panel="complete-edit-<%= p._id %>">
+                        <i data-lucide="pencil"></i>Sửa
+                      </button>
+                    <% } %>
                   </div>
                 </div>
 
-                <div class="vol-participant-quick">
-                  <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
-                    <input type="hidden" name="action" value="checkin">
-                    <button type="submit" class="vol-mini-btn"><i data-lucide="log-in"></i>Check-in thủ công</button>
-                  </form>
-                  <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
-                    <input type="hidden" name="action" value="checkout">
-                    <button type="submit" class="vol-mini-btn"><i data-lucide="log-out"></i>Check-out</button>
+                <div id="complete-edit-<%= p._id %>" class="vol-attendance-form-wrap" <%= isDone ? "hidden" : "" %>>
+                  <div class="vol-participant-quick">
+                    <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
+                      <input type="hidden" name="action" value="checkin">
+                      <button type="submit" class="vol-mini-btn"><i data-lucide="log-in"></i>Check-in thủ công</button>
+                    </form>
+                    <form action="<%= paths.organizer.attendanceCheckin(p._id) %>" method="post" class="vol-inline-form">
+                      <input type="hidden" name="action" value="checkout">
+                      <button type="submit" class="vol-mini-btn"><i data-lucide="log-out"></i>Check-out</button>
+                    </form>
+                  </div>
+
+                  <form action="<%= paths.organizer.attendanceComplete(p._id) %>" method="post" class="vol-complete-form">
+                    <label>
+                      Giờ xác minh
+                      <input name="verifiedHours" type="number" min="0" max="500" step="0.5" value="<%= p.verifiedHours || 4 %>" required>
+                    </label>
+                    <label>
+                      Đánh giá (1–5 ★)
+                      <select name="rating">
+                        <% [5, 4, 3, 2, 1].forEach((star) => { %>
+                          <option value="<%= star %>" <%= (p.rating || 5) === star ? "selected" : "" %>><%= star %> sao</option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <label>
+                      Huy hiệu thành tích
+                      <select name="badge">
+                        <option value="">-- Không trao --</option>
+                        <% badges.forEach((b) => { %>
+                          <option value="<%= b %>" <%= p.badge === b ? "selected" : "" %>><%= b %></option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <label>
+                      Nhận xét thái độ / kỹ năng
+                      <input name="evaluationNote" maxlength="300" value="<%= p.evaluationNote || '' %>" placeholder="Tích cực, đúng giờ, phối hợp tốt...">
+                    </label>
+                    <label class="vol-checkbox-inline">
+                      <input type="checkbox" name="issueCertificate" value="1" checked>
+                      <span>Cấp e-Certificate (kèm mã QR)</span>
+                    </label>
+                    <button type="submit" class="vol-button vol-button-primary">
+                      <i data-lucide="badge-check"></i><%= isDone ? "Lưu điều chỉnh" : "Nghiệm thu & chốt giờ" %>
+                    </button>
                   </form>
                 </div>
-
-                <form action="<%= paths.organizer.attendanceComplete(p._id) %>" method="post" class="vol-complete-form">
-                  <label>
-                    Giờ xác minh
-                    <input name="verifiedHours" type="number" min="0" max="500" step="0.5" value="<%= p.verifiedHours || 4 %>" required>
-                  </label>
-                  <label>
-                    Đánh giá (1–5 ★)
-                    <select name="rating">
-                      <% [5, 4, 3, 2, 1].forEach((star) => { %>
-                        <option value="<%= star %>" <%= (p.rating || 5) === star ? "selected" : "" %>><%= star %> sao</option>
-                      <% }) %>
-                    </select>
-                  </label>
-                  <label>
-                    Huy hiệu thành tích
-                    <select name="badge">
-                      <option value="">-- Không trao --</option>
-                      <% badges.forEach((b) => { %>
-                        <option value="<%= b %>" <%= p.badge === b ? "selected" : "" %>><%= b %></option>
-                      <% }) %>
-                    </select>
-                  </label>
-                  <label>
-                    Nhận xét thái độ / kỹ năng
-                    <input name="evaluationNote" maxlength="300" value="<%= p.evaluationNote || '' %>" placeholder="Tích cực, đúng giờ, phối hợp tốt...">
-                  </label>
-                  <label class="vol-checkbox-inline">
-                    <input type="checkbox" name="issueCertificate" value="1" <%= p.certificateCode ? "checked" : "checked" %>>
-                    <span>Cấp e-Certificate (kèm mã QR)</span>
-                  </label>
-                  <button type="submit" class="vol-button vol-button-primary">
-                    <i data-lucide="badge-check"></i>Nghiệm thu &amp; chốt giờ
-                  </button>
-                </form>
               </div>
             <% }) %>
           </div>

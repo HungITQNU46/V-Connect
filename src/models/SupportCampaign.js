@@ -41,6 +41,8 @@ const supportCampaignSchema = new mongoose.Schema(
       enum: ["active", "ended"],
       default: "active"
     },
+    bankBin: { type: String, trim: true, default: "" },
+    bankCode: { type: String, trim: true, default: "" },
     bankName: { type: String, trim: true, default: "" },
     accountName: { type: String, trim: true, default: "" },
     accountNumber: { type: String, trim: true, default: "" },

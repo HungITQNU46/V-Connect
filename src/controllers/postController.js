@@ -5,7 +5,7 @@ const Contribution = require("../models/Contribution");
 const Registration = require("../models/Registration");
 const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
-const pageResponse = require("../utils/pageResponse");
+const vietqr = require("../utils/vietqr");
 
 const CATEGORY_STYLES = {
   "Môi trường": { gradient: "from-emerald-600 via-teal-600 to-cyan-600", icon: "waves" },
@@ -65,24 +65,30 @@ module.exports = {
       if (dbReady) {
         [rawActivities, rawRegs, rawCampaigns, rawOrganizers, allActivitiesByOrg, allCampaignsByOrg] = await Promise.all([
           Activity.find({ status: "open" })
-            .populate("organizer", "name organizationName avatar")
+            .populate("organizer", "name organizationName avatar isActive organizationStatus")
             .sort({ createdAt: -1 })
             .lean(),
           Registration.find({ status: { $in: ["approved", "completed"] } })
             .select("activity taskId")
             .lean(),
           SupportCampaign.find({ status: "active" })
-            .populate("organizer", "name organizationName avatar")
+            .populate("organizer", "name organizationName avatar isActive organizationStatus")
             .sort({ createdAt: -1 })
             .lean(),
-          User.find({ role: "organizer" })
-            .select("name organizationName region avatar createdAt")
+          User.find({ role: "organizer", isActive: { $ne: false }, organizationStatus: { $ne: "rejected" } })
+            .select("name organizationName region avatar organizationStatus createdAt")
             .sort({ createdAt: -1 })
             .limit(8)
             .lean(),
           Activity.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 } } }]),
           SupportCampaign.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 } } }])
         ]);
+        rawActivities = rawActivities.filter(
+          (a) => a.organizer?.isActive !== false && a.organizer?.organizationStatus !== "rejected"
+        );
+        rawCampaigns = rawCampaigns.filter(
+          (c) => c.organizer?.isActive !== false && c.organizer?.organizationStatus !== "rejected"
+        );
       }
 
       const filledByActivity = new Map();
@@ -148,9 +154,13 @@ module.exports = {
           isUrgent: daysLeft <= 7,
           raised: Number(camp.raisedAmount) || 0,
           target: Number(camp.targetAmount) || 0,
+          bankBin: camp.bankBin || "",
+          bankCode: camp.bankCode || "",
           bankName: camp.bankName || "",
           accountName: camp.accountName || "",
           accountNumber: camp.accountNumber || "",
+          transferNote: vietqr.defaultTransferNote(camp._id),
+          hasBankQr: Boolean(vietqr.buildVietQrPayload({ bankBin: camp.bankBin, bankName: camp.bankName, accountNumber: camp.accountNumber })),
           receiveAddress: camp.receiveAddress || "",
           items: (camp.neededItems || []).map((it) => ({
             name: it.name,
@@ -217,15 +227,45 @@ module.exports = {
       const chosenTask =
         activity.tasks.find((t) => String(t._id) === String(taskId)) || activity.tasks[0] || null;
 
+      const linkedVol = req.user && req.user.role === "volunteer" ? req.user._id : null;
+      const vp = req.user?.volunteerProfile || {};
+      const mergedSkills = [...new Set([...(req.user?.skills || []), ...(vp.skills || [])].filter(Boolean))];
+      const mergedAvail = [...new Set([...(req.user?.availability || []), ...(vp.availability || [])].filter(Boolean))];
+
+      if (linkedVol) {
+        const existing = await Registration.findOne({ activity: activity._id, volunteer: linkedVol });
+        if (existing && existing.status !== "cancelled") {
+          return res.status(409).json({
+            success: false,
+            message: "Bạn đã đăng ký hoạt động này trước đó. Hãy kiểm tra trong trang Tình nguyện viên."
+          });
+        }
+        if (existing && existing.status === "cancelled") {
+          existing.status = "pending";
+          existing.applicantName = applicantName;
+          existing.applicantEmail = applicantEmail;
+          existing.applicantPhone = applicantPhone;
+          existing.skills = mergedSkills;
+          existing.availability = mergedAvail;
+          existing.taskId = chosenTask ? chosenTask._id : null;
+          existing.taskName = chosenTask ? chosenTask.name : "Nhiệm vụ chung";
+          await existing.save();
+          return res.status(201).json({
+            success: true,
+            message: `Đã gửi lại đăng ký tham gia "${activity.title}". Ban tổ chức sẽ xét duyệt sớm nhất.`
+          });
+        }
+      }
+
       await Registration.create({
         activity: activity._id,
         organizer: activity.organizer,
-        volunteer: req.user && req.user.role === "volunteer" ? req.user._id : null,
+        volunteer: linkedVol,
         applicantName,
         applicantEmail,
         applicantPhone,
-        skills: req.user && Array.isArray(req.user.skills) ? req.user.skills : [],
-        availability: req.user && Array.isArray(req.user.availability) ? req.user.availability : [],
+        skills: mergedSkills,
+        availability: mergedAvail,
         taskId: chosenTask ? chosenTask._id : null,
         taskName: chosenTask ? chosenTask.name : "Nhiệm vụ chung",
         status: "pending"
@@ -308,26 +348,23 @@ module.exports = {
         .lean();
       if (!campaign) return res.status(404).send("Không tìm thấy chiến dịch.");
 
-      const ownerName = campaign.accountName || campaign.organizer?.organizationName || campaign.organizer?.name || "V-CONNECT";
-      const payload = `2|99|${campaign.accountNumber || "0000000000"}|${ownerName}|${campaign.bankName || "V-CONNECT"}|0|TIEP SUC ${String(campaign._id).slice(-6).toUpperCase()}`;
-      const png = await QRCode.toBuffer(payload, { type: "png", width: 280, margin: 2, errorCorrectionLevel: "M" });
+      const qrData = vietqr.buildVietQrPayload({
+        bankBin: campaign.bankBin,
+        bankName: campaign.bankName,
+        accountNumber: campaign.accountNumber,
+        amount: req.query.amount,
+        description: req.query.note || vietqr.defaultTransferNote(campaign._id)
+      });
+      if (!qrData) {
+        return res.status(400).type("text/plain").send("Chiến dịch chưa liên kết tài khoản ngân hàng chuẩn VietQR.");
+      }
+
+      const png = await QRCode.toBuffer(qrData.payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
       res.set("Content-Type", "image/png");
       res.set("Cache-Control", "no-store");
       return res.send(png);
     } catch (error) {
       return next(error);
     }
-  },
-
-  detail(req, res) {
-    return pageResponse.unavailable(req, res);
-  },
-
-  createPage(req, res) {
-    return pageResponse.unavailable(req, res);
-  },
-
-  async create(req, res) {
-    res.redirect("/posts");
   }
 };

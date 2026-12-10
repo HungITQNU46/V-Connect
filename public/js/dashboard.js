@@ -203,14 +203,44 @@
     }
   });
 
-  // Auto-submit dropdowns (e.g. inline task assignment selector)
+  // Auto-submit dropdowns (e.g. inline task assignment or role selector)
   document.addEventListener("change", (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLSelectElement) || !target.matches("[data-auto-submit]")) return;
-    const form = target.closest("form");
-    if (!form) return;
-    target.classList.add("is-submitting");
-    form.submit();
+    if (!(target instanceof HTMLSelectElement)) return;
+
+    if (target.matches("[data-auto-submit]")) {
+      const form = target.closest("form");
+      if (!form) return;
+      target.classList.add("is-submitting");
+      form.submit();
+      return;
+    }
+
+    if (target.matches("[data-action-select]")) {
+      const option = target.selectedOptions?.[0];
+      const actionUrl = option?.value || "";
+      if (!actionUrl) return;
+
+      const confirmMsg = option.dataset.confirm;
+      if (confirmMsg && !window.confirm(confirmMsg)) {
+        target.value = "";
+        return;
+      }
+
+      target.classList.add("is-submitting");
+      const form = document.createElement("form");
+      form.method = "post";
+      form.action = actionUrl;
+      if (option.dataset.field && option.dataset.fieldValue !== undefined) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = option.dataset.field;
+        input.value = option.dataset.fieldValue;
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+    }
   });
 
   // Contribution kind switcher (money vs items)

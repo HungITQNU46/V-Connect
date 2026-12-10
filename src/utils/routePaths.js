@@ -33,12 +33,33 @@ const volSeg = {
 
 const adminSeg = {
   users: seg("admin:users"),
+  userToggle: seg("admin:userToggle"),
+  userRole: seg("admin:userRole"),
+  userDelete: seg("admin:userDelete"),
+
   organizations: seg("admin:organizations"),
+  orgVerify: seg("admin:orgVerify"),
+
   campaigns: seg("admin:campaigns"),
+  campActStatus: seg("admin:campActStatus"),
+  campActDelete: seg("admin:campActDelete"),
+  campSupStatus: seg("admin:campSupStatus"),
+  campSupDelete: seg("admin:campSupDelete"),
+  campPostHide: seg("admin:campPostHide"),
+  campPostDelete: seg("admin:campPostDelete"),
+  campCommentHide: seg("admin:campCommentHide"),
+  campCommentDelete: seg("admin:campCommentDelete"),
+
   reports: seg("admin:reports"),
+  reportResolve: seg("admin:reportResolve"),
+
   activity: seg("admin:activity"),
+
   notifications: seg("admin:notifications"),
-  analytics: seg("admin:analytics")
+  notifDelete: seg("admin:notifDelete"),
+
+  analytics: seg("admin:analytics"),
+  analyticsExport: seg("admin:analyticsExport")
 };
 
 const orgSeg = {
@@ -69,6 +90,7 @@ const orgSeg = {
   supDelete: seg("org:supDelete"),
   supContrib: seg("org:supContrib"),
   supConfirm: seg("org:supConfirm"),
+  supReject: seg("org:supReject"),
   supDisburse: seg("org:supDisburse"),
   supQr: seg("org:supQr"),
 
@@ -114,12 +136,33 @@ const paths = {
   admin: {
     home: mount.admin,
     users: `${mount.admin}/${adminSeg.users}`,
+    userToggle: (id) => `${mount.admin}/${adminSeg.users}/${encodeURIComponent(id)}/${adminSeg.userToggle}`,
+    userRole: (id) => `${mount.admin}/${adminSeg.users}/${encodeURIComponent(id)}/${adminSeg.userRole}`,
+    userDelete: (id) => `${mount.admin}/${adminSeg.users}/${encodeURIComponent(id)}/${adminSeg.userDelete}`,
+
     organizations: `${mount.admin}/${adminSeg.organizations}`,
+    orgVerify: (id) => `${mount.admin}/${adminSeg.organizations}/${encodeURIComponent(id)}/${adminSeg.orgVerify}`,
+
     campaigns: `${mount.admin}/${adminSeg.campaigns}`,
+    campaignActivityStatus: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campActStatus}/${encodeURIComponent(id)}`,
+    campaignActivityDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campActDelete}/${encodeURIComponent(id)}`,
+    campaignSupportStatus: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campSupStatus}/${encodeURIComponent(id)}`,
+    campaignSupportDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campSupDelete}/${encodeURIComponent(id)}`,
+    campaignPostHide: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campPostHide}/${encodeURIComponent(id)}`,
+    campaignPostDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campPostDelete}/${encodeURIComponent(id)}`,
+    campaignCommentHide: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campCommentHide}/${encodeURIComponent(id)}`,
+    campaignCommentDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campCommentDelete}/${encodeURIComponent(id)}`,
+
     reports: `${mount.admin}/${adminSeg.reports}`,
+    reportResolve: (id) => `${mount.admin}/${adminSeg.reports}/${encodeURIComponent(id)}/${adminSeg.reportResolve}`,
+
     activity: `${mount.admin}/${adminSeg.activity}`,
+
     notifications: `${mount.admin}/${adminSeg.notifications}`,
-    analytics: `${mount.admin}/${adminSeg.analytics}`
+    notificationDelete: (id) => `${mount.admin}/${adminSeg.notifications}/${encodeURIComponent(id)}/${adminSeg.notifDelete}`,
+
+    analytics: `${mount.admin}/${adminSeg.analytics}`,
+    analyticsExport: `${mount.admin}/${adminSeg.analytics}/${adminSeg.analyticsExport}.csv`
   },
   organizer: {
     home: mount.organizer,
@@ -151,6 +194,7 @@ const paths = {
     supportDelete: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supDelete}`,
     supportContributions: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supContrib}`,
     supportContributionConfirm: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supConfirm}/${encodeURIComponent(id)}`,
+    supportContributionReject: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supReject}/${encodeURIComponent(id)}`,
     supportDisbursements: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supDisburse}`,
     supportQr: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supQr}`,
 

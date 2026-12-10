@@ -9,6 +9,8 @@ const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
 const paths = require("../utils/routePaths");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
+const { recordAudit } = require("../utils/auditLogger");
+const vietqr = require("../utils/vietqr");
 
 const CATEGORIES = ["Môi trường", "Cứu trợ khẩn cấp", "Giáo dục", "Y tế cộng đồng", "An sinh xã hội"];
 const BADGES = [
@@ -18,9 +20,33 @@ const BADGES = [
   "Trái tim xanh",
   "Hỗ trợ tận tâm"
 ];
+const STANDARD_TASKS = [
+  "Hậu cần",
+  "Điều phối & Đón tiếp",
+  "Truyền thông & Chụp ảnh",
+  "Sơ cứu & Y tế",
+  "Văn nghệ & Hoạt náo",
+  "Giảng dạy & Hỗ trợ học tập",
+  "Vận chuyển & Phân phát quà",
+  "Vệ sinh & Môi trường",
+  "Kỹ thuật & Âm thanh",
+  "Hỗ trợ chung"
+];
 
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(String(id || ""));
+}
+
+function getOrganizerBlockMessage(user) {
+  const status = (user && user.organizationStatus) || "verified";
+  if (status === "verified") return null;
+  if (status === "pending") {
+    return "Hồ sơ Ban tổ chức đang chờ Quản trị viên phê duyệt nên chưa thể tạo hoạt động hoặc chiến dịch mới.";
+  }
+  if (status === "needs_info") {
+    return "Quản trị viên yêu cầu bổ sung hồ sơ tổ chức trước khi tạo hoạt động hoặc chiến dịch mới.";
+  }
+  return "Hồ sơ Ban tổ chức đang bị từ chối nên không thể tạo hoạt động hoặc chiến dịch mới.";
 }
 
 function toArray(value) {
@@ -410,6 +436,10 @@ module.exports = {
 
   async createActivity(req, res, next) {
     try {
+      const blockMsg = getOrganizerBlockMessage(req.user);
+      if (blockMsg) {
+        return redirectWithFlash(res, paths.organizer.activities, "error", blockMsg);
+      }
       const title = String(req.body.title || "").trim().slice(0, 160);
       const description = String(req.body.description || "").trim().slice(0, 2000);
       const category = CATEGORIES.includes(req.body.category) ? req.body.category : "An sinh xã hội";
@@ -436,7 +466,7 @@ module.exports = {
         ? tasks
         : [{ name: "Nhiệm vụ tình nguyện chung", needed: totalNeeded, requiredSkills: [], preferredSkills: [] }];
 
-      await Activity.create({
+      const createdActivity = await Activity.create({
         organizer: req.user._id,
         title,
         description,
@@ -449,6 +479,15 @@ module.exports = {
         totalNeeded: Math.max(totalNeeded, finalTasks.reduce((s, t) => s + t.needed, 0)),
         tasks: finalTasks,
         status: "open"
+      });
+
+      await recordAudit({
+        actor: req.user,
+        action: "organizer_activity_created",
+        targetType: "activity",
+        targetId: createdActivity._id,
+        targetLabel: title,
+        details: `Địa điểm: ${location} · Tuyển ${createdActivity.totalNeeded} TNV`
       });
 
       return redirectWithFlash(res, paths.organizer.activities, "success", `Đã tạo hoạt động "${title}".`);
@@ -622,7 +661,7 @@ module.exports = {
     try {
       const organizerId = req.user._id;
       const selectedActivityId = isValidId(req.query.activityId) ? req.query.activityId : "";
-      const statusFilter = ["pending", "approved", "rejected", "completed"].includes(req.query.status)
+      const statusFilter = ["pending", "approved", "rejected", "cancelled", "completed"].includes(req.query.status)
         ? req.query.status
         : "";
 
@@ -633,11 +672,19 @@ module.exports = {
           .sort({ createdAt: -1 })
           .lean(),
         User.find({ role: "volunteer" })
-          .select("name email phone skills availability region")
+          .select("name email phone skills availability region volunteerProfile")
           .sort({ createdAt: -1 })
           .limit(50)
           .lean()
       ]);
+
+      const normalizedVolunteers = volunteerUsers.map((vol) => {
+        const vp = vol.volunteerProfile || {};
+        const skills = [...new Set([...(vol.skills || []), ...(vp.skills || [])].filter(Boolean))];
+        const availability = [...new Set([...(vol.availability || []), ...(vp.availability || [])].filter(Boolean))];
+        const region = vp.region || vol.region || "";
+        return { ...vol, skills, availability, region };
+      });
 
       const understaffedAlerts = computeUnderstaffedTasks(activities, allRegistrations);
 
@@ -666,11 +713,16 @@ module.exports = {
       if (focusActivity) {
         const registeredVolunteerIds = new Set(
           allRegistrations
-            .filter((r) => String(r.activity?._id || r.activity) === String(focusActivity._id) && r.volunteer)
+            .filter(
+              (r) =>
+                String(r.activity?._id || r.activity) === String(focusActivity._id) &&
+                r.volunteer &&
+                r.status !== "cancelled"
+            )
             .map((r) => String(r.volunteer))
         );
         const focusTask = (focusActivity.tasks || [])[0] || null;
-        volunteerUsers.forEach((vol) => {
+        normalizedVolunteers.forEach((vol) => {
           if (registeredVolunteerIds.has(String(vol._id))) return;
           const match = computeCandidateMatch(vol.skills, vol.availability, focusTask);
           suggestions.push({
@@ -691,10 +743,11 @@ module.exports = {
         registrations: enrichedRegistrations,
         understaffedAlerts,
         suggestions: suggestions.slice(0, 6),
-        volunteerUsers,
+        volunteerUsers: normalizedVolunteers,
         focusActivity,
         selectedActivityId,
         statusFilter,
+        standardTasks: STANDARD_TASKS,
         formatDateVi
       });
     } catch (error) {
@@ -729,12 +782,15 @@ module.exports = {
       if (volunteerId) {
         const volUser = await User.findOne({ _id: volunteerId, role: "volunteer" }).lean();
         if (volUser) {
+          const vp = volUser.volunteerProfile || {};
+          const mergedSkills = [...new Set([...(volUser.skills || []), ...(vp.skills || [])].filter(Boolean))];
+          const mergedAvailability = [...new Set([...(volUser.availability || []), ...(vp.availability || [])].filter(Boolean))];
           linkedVolunteer = volUser._id;
           applicantName = applicantName || volUser.name;
           applicantEmail = applicantEmail || volUser.email;
           applicantPhone = applicantPhone || volUser.phone || "";
-          if (!skills.length && Array.isArray(volUser.skills)) skills = volUser.skills;
-          if (!availability.length && Array.isArray(volUser.availability)) availability = volUser.availability;
+          if (!skills.length && mergedSkills.length) skills = mergedSkills;
+          if (!availability.length && mergedAvailability.length) availability = mergedAvailability;
         }
       }
 
@@ -763,7 +819,10 @@ module.exports = {
       if (linkedVolunteer && status === "approved") {
         await Notification.create({
           recipient: linkedVolunteer,
+          sender: req.user._id,
+          activity: activity._id,
           type: "assignment",
+          title: `Phân công nhiệm vụ · ${activity.title}`,
           message: `Bạn đã được phân công nhiệm vụ "${chosenTask ? chosenTask.name : "Nhiệm vụ chung"}" trong hoạt động "${activity.title}".`
         }).catch(() => {});
       }
@@ -802,7 +861,10 @@ module.exports = {
             : `Hồ sơ đăng ký hoạt động "${reg.activity?.title || ""}" của bạn chưa được duyệt lần này.`;
         await Notification.create({
           recipient: reg.volunteer,
+          sender: req.user._id,
+          activity: reg.activity?._id || reg.activity,
           type: "registration_status",
+          title: decision === "approved" ? "Đăng ký hoạt động đã được duyệt" : "Cập nhật kết quả đăng ký",
           message: msg
         }).catch(() => {});
       }
@@ -817,8 +879,9 @@ module.exports = {
   async assignTask(req, res, next) {
     try {
       const { id } = req.params;
-      const taskId = req.body.taskId;
-      if (!isValidId(id) || !isValidId(taskId)) {
+      const rawTaskId = String(req.body.taskId || "").trim();
+      const isPreset = rawTaskId.startsWith("preset:");
+      if (!isValidId(id) || (!isValidId(rawTaskId) && !isPreset)) {
         return redirectWithFlash(res, paths.organizer.assignments, "error", "Thông tin phân công đầu việc không hợp lệ.");
       }
 
@@ -828,7 +891,26 @@ module.exports = {
       }
 
       const activity = await Activity.findOne({ _id: reg.activity, organizer: req.user._id });
-      const task = activity?.tasks.find((t) => String(t._id) === String(taskId));
+      if (!activity) {
+        return redirectWithFlash(res, paths.organizer.assignments, "error", "Không tìm thấy hoạt động liên quan.");
+      }
+
+      let task = null;
+      if (isPreset) {
+        const presetName = rawTaskId.slice("preset:".length).trim().slice(0, 140);
+        if (!presetName || !STANDARD_TASKS.includes(presetName)) {
+          return redirectWithFlash(res, paths.organizer.assignments, "error", "Đầu việc chọn không hợp lệ.");
+        }
+        task = activity.tasks.find((t) => String(t.name || "").trim().toLowerCase() === presetName.toLowerCase());
+        if (!task) {
+          activity.tasks.push({ name: presetName, needed: 5, requiredSkills: [], preferredSkills: [] });
+          await activity.save();
+          task = activity.tasks[activity.tasks.length - 1];
+        }
+      } else {
+        task = activity.tasks.find((t) => String(t._id) === rawTaskId);
+      }
+
       if (!task) {
         return redirectWithFlash(res, paths.organizer.assignments, "error", "Đầu việc không tồn tại trong hoạt động này.");
       }
@@ -840,14 +922,17 @@ module.exports = {
       if (reg.volunteer) {
         await Notification.create({
           recipient: reg.volunteer,
+          sender: req.user._id,
+          activity: activity._id,
           type: "assignment",
+          title: `Điều chỉnh đầu việc · ${activity.title}`,
           message: `Phân công của bạn trong "${activity.title}" đã được cập nhật sang đầu việc "${task.name}".`
         }).catch(() => {});
       }
 
       const backParams = new URLSearchParams();
       if (isValidId(req.body.filterActivityId)) backParams.set("activityId", String(req.body.filterActivityId));
-      if (["pending", "approved", "completed", "rejected"].includes(req.body.filterStatus)) {
+      if (["pending", "approved", "completed", "rejected", "cancelled"].includes(req.body.filterStatus)) {
         backParams.set("status", req.body.filterStatus);
       }
       const backUrl = backParams.toString()
@@ -1006,7 +1091,7 @@ module.exports = {
         return redirectWithFlash(res, paths.organizer.attendance, "error", "Hồ sơ không hợp lệ.");
       }
 
-      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id }).populate("activity", "title");
+      const reg = await Registration.findOne({ _id: registrationId, organizer: req.user._id }).populate("activity", "title tasks");
       if (!reg) {
         return redirectWithFlash(res, paths.organizer.attendance, "error", "Không tìm thấy tình nguyện viên.");
       }
@@ -1039,11 +1124,28 @@ module.exports = {
       await reg.save();
 
       if (reg.volunteer) {
+        const taskObj = (reg.activity?.tasks || []).find((t) => String(t._id) === String(reg.taskId));
+        const newlyVerifiedSkills = [
+          ...new Set([
+            ...(taskObj?.requiredSkills || []),
+            ...(reg.skills || [])
+          ].filter(Boolean))
+        ];
+        if (newlyVerifiedSkills.length) {
+          await User.updateOne(
+            { _id: reg.volunteer },
+            { $addToSet: { "volunteerProfile.verifiedSkills": { $each: newlyVerifiedSkills } } }
+          ).catch(() => {});
+        }
+
         const certMsg = reg.certificateCode ? ` Đã cấp e-Certificate mã ${reg.certificateCode}.` : "";
         const badgeMsg = badge ? ` Huy hiệu: ${badge}.` : "";
         await Notification.create({
           recipient: reg.volunteer,
+          sender: req.user._id,
+          activity: reg.activity?._id || reg.activity,
           type: "certificate",
+          title: `Hoàn thành & nghiệm thu · ${reg.activity?.title || "Hoạt động"}`,
           message: `Bạn đã hoàn thành "${reg.activity?.title || "hoạt động"}" với ${reg.verifiedHours} giờ xác minh (${rating}/5★).${badgeMsg}${certMsg}`
         }).catch(() => {});
       }
@@ -1141,6 +1243,8 @@ module.exports = {
         contributions: filteredContributions,
         editingCampaign,
         selectedCampaignId,
+        vietnamBanks: vietqr.VIETNAM_BANKS,
+        defaultTransferNote: vietqr.defaultTransferNote,
         showCreateForm: req.query.new === "1" || Boolean(editingCampaign),
         formatDateVi,
         formatDateInput
@@ -1152,23 +1256,34 @@ module.exports = {
 
   async createSupportCampaign(req, res, next) {
     try {
+      const blockMsg = getOrganizerBlockMessage(req.user);
+      if (blockMsg) {
+        return redirectWithFlash(res, paths.organizer.support, "error", blockMsg);
+      }
       const title = String(req.body.title || "").trim().slice(0, 160);
       const description = String(req.body.description || "").trim().slice(0, 2000);
       const situation = String(req.body.situation || "").trim().slice(0, 1000);
       const supportType = ["both", "money", "items"].includes(req.body.supportType) ? req.body.supportType : "both";
       const targetAmount = Math.max(0, Number.parseInt(req.body.targetAmount, 10) || 0);
       const deadline = parseDateInput(req.body.deadline);
-      const bankName = String(req.body.bankName || "").trim().slice(0, 100);
+      const bankInput = String(req.body.bankBin || req.body.bankName || "").trim();
+      const matchedBank = vietqr.findBank(bankInput);
+      const bankBin = matchedBank ? matchedBank.bin : "";
+      const bankCode = matchedBank ? matchedBank.code : "";
+      const bankName = matchedBank ? matchedBank.shortName : String(req.body.bankName || "").trim().slice(0, 100);
       const accountName = String(req.body.accountName || "").trim().slice(0, 120);
-      const accountNumber = String(req.body.accountNumber || "").trim().slice(0, 50);
+      const accountNumber = vietqr.sanitizeAccountNumber(req.body.accountNumber);
       const receiveAddress = String(req.body.receiveAddress || "").trim().slice(0, 220);
       const neededItems = parseNeededItemsFromBody(req.body);
 
       if (!title || !deadline) {
         return redirectWithFlash(res, `${paths.organizer.support}?new=1`, "error", "Vui lòng nhập tên chiến dịch và thời hạn tiếp nhận.");
       }
+      if (supportType !== "items" && (accountNumber || bankInput) && (!bankBin || accountNumber.length < 6)) {
+        return redirectWithFlash(res, `${paths.organizer.support}?new=1`, "error", "Vui lòng chọn đúng ngân hàng Việt Nam và nhập số tài khoản hợp lệ (tối thiểu 6 ký tự) để tạo mã VietQR thật.");
+      }
 
-      await SupportCampaign.create({
+      const createdCampaign = await SupportCampaign.create({
         organizer: req.user._id,
         title,
         description,
@@ -1176,12 +1291,23 @@ module.exports = {
         supportType,
         targetAmount,
         deadline,
+        bankBin,
+        bankCode,
         bankName,
         accountName,
         accountNumber,
         receiveAddress,
         neededItems,
         status: "active"
+      });
+
+      await recordAudit({
+        actor: req.user,
+        action: "organizer_campaign_created",
+        targetType: "campaign",
+        targetId: createdCampaign._id,
+        targetLabel: title,
+        details: `Mục tiêu: ${targetAmount.toLocaleString("vi-VN")}đ · Ngân hàng: ${bankName || "Chưa gắn"}`
       });
 
       return redirectWithFlash(res, paths.organizer.support, "success", `Đã tạo chiến dịch Tiếp sức "${title}".`);
@@ -1216,9 +1342,17 @@ module.exports = {
         : campaign.supportType;
       campaign.targetAmount = Math.max(0, Number.parseInt(req.body.targetAmount, 10) || 0);
       campaign.deadline = deadline;
-      campaign.bankName = String(req.body.bankName || "").trim().slice(0, 100);
+      const bankInput = String(req.body.bankBin || req.body.bankName || "").trim();
+      const matchedBank = vietqr.findBank(bankInput);
+      const nextAccountNumber = vietqr.sanitizeAccountNumber(req.body.accountNumber);
+      if (campaign.supportType !== "items" && (nextAccountNumber || bankInput) && (!matchedBank || nextAccountNumber.length < 6)) {
+        return redirectWithFlash(res, `${paths.organizer.support}?edit=${id}`, "error", "Vui lòng chọn đúng ngân hàng Việt Nam và nhập số tài khoản hợp lệ (tối thiểu 6 ký tự) để tạo mã VietQR thật.");
+      }
+      campaign.bankBin = matchedBank ? matchedBank.bin : "";
+      campaign.bankCode = matchedBank ? matchedBank.code : "";
+      campaign.bankName = matchedBank ? matchedBank.shortName : String(req.body.bankName || "").trim().slice(0, 100);
       campaign.accountName = String(req.body.accountName || "").trim().slice(0, 120);
-      campaign.accountNumber = String(req.body.accountNumber || "").trim().slice(0, 50);
+      campaign.accountNumber = nextAccountNumber;
       campaign.receiveAddress = String(req.body.receiveAddress || "").trim().slice(0, 220);
 
       const parsedItems = parseNeededItemsFromBody(req.body);
@@ -1309,6 +1443,11 @@ module.exports = {
         return redirectWithFlash(res, `${paths.organizer.support}?campaignId=${id}`, "error", "Vui lòng nhập tên nhà hảo tâm và số tiền hoặc hiện vật hợp lệ.");
       }
 
+      const year = new Date().getFullYear();
+      const receiptCode = status === "confirmed"
+        ? `VC-RCP-${year}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
+        : "";
+
       await Contribution.create({
         campaign: campaign._id,
         organizer: req.user._id,
@@ -1322,6 +1461,7 @@ module.exports = {
         deliveryMethod,
         note,
         status,
+        receiptCode,
         confirmedAt: status === "confirmed" ? new Date() : null
       });
 
@@ -1347,21 +1487,77 @@ module.exports = {
         return redirectWithFlash(res, paths.organizer.support, "error", "Bản ghi đóng góp không hợp lệ.");
       }
 
-      const contribution = await Contribution.findOne({ _id: contributionId, organizer: req.user._id });
+      const contribution = await Contribution.findOne({ _id: contributionId, organizer: req.user._id })
+        .populate("campaign", "title");
       if (!contribution) {
         return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy bản ghi đóng góp.");
       }
 
       contribution.status = "confirmed";
       contribution.confirmedAt = new Date();
+      if (!contribution.receiptCode) {
+        const year = new Date().getFullYear();
+        contribution.receiptCode = `VC-RCP-${year}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      }
       await contribution.save();
-      await recalculateCampaignProgress(contribution.campaign);
+      await recalculateCampaignProgress(contribution.campaign?._id || contribution.campaign);
+
+      if (contribution.donor) {
+        const detail = contribution.kind === "money"
+          ? `${(contribution.amount || 0).toLocaleString("vi-VN")}đ`
+          : `${contribution.itemQuantity} ${contribution.itemUnit || "phần"} ${contribution.itemName}`;
+        await Notification.create({
+          recipient: contribution.donor,
+          sender: req.user._id,
+          type: "donation_confirmed",
+          title: `Đã xác nhận đóng góp · ${contribution.campaign?.title || "Chiến dịch Tiếp sức"}`,
+          message: `Ban tổ chức đã xác nhận khoản tiếp sức (${detail}). Mã biên nhận: ${contribution.receiptCode}. Bạn có thể tải biên nhận trong mục Hành trình của tôi.`
+        }).catch(() => {});
+      }
 
       return redirectWithFlash(
         res,
-        `${paths.organizer.support}?campaignId=${contribution.campaign}`,
+        `${paths.organizer.support}?campaignId=${contribution.campaign?._id || contribution.campaign}`,
         "success",
-        `Đã xác nhận tiếp nhận đóng góp của "${contribution.donorName}".`
+        `Đã xác nhận tiếp nhận đóng góp của "${contribution.donorName}" (mã biên nhận ${contribution.receiptCode}).`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async rejectContribution(req, res, next) {
+    try {
+      const { contributionId } = req.params;
+      if (!isValidId(contributionId)) {
+        return redirectWithFlash(res, paths.organizer.support, "error", "Bản ghi đóng góp không hợp lệ.");
+      }
+
+      const contribution = await Contribution.findOne({ _id: contributionId, organizer: req.user._id })
+        .populate("campaign", "title");
+      if (!contribution) {
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy bản ghi đóng góp.");
+      }
+
+      contribution.status = "rejected";
+      await contribution.save();
+      await recalculateCampaignProgress(contribution.campaign?._id || contribution.campaign);
+
+      if (contribution.donor) {
+        await Notification.create({
+          recipient: contribution.donor,
+          sender: req.user._id,
+          type: "donation_rejected",
+          title: `Cập nhật khoản đóng góp · ${contribution.campaign?.title || "Chiến dịch Tiếp sức"}`,
+          message: "Ban tổ chức chưa thể xác nhận khoản đóng góp này. Vui lòng kiểm tra lại thông tin chuyển khoản/gửi hiện vật hoặc liên hệ ban tổ chức."
+        }).catch(() => {});
+      }
+
+      return redirectWithFlash(
+        res,
+        `${paths.organizer.support}?campaignId=${contribution.campaign?._id || contribution.campaign}`,
+        "success",
+        `Đã đánh dấu chưa xác nhận cho khoản đóng góp của "${contribution.donorName}".`
       );
     } catch (error) {
       next(error);
@@ -1423,8 +1619,18 @@ module.exports = {
       const campaign = await SupportCampaign.findOne({ _id: id, organizer: req.user._id }).lean();
       if (!campaign) return res.status(404).send("Không tìm thấy chiến dịch.");
 
-      const payload = `2|99|${campaign.accountNumber || "0000000000"}|${campaign.accountName || req.user.organizationName || "V-CONNECT"}|${campaign.bankName || "V-CONNECT"}|0|TIEP SUC ${String(campaign._id).slice(-6).toUpperCase()}`;
-      const png = await QRCode.toBuffer(payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
+      const qrData = vietqr.buildVietQrPayload({
+        bankBin: campaign.bankBin,
+        bankName: campaign.bankName,
+        accountNumber: campaign.accountNumber,
+        amount: req.query.amount,
+        description: req.query.note || vietqr.defaultTransferNote(campaign._id)
+      });
+      if (!qrData) {
+        return res.status(400).type("text/plain").send("Chiến dịch chưa cấu hình đúng ngân hàng và số tài khoản chuẩn VietQR.");
+      }
+
+      const png = await QRCode.toBuffer(qrData.payload, { type: "png", width: 320, margin: 2, errorCorrectionLevel: "M" });
       res.set("Content-Type", "image/png");
       res.set("Cache-Control", "no-store");
       return res.send(png);

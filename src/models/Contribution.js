@@ -20,9 +20,10 @@ const contributionSchema = new mongoose.Schema(
     note: { type: String, trim: true, default: "" },
     status: {
       type: String,
-      enum: ["pending", "confirmed"],
+      enum: ["pending", "confirmed", "rejected", "cancelled"],
       default: "pending"
     },
+    receiptCode: { type: String, trim: true, default: "" },
     confirmedAt: { type: Date, default: null }
   },
   { timestamps: true }

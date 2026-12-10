@@ -50,12 +50,18 @@
         <input name="receiveAddress" maxlength="220" value="<%= editingCampaign ? (editingCampaign.receiveAddress || '') : '' %>" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
       </label>
       <label>
-        Ngân hàng tiếp nhận
-        <input name="bankName" maxlength="100" value="<%= editingCampaign ? (editingCampaign.bankName || '') : '' %>" placeholder="VD: MB Bank, Vietcombank...">
+        Ngân hàng tiếp nhận (VietQR NAPAS 247)
+        <select name="bankBin">
+          <option value="">-- Chọn ngân hàng Việt Nam --</option>
+          <% (typeof vietnamBanks !== "undefined" ? vietnamBanks : []).forEach((b) => { %>
+            <% const isSelected = editingCampaign && (editingCampaign.bankBin === b.bin || (editingCampaign.bankName && editingCampaign.bankName.toLowerCase() === b.shortName.toLowerCase())); %>
+            <option value="<%= b.bin %>" <%= isSelected ? "selected" : "" %>><%= b.shortName %> (<%= b.code %>) · <%= b.name %></option>
+          <% }) %>
+        </select>
       </label>
       <label>
-        Số tài khoản
-        <input name="accountNumber" maxlength="50" value="<%= editingCampaign ? (editingCampaign.accountNumber || '') : '' %>" placeholder="VD: 0123456789">
+        Số tài khoản ngân hàng thật
+        <input name="accountNumber" maxlength="32" inputmode="numeric" value="<%= editingCampaign ? (editingCampaign.accountNumber || '') : '' %>" placeholder="Nhập đúng số tài khoản nhận tiền">
       </label>
       <label class="vol-form-field-full">
         Chủ tài khoản
@@ -182,12 +188,21 @@
         </div>
 
         <div id="qr-<%= camp._id %>" class="vol-inline-drawer vol-qr-inline" hidden>
-          <img src="<%= paths.organizer.supportQr(camp._id) %>" alt="Mã QR chiến dịch <%= camp.title %>">
-          <div>
-            <strong>Mã QR chuyển khoản tiếp sức</strong>
-            <p><%= camp.bankName || "Chưa cập nhật ngân hàng" %> · STK: <b><%= camp.accountNumber || "—" %></b></p>
-            <p>Chủ TK: <b><%= camp.accountName || "—" %></b></p>
-          </div>
+          <% if (camp.accountNumber && (camp.bankBin || camp.bankName)) { %>
+            <img src="<%= paths.organizer.supportQr(camp._id) %>" alt="Mã VietQR chiến dịch <%= camp.title %>">
+            <div>
+              <span class="vol-status-chip is-open" style="margin-bottom:6px;">Chuẩn VietQR NAPAS 247</span>
+              <strong>Quét bằng mọi app ngân hàng để chuyển khoản thật</strong>
+              <p><%= camp.bankName || "Chưa chọn ngân hàng" %><%= camp.bankCode ? ` (${camp.bankCode})` : "" %> · STK: <b><%= camp.accountNumber %></b></p>
+              <p>Chủ TK: <b><%= camp.accountName || "—" %></b></p>
+              <p>Nội dung CK mặc định: <b><%= defaultTransferNote(camp._id) %></b></p>
+            </div>
+          <% } else { %>
+            <div>
+              <strong>Chưa liên kết tài khoản ngân hàng</strong>
+              <p>Nhấn nút <b>Sửa</b> để chọn ngân hàng Việt Nam và nhập số tài khoản thật để tự động tạo mã VietQR.</p>
+            </div>
+          <% } %>
         </div>
 
         <div id="contrib-<%= camp._id %>" class="vol-inline-drawer" hidden>
@@ -347,18 +362,27 @@
               </td>
               <td><%= formatDateVi(c.createdAt) %></td>
               <td>
-                <span class="vol-status-chip <%= c.status === 'confirmed' ? 'is-open' : 'is-warn' %>">
-                  <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : 'Chờ xác nhận' %>
+                <span class="vol-status-chip <%= c.status === 'confirmed' ? 'is-open' : c.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                  <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : c.status === 'rejected' ? 'Chưa xác nhận' : 'Chờ xác nhận' %>
                 </span>
+                <% if (c.receiptCode) { %><div class="vol-cell-sub">Mã: <%= c.receiptCode %></div><% } %>
               </td>
               <td>
-                <% if (c.status !== "confirmed") { %>
-                  <form action="<%= paths.organizer.supportContributionConfirm(c._id) %>" method="post">
-                    <button type="submit" class="vol-mini-btn is-approve">Xác nhận nhận</button>
-                  </form>
-                <% } else { %>
-                  <span class="vol-cell-sub">Hoàn tất</span>
-                <% } %>
+                <div class="vol-inline-actions">
+                  <% if (c.status !== "confirmed") { %>
+                    <form action="<%= paths.organizer.supportContributionConfirm(c._id) %>" method="post">
+                      <button type="submit" class="vol-mini-btn is-approve">Xác nhận nhận</button>
+                    </form>
+                  <% } %>
+                  <% if (c.status === "pending") { %>
+                    <form action="<%= paths.organizer.supportContributionReject(c._id) %>" method="post">
+                      <button type="submit" class="vol-mini-btn is-reject">Từ chối</button>
+                    </form>
+                  <% } %>
+                  <% if (c.status === "confirmed") { %>
+                    <span class="vol-cell-sub">Hoàn tất</span>
+                  <% } %>
+                </div>
               </td>
             </tr>
           <% }) %>

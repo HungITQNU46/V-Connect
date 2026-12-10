@@ -15,7 +15,7 @@
 
   <!-- Tailwind CSS utility classes -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=20261210i">
 
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -924,7 +924,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Số tiền ủng hộ (VNĐ) *</label>
-                <input type="number" id="sup-amount-input" value="200000" min="10000" step="1000" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600" />
+                <input type="number" id="sup-amount-input" value="200000" min="10000" step="1000" oninput="refreshHomeVietQr()" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tên hiển thị sao kê *</label>
@@ -937,16 +937,19 @@
               <input type="text" id="sup-note-input" value="Chung tay tiếp sức cùng bà con!" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600" />
             </div>
 
-            <!-- Dynamic QR Card -->
+            <!-- Dynamic VietQR NAPAS 247 Card -->
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
-              <div class="w-28 h-28 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">
-                <img src="${homeRoutes.supportQrBase}/${encodeURIComponent(fc.id)}" alt="Mã QR tiếp sức" class="w-full h-full object-contain">
-              </div>
+              ${fc.hasBankQr ? `
+                <div class="w-32 h-32 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">
+                  <img id="home-vietqr-img" data-qr-base="${homeRoutes.supportQrBase}/${encodeURIComponent(fc.id)}" src="${homeRoutes.supportQrBase}/${encodeURIComponent(fc.id)}?amount=200000" alt="Mã VietQR NAPAS 247" class="w-full h-full object-contain">
+                </div>
+              ` : ''}
               <div class="text-xs space-y-1 text-center sm:text-left">
-                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">THÔNG TIN TIẾP NHẬN BAN TỔ CHỨC</span>
-                <p class="font-bold text-slate-900 pt-1">${escapeHtml(fc.bankName || 'Ngân hàng đang cập nhật')}</p>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">${fc.hasBankQr ? 'VIETQR NAPAS 247 · QUÉT BẰNG APP NGÂN HÀNG' : 'THÔNG TIN TIẾP NHẬN BAN TỔ CHỨC'}</span>
+                <p class="font-bold text-slate-900 pt-1">${escapeHtml(fc.bankName || 'Ngân hàng đang cập nhật')}${fc.bankCode ? ` (${escapeHtml(fc.bankCode)})` : ''}</p>
                 <p class="text-slate-700">STK: <strong>${escapeHtml(fc.accountNumber || '—')}</strong></p>
                 <p class="text-[11px] text-slate-500">Chủ TK: ${escapeHtml(fc.accountName || fc.orgName)}</p>
+                ${fc.transferNote ? `<p class="text-[11px] text-emerald-800">Nội dung CK: <strong>${escapeHtml(fc.transferNote)}</strong></p>` : ''}
               </div>
             </div>
 
@@ -1020,8 +1023,23 @@
       }
     }
 
+    let homeQrTimer;
+    function refreshHomeVietQr() {
+      const img = document.getElementById('home-vietqr-img');
+      const input = document.getElementById('sup-amount-input');
+      if (!img || !img.dataset.qrBase || !input) return;
+      clearTimeout(homeQrTimer);
+      homeQrTimer = setTimeout(() => {
+        const val = parseInt(input.value, 10);
+        img.src = Number.isInteger(val) && val >= 10000
+          ? `${img.dataset.qrBase}?amount=${val}`
+          : img.dataset.qrBase;
+      }, 250);
+    }
+
     function setSupportAmount(val) {
       document.getElementById('sup-amount-input').value = val;
+      refreshHomeVietQr();
     }
 
     async function submitHomeMoneySupport(e, campaignId) {

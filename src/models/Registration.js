@@ -14,10 +14,11 @@ const registrationSchema = new mongoose.Schema(
     taskName: { type: String, trim: true, default: "" },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected", "completed"],
+      enum: ["pending", "approved", "rejected", "cancelled", "completed"],
       default: "pending"
     },
     note: { type: String, trim: true, default: "" },
+    reviewNote: { type: String, trim: true, default: "" },
     checkedInAt: { type: Date, default: null },
     checkedOutAt: { type: Date, default: null },
     attendanceMode: {

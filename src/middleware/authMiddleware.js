@@ -22,14 +22,22 @@ function attachUser(req, res, next) {
   if (!session) return next();
 
   User.findById(session.userId)
-    .select("name email role organizationName phone avatar passwordChangedAt")
+    .select("name email role organizationName phone avatar passwordChangedAt isActive lockReason organizationStatus isOnline lastActiveAt volunteerProfile")
     .then((user) => {
-      if (user) {
+      if (user && user.isActive !== false) {
         const changedAtSec = user.passwordChangedAt
           ? Math.floor(new Date(user.passwordChangedAt).getTime() / 1000)
           : 0;
         if (!changedAtSec || session.iat >= changedAtSec) {
           req.user = user;
+          const now = Date.now();
+          const lastMs = user.lastActiveAt ? new Date(user.lastActiveAt).getTime() : 0;
+          if (!user.isOnline || now - lastMs > 60 * 1000) {
+            User.updateOne(
+              { _id: user._id },
+              { $set: { isOnline: true, lastActiveAt: new Date(now) } }
+            ).catch(() => {});
+          }
         }
       }
       next();

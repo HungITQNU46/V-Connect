@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261209f">
-  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261209f">
+  <link rel="stylesheet" href="/css/style.css?v=20261210i">
+  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261210i">
 </head>
 <body class="volunteer-page">
   <%
@@ -68,6 +68,20 @@
     </aside>
 
     <div class="vol-content">
+      <% if (role === "organizer" && user && user.organizationStatus && user.organizationStatus !== "verified") { %>
+        <div class="notice <%= user.organizationStatus === 'rejected' ? 'notice-error' : 'notice-info' %>" style="margin-bottom: 16px;">
+          <i data-lucide="<%= user.organizationStatus === 'rejected' ? 'shield-alert' : 'clock' %>"></i>
+          <span>
+            <% if (user.organizationStatus === "pending") { %>
+              Hồ sơ Ban tổ chức của bạn đang <strong>chờ Quản trị viên phê duyệt</strong>. Bạn có thể cập nhật thông tin ở mục Cài đặt và sẽ tạo được hoạt động / chiến dịch sau khi được duyệt.
+            <% } else if (user.organizationStatus === "needs_info") { %>
+              Quản trị viên đã <strong>yêu cầu bổ sung hồ sơ tổ chức</strong>. Vui lòng cập nhật đầy đủ thông tin liên hệ tại <a href="<%= paths.organizer.settings %>" style="text-decoration:underline;font-weight:700;">Cài đặt tổ chức</a> để được phê duyệt lại.
+            <% } else { %>
+              Hồ sơ Ban tổ chức hiện đang ở trạng thái <strong>Từ chối</strong>. Các hoạt động/chiến dịch sẽ không hiển thị công khai và không thể tạo mới cho đến khi Quản trị viên phê duyệt lại.
+            <% } %>
+          </span>
+        </div>
+      <% } %>
       <section class="vol-section vol-function-view">
         <%- include(pageView) %>
       </section>
@@ -77,7 +91,7 @@
   </main>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/dashboard.js?v=20261209f" defer></script>
-  <script src="/js/theme.js?v=20261209f" defer></script>
+  <script src="/js/dashboard.js?v=20261210g" defer></script>
+  <script src="/js/theme.js?v=20261210g" defer></script>
 </body>
 </html>

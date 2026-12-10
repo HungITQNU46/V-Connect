@@ -1,4 +1,5 @@
 const authService = require("../services/authService");
+const User = require("../models/User");
 const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
 
@@ -35,6 +36,13 @@ module.exports = {
       if (!user) {
         return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác." });
       }
+      if (user.isActive === false) {
+        return res.status(403).render("auth/login", {
+          error: user.lockReason
+            ? `Tài khoản đã bị tạm khóa bởi quản trị viên (${user.lockReason}).`
+            : "Tài khoản của bạn hiện đang bị tạm khóa bởi quản trị viên."
+        });
+      }
       if (
         user.role !== "admin" &&
         selectedRole &&
@@ -43,6 +51,11 @@ module.exports = {
       ) {
         return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản." });
       }
+
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { isOnline: true, lastActiveAt: new Date() } }
+      ).catch(() => {});
 
       setSessionCookie(res, jwt.sign(user._id));
       return res.redirect(dashboardPath(user.role));
@@ -83,6 +96,11 @@ module.exports = {
         organizationName: String(organizationName || "").trim(),
         phone: String(phone || "").trim()
       });
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { isOnline: true, lastActiveAt: new Date() } }
+      ).catch(() => {});
+
       setSessionCookie(res, jwt.sign(user._id));
       return res.redirect(dashboardPath(user.role));
     } catch (error) {
@@ -93,7 +111,13 @@ module.exports = {
     }
   },
 
-  logout(req, res) {
+  async logout(req, res) {
+    if (req.user && req.user._id) {
+      await User.updateOne(
+        { _id: req.user._id },
+        { $set: { isOnline: false, lastActiveAt: new Date() } }
+      ).catch(() => {});
+    }
     const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
     res.setHeader(
       "Set-Cookie",

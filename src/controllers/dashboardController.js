@@ -1,10 +1,14 @@
 const mongoose = require("mongoose");
+const Activity = require("../models/Activity");
+const Contribution = require("../models/Contribution");
 const Notification = require("../models/Notification");
-const Post = require("../models/Post");
+const Registration = require("../models/Registration");
+const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
 const authService = require("../services/authService");
 const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
+const { recordAudit } = require("../utils/auditLogger");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
 
 function setSessionCookie(res, token) {
@@ -15,10 +19,51 @@ function setSessionCookie(res, token) {
   );
 }
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+
+function isUserCurrentlyOnline(user) {
+  if (!user || user.isActive === false || !user.isOnline || !user.lastActiveAt) return false;
+  return Date.now() - new Date(user.lastActiveAt).getTime() <= ONLINE_WINDOW_MS;
+}
+
+function formatLastSeenVi(date) {
+  if (!date) return "Chưa đăng nhập";
+  const diffMin = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 60000));
+  if (diffMin < 1) return "Vừa hoạt động";
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} giờ trước`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay} ngày trước`;
+}
+
+function isValidId(id) {
+  return mongoose.Types.ObjectId.isValid(String(id || ""));
+}
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function formatDateVi(date) {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("vi-VN");
+}
+
+function formatDateTimeVi(date) {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+function csvCell(value) {
+  let text = String(value ?? "").replace(/\r?\n/g, " ");
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 function pagination(page, total, basePath, filters = {}) {
@@ -37,106 +82,683 @@ function pagination(page, total, basePath, filters = {}) {
 }
 
 module.exports = {
+  // =========================================================================
+  // 1. THỐNG KÊ TỔNG QUAN (CHỈ SỐ + BIỂU ĐỒ TĂNG TRƯỞNG 6 THÁNG + TIẾN ĐỘ CHIẾN DỊCH)
+  // =========================================================================
   async adminDashboard(req, res, next) {
     try {
-      const [users, organizers, posts, notifications, recentUsers] = await Promise.all([
+      const now = new Date();
+      const months = [];
+      for (let offset = 5; offset >= 0; offset -= 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        months.push({
+          year: d.getFullYear(),
+          month: d.getMonth(),
+          label: `T${d.getMonth() + 1}/${String(d.getFullYear()).slice(-2)}`
+        });
+      }
+      const sixMonthsAgo = new Date(months[0].year, months[0].month, 1);
+
+      const [
+        users,
+        organizers,
+        verifiedOrganizers,
+        volunteers,
+        lockedUsers,
+        activitiesCount,
+        openActivitiesCount,
+        campaignsData,
+        pendingOrganizers,
+        confirmedItemsAgg,
+        verifiedHoursAgg,
+        recentUsersForChart,
+        recentRegsForChart,
+        recentUsers,
+        topOrgActivities
+      ] = await Promise.all([
         User.countDocuments(),
         User.countDocuments({ role: "organizer" }),
-        Post.countDocuments(),
-        Notification.countDocuments(),
-        User.find().select("name email role createdAt").sort({ createdAt: -1 }).limit(6).lean()
+        User.countDocuments({ role: "organizer", organizationStatus: { $in: ["verified", null] } }),
+        User.countDocuments({ role: "volunteer" }),
+        User.countDocuments({ isActive: false }),
+        Activity.countDocuments(),
+        Activity.countDocuments({ status: "open" }),
+        SupportCampaign.find().populate("organizer", "organizationName name").sort({ raisedAmount: -1 }).lean(),
+        User.countDocuments({ role: "organizer", organizationStatus: { $in: ["pending", "needs_info"] } }),
+        Contribution.aggregate([
+          { $match: { status: "confirmed", kind: "items" } },
+          { $group: { _id: null, total: { $sum: "$itemQuantity" } } }
+        ]),
+        Registration.aggregate([{ $group: { _id: null, total: { $sum: "$verifiedHours" } } }]),
+        User.find({ createdAt: { $gte: sixMonthsAgo } }).select("createdAt").lean(),
+        Registration.find({ createdAt: { $gte: sixMonthsAgo }, status: { $ne: "cancelled" } }).select("createdAt").lean(),
+        User.find().select("name email role organizationName isActive isOnline lastActiveAt organizationStatus createdAt").sort({ createdAt: -1 }).limit(6).lean(),
+        Activity.aggregate([
+          { $group: { _id: "$organizer", activityCount: { $sum: 1 } } },
+          { $sort: { activityCount: -1 } },
+          { $limit: 5 }
+        ])
       ]);
+
+      const totalRaised = campaignsData.reduce((sum, c) => sum + (Number(c.raisedAmount) || 0), 0);
+      const totalDisbursed = campaignsData.reduce(
+        (sum, c) => sum + (c.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0),
+        0
+      );
+      const activeCampaignsCount = campaignsData.filter((c) => c.status === "active").length;
+      const totalVerifiedHours = Math.round((verifiedHoursAgg[0]?.total || 0) * 10) / 10;
+      const confirmedItemsCount = confirmedItemsAgg[0]?.total || 0;
+
+      // Biểu đồ tăng trưởng người dùng & lượt tham gia hoạt động 6 tháng gần nhất
+      const userGrowthSeries = months.map((m) => {
+        const count = recentUsersForChart.filter((u) => {
+          const dt = new Date(u.createdAt);
+          return dt.getFullYear() === m.year && dt.getMonth() === m.month;
+        }).length;
+        return { label: m.label, count };
+      });
+      const maxUserGrowth = Math.max(...userGrowthSeries.map((x) => x.count), 1);
+
+      const participationSeries = months.map((m) => {
+        const count = recentRegsForChart.filter((r) => {
+          const dt = new Date(r.createdAt);
+          return dt.getFullYear() === m.year && dt.getMonth() === m.month;
+        }).length;
+        return { label: m.label, count };
+      });
+      const maxParticipation = Math.max(...participationSeries.map((x) => x.count), 1);
+
+      const orgIds = topOrgActivities.map((o) => o._id).filter(Boolean);
+      const orgUsers = orgIds.length
+        ? await User.find({ _id: { $in: orgIds } }).select("name organizationName organizationStatus").lean()
+        : [];
+      const orgUserMap = new Map(orgUsers.map((u) => [String(u._id), u]));
+      const topOrganizers = topOrgActivities.map((row) => {
+        const u = orgUserMap.get(String(row._id));
+        const orgRaised = campaignsData
+          .filter((c) => String(c.organizer?._id || c.organizer) === String(row._id))
+          .reduce((s, c) => s + (Number(c.raisedAmount) || 0), 0);
+        return {
+          name: u?.organizationName || u?.name || "Ban tổ chức",
+          verified: (u?.organizationStatus || "verified") === "verified",
+          activityCount: row.activityCount,
+          totalRaised: orgRaised
+        };
+      });
+
       return renderDashboard(res, "admin", {
-        title: "Tổng quan quản trị",
+        title: "Thống kê tổng quan",
         view: "pages/dashboard"
       }, {
-        stats: [
-          { label: "Tài khoản", value: users, icon: "users-round" },
-          { label: "Tổ chức", value: organizers, icon: "building-2" },
-          { label: "Bài viết", value: posts, icon: "files" },
-          { label: "Thông báo", value: notifications, icon: "bell" }
-        ],
-        recentUsers
+        ...readFlash(req),
+        summary: {
+          users,
+          organizers,
+          verifiedOrganizers,
+          volunteers,
+          lockedUsers,
+          activitiesCount,
+          openActivitiesCount,
+          campaignsCount: campaignsData.length,
+          activeCampaignsCount,
+          pendingOrganizers,
+          totalRaised,
+          totalDisbursed,
+          confirmedItemsCount,
+          totalVerifiedHours
+        },
+        userGrowthSeries: userGrowthSeries.map((x) => ({
+          ...x,
+          height: x.count > 0 ? Math.max(18, Math.round((x.count / maxUserGrowth) * 100)) : 5,
+          isPeak: x.count > 0 && x.count === maxUserGrowth
+        })),
+        participationSeries: participationSeries.map((x) => ({
+          ...x,
+          height: x.count > 0 ? Math.max(18, Math.round((x.count / maxParticipation) * 100)) : 5,
+          isPeak: x.count > 0 && x.count === maxParticipation
+        })),
+        campaignProgressList: campaignsData.slice(0, 6).map((c) => ({
+          ...c,
+          pct: c.targetAmount > 0 ? Math.min(100, Math.round(((c.raisedAmount || 0) / c.targetAmount) * 100)) : 0
+        })),
+        topOrganizers,
+        recentUsers: recentUsers.map((u) => ({
+          ...u,
+          currentlyOnline: isUserCurrentlyOnline(u),
+          lastSeenLabel: formatLastSeenVi(u.lastActiveAt)
+        })),
+        formatDateVi
       });
     } catch (error) {
       next(error);
     }
   },
 
+  // =========================================================================
+  // 2. QUẢN LÝ NGƯỜI DÙNG & TỔ CHỨC (ĐÃ GỘP)
+  // =========================================================================
   async adminUsers(req, res, next) {
     try {
       const query = String(req.query.q || "").trim().slice(0, 100);
       const role = ["admin", "organizer", "volunteer"].includes(req.query.role) ? req.query.role : "";
+      const state = ["online", "offline", "locked"].includes(req.query.state) ? req.query.state : "";
+      const orgStatus = ["verified", "pending", "needs_info", "rejected"].includes(req.query.orgStatus)
+        ? req.query.orgStatus
+        : "";
       const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const onlineCutoff = new Date(Date.now() - ONLINE_WINDOW_MS);
+
       const filter = {};
       if (query) {
         const search = new RegExp(escapeRegex(query), "i");
-        filter.$or = [{ name: search }, { email: search }, { organizationName: search }];
+        filter.$or = [{ name: search }, { email: search }, { organizationName: search }, { phone: search }];
       }
       if (role) filter.role = role;
-      const total = await User.countDocuments(filter);
+      if (orgStatus) {
+        filter.role = "organizer";
+        filter.organizationStatus = orgStatus === "verified" ? { $in: ["verified", null] } : orgStatus;
+      }
+      if (state === "locked") {
+        filter.isActive = false;
+      } else if (state === "online") {
+        filter.isActive = { $ne: false };
+        filter.isOnline = true;
+        filter.lastActiveAt = { $gte: onlineCutoff };
+      } else if (state === "offline") {
+        filter.isActive = { $ne: false };
+        filter.$and = [
+          ...(filter.$and || []),
+          { $or: [{ isOnline: { $ne: true } }, { lastActiveAt: null }, { lastActiveAt: { $lt: onlineCutoff } }] }
+        ];
+      }
+
+      const [total, actAgg, campAgg] = await Promise.all([
+        User.countDocuments(filter),
+        Activity.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 } } }]),
+        SupportCampaign.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 }, raised: { $sum: "$raisedAmount" } } }])
+      ]);
+
       const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       const currentPage = Math.min(page, pages);
-      const users = await User.find(filter).select("name email role organizationName createdAt")
-        .sort({ createdAt: -1 }).skip((currentPage - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean();
-      return renderDashboard(res, "admin", { title: "Quản lý người dùng", view: "pages/users" }, {
+      const rawUsers = await User.find(filter)
+        .select("name email phone avatar role organizationName isActive lockReason isOnline lastActiveAt organizationStatus createdAt")
+        .sort({ isOnline: -1, lastActiveAt: -1, createdAt: -1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
+
+      const actMap = new Map(actAgg.map((a) => [String(a._id), a.count]));
+      const campMap = new Map(campAgg.map((c) => [String(c._id), { count: c.count, raised: c.raised || 0 }]));
+
+      const users = rawUsers.map((u) => {
+        const key = String(u._id);
+        const cInfo = campMap.get(key) || { count: 0, raised: 0 };
+        return {
+          ...u,
+          organizationStatus: u.organizationStatus || "verified",
+          currentlyOnline: isUserCurrentlyOnline(u),
+          lastSeenLabel: formatLastSeenVi(u.lastActiveAt),
+          activityCount: actMap.get(key) || 0,
+          campaignCount: cInfo.count,
+          totalRaised: cInfo.raised
+        };
+      });
+
+      return renderDashboard(res, "admin", { title: "Quản lý người dùng & Tổ chức", view: "pages/users" }, {
+        ...readFlash(req),
         users,
         query,
         selectedRole: role,
-        pagination: pagination(page, total, paths.admin.users, { q: query, role }),
-        total
+        selectedState: state,
+        selectedOrgStatus: orgStatus,
+        currentAdminId: String(req.user._id),
+        pagination: pagination(page, total, paths.admin.users, { q: query, role, state, orgStatus }),
+        total,
+        formatDateVi
       });
     } catch (error) {
       next(error);
     }
   },
 
-  async adminOrganizations(req, res, next) {
+  async adminToggleUserStatus(req, res, next) {
     try {
-      const query = String(req.query.q || "").trim().slice(0, 100);
-      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-      const filter = { role: "organizer" };
-      if (query) {
-        const search = new RegExp(escapeRegex(query), "i");
-        filter.$or = [{ name: search }, { email: search }, { organizationName: search }];
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Tài khoản không hợp lệ.");
       }
-      const total = await User.countDocuments(filter);
-      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (String(id) === String(req.user._id)) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không thể tự khóa tài khoản quản trị viên đang đăng nhập.");
+      }
+
+      const target = await User.findById(id);
+      if (!target) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không tìm thấy tài khoản.");
+      }
+
+      const nextActive = target.isActive === false;
+      const reason = String(req.body.reason || "").trim().slice(0, 200);
+      target.isActive = nextActive;
+      target.lockReason = nextActive ? "" : (reason || "Vi phạm quy định cộng đồng V-CONNECT");
+      if (!nextActive) target.isOnline = false;
+      await target.save();
+
+      await Notification.create({
+        recipient: target._id,
+        sender: req.user._id,
+        type: "security",
+        title: nextActive ? "Tài khoản đã được mở khóa" : "Tài khoản bị tạm khóa",
+        message: nextActive
+          ? "Tài khoản của bạn đã được quản trị viên mở khóa và có thể sử dụng bình thường."
+          : `Tài khoản của bạn đã bị tạm khóa. Lý do: ${target.lockReason}`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: nextActive ? "user_unlocked" : "user_locked",
+        targetType: "user",
+        targetId: target._id,
+        targetLabel: `${target.name} (${target.email})`,
+        details: nextActive ? "Mở khóa tài khoản" : `Khóa tài khoản · Lý do: ${target.lockReason}`
+      });
+
+      return redirectWithFlash(
+        res,
+        paths.admin.users,
+        "success",
+        nextActive ? `Đã mở khóa tài khoản "${target.name}".` : `Đã khóa tài khoản "${target.name}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminUpdateUserRole(req, res, next) {
+    try {
+      const { id } = req.params;
+      const newRole = ["volunteer", "organizer", "admin"].includes(req.body.role) ? req.body.role : null;
+      if (!isValidId(id) || !newRole) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Thông tin phân quyền không hợp lệ.");
+      }
+      if (String(id) === String(req.user._id) && newRole !== "admin") {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không thể tự hạ quyền quản trị viên đang đăng nhập.");
+      }
+
+      const target = await User.findById(id);
+      if (!target) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không tìm thấy tài khoản.");
+      }
+
+      const oldRole = target.role;
+      target.role = newRole;
+      if (newRole === "organizer" && !target.organizationStatus) {
+        target.organizationStatus = "verified";
+      }
+      await target.save();
+
+      await Notification.create({
+        recipient: target._id,
+        sender: req.user._id,
+        type: "system",
+        title: "Cập nhật vai trò tài khoản",
+        message: `Quản trị viên đã cập nhật vai trò tài khoản của bạn từ "${oldRole}" sang "${newRole}".`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "user_role_changed",
+        targetType: "user",
+        targetId: target._id,
+        targetLabel: `${target.name} (${target.email})`,
+        details: `Đổi vai trò: ${oldRole} → ${newRole}`
+      });
+
+      return redirectWithFlash(res, paths.admin.users, "success", `Đã đổi vai trò "${target.name}" thành ${newRole}.`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminDeleteUser(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Tài khoản không hợp lệ.");
+      }
+      if (String(id) === String(req.user._id)) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không thể tự xóa tài khoản quản trị viên đang đăng nhập.");
+      }
+
+      const deleted = await User.findByIdAndDelete(id);
+      if (!deleted) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không tìm thấy tài khoản.");
+      }
+
+      await Promise.all([
+        Notification.deleteMany({ recipient: id }).catch(() => {}),
+        Registration.deleteMany({ volunteer: id }).catch(() => {})
+      ]);
+
+      await recordAudit({
+        actor: req.user,
+        action: "user_deleted",
+        targetType: "user",
+        targetId: id,
+        targetLabel: `${deleted.name} (${deleted.email})`,
+        details: `Xóa tài khoản vai trò ${deleted.role}`
+      });
+
+      return redirectWithFlash(res, paths.admin.users, "success", `Đã xóa tài khoản "${deleted.name}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 2B. PHÊ DUYỆT HỒ SƠ BAN TỔ CHỨC
+  // =========================================================================
+  async adminUpdateOrganizationStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const orgStatus = ["verified", "pending", "needs_info", "rejected"].includes(req.body.organizationStatus)
+        ? req.body.organizationStatus
+        : null;
+      if (!isValidId(id) || !orgStatus) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Trạng thái xác minh không hợp lệ.");
+      }
+
+      const org = await User.findOne({ _id: id, role: "organizer" });
+      if (!org) {
+        return redirectWithFlash(res, paths.admin.users, "error", "Không tìm thấy tổ chức.");
+      }
+
+      org.organizationStatus = orgStatus;
+      org.organizationVerifiedAt = orgStatus === "verified" ? new Date() : null;
+      await org.save();
+
+      const statusLabel =
+        orgStatus === "verified"
+          ? "Đã phê duyệt"
+          : orgStatus === "needs_info"
+            ? "Yêu cầu bổ sung hồ sơ"
+            : orgStatus === "rejected"
+              ? "Từ chối hồ sơ"
+              : "Chờ phê duyệt";
+
+      await Notification.create({
+        recipient: org._id,
+        sender: req.user._id,
+        type: "system",
+        title: `Hồ sơ Ban tổ chức · ${statusLabel}`,
+        message:
+          orgStatus === "verified"
+            ? `Tổ chức "${org.organizationName || org.name}" đã được quản trị viên phê duyệt và xác minh uy tín trên V-CONNECT.`
+            : orgStatus === "needs_info"
+              ? `Quản trị viên yêu cầu "${org.organizationName || org.name}" bổ sung thông tin minh chứng uy tín trong mục Cài đặt tổ chức.`
+              : orgStatus === "rejected"
+                ? `Hồ sơ tổ chức "${org.organizationName || org.name}" chưa đạt tiêu chí phê duyệt. Vui lòng cập nhật lại thông tin đơn vị.`
+                : `Hồ sơ tổ chức "${org.organizationName || org.name}" đang chờ quản trị viên phê duyệt.`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "organization_status_changed",
+        targetType: "organization",
+        targetId: org._id,
+        targetLabel: org.organizationName || org.name,
+        details: `Cập nhật hồ sơ tổ chức → ${statusLabel}`
+      });
+
+      return redirectWithFlash(
+        res,
+        `${paths.admin.users}?role=organizer`,
+        "success",
+        `Đã cập nhật "${org.organizationName || org.name}" → ${statusLabel}.`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 3. KIỂM DUYỆT CHIẾN DỊCH (HOẠT ĐỘNG & TIẾP SỨC)
+  // =========================================================================
+  async adminCampaigns(req, res, next) {
+    try {
+      const rawSection = String(req.query.section || req.query.tab || "activities");
+      const section = ["activities", "support"].includes(rawSection) ? rawSection : "activities";
+      const query = String(req.query.q || "").trim().slice(0, 100);
+      const status = String(req.query.status || "").trim();
+      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+
+      const actFilter = {};
+      const supFilter = {};
+
+      if (query) {
+        const regex = new RegExp(escapeRegex(query), "i");
+        actFilter.$or = [{ title: regex }, { location: regex }, { category: regex }];
+        supFilter.$or = [{ title: regex }, { description: regex }, { receiveAddress: regex }];
+      }
+      if (section === "activities" && ["open", "closed", "completed"].includes(status)) {
+        actFilter.status = status;
+      }
+      if (section === "support" && ["active", "ended"].includes(status)) {
+        supFilter.status = status;
+      }
+
+      const [activitiesTotal, supportTotal] = await Promise.all([
+        Activity.countDocuments(actFilter),
+        SupportCampaign.countDocuments(supFilter)
+      ]);
+
+      const activeTotal = section === "support" ? supportTotal : activitiesTotal;
+      const pages = Math.max(1, Math.ceil(activeTotal / PAGE_SIZE));
       const currentPage = Math.min(page, pages);
-      const organizations = await User.find(filter).select("name email phone organizationName createdAt")
-        .sort({ createdAt: -1 }).skip((currentPage - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean();
+      const skip = (currentPage - 1) * PAGE_SIZE;
+
+      let activities = [];
+      let supportCampaigns = [];
+
+      if (section === "activities") {
+        const [rawActivities, regCounts] = await Promise.all([
+          Activity.find(actFilter)
+            .populate("organizer", "name organizationName email")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(PAGE_SIZE)
+            .lean(),
+          Registration.aggregate([
+            { $match: { status: { $in: ["pending", "approved", "completed"] } } },
+            { $group: { _id: "$activity", total: { $sum: 1 } } }
+          ])
+        ]);
+        const regMap = new Map(regCounts.map((r) => [String(r._id), r.total]));
+        activities = rawActivities.map((a) => ({ ...a, registrationCount: regMap.get(String(a._id)) || 0 }));
+      } else {
+        const [rawCampaigns, contribCounts] = await Promise.all([
+          SupportCampaign.find(supFilter)
+            .populate("organizer", "name organizationName email")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(PAGE_SIZE)
+            .lean(),
+          Contribution.aggregate([{ $group: { _id: "$campaign", total: { $sum: 1 } } }])
+        ]);
+        const contribMap = new Map(contribCounts.map((c) => [String(c._id), c.total]));
+        supportCampaigns = rawCampaigns.map((c) => ({ ...c, contributionCount: contribMap.get(String(c._id)) || 0 }));
+      }
+
       return renderDashboard(res, "admin", {
-        title: "Quản lý tổ chức",
-        view: "pages/organizations"
+        title: "Kiểm duyệt chiến dịch",
+        view: "pages/admin-campaigns"
       }, {
-        organizations, query, pagination: pagination(page, total, paths.admin.organizations, { q: query }), total
+        ...readFlash(req),
+        section,
+        query,
+        selectedStatus: status,
+        activities,
+        supportCampaigns,
+        activitiesTotal,
+        supportTotal,
+        pagination: pagination(page, activeTotal, paths.admin.campaigns, { section, q: query, status }),
+        formatDateVi,
+        formatDateTimeVi
       });
     } catch (error) {
       next(error);
     }
   },
 
-  async adminNotifications(req, res, next) {
+  async adminUpdateActivityStatus(req, res, next) {
     try {
-      const [notifications, total, users] = await Promise.all([
-        Notification.find()
-          .populate("recipient", "name email role organizationName")
-          .populate("sender", "name organizationName role")
-          .sort({ createdAt: -1 })
-          .limit(50)
-          .lean(),
-        Notification.countDocuments(),
-        User.find().select("name email role organizationName").sort({ name: 1 }).limit(150).lean()
-      ]);
-      return renderDashboard(res, "admin", {
-        title: "Thông báo hệ thống",
-        view: "pages/notifications"
-      }, { ...readFlash(req), notifications, total, users });
+      const { id } = req.params;
+      const status = ["open", "closed", "completed"].includes(req.body.status) ? req.body.status : null;
+      if (!isValidId(id) || !status) {
+        return redirectWithFlash(res, paths.admin.campaigns, "error", "Trạng thái hoạt động không hợp lệ.");
+      }
+
+      const activity = await Activity.findByIdAndUpdate(id, { $set: { status } }, { new: true });
+      if (!activity) {
+        return redirectWithFlash(res, paths.admin.campaigns, "error", "Không tìm thấy hoạt động.");
+      }
+
+      const label = status === "open" ? "Mở lại" : status === "closed" ? "Tạm đóng" : "Hoàn thành";
+      await Notification.create({
+        recipient: activity.organizer,
+        sender: req.user._id,
+        activity: activity._id,
+        type: "system",
+        title: `Quản trị viên đã ${label.toLowerCase()} hoạt động`,
+        message: `Hoạt động "${activity.title}" đã được quản trị viên chuyển sang trạng thái "${label}".`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_activity_status",
+        targetType: "activity",
+        targetId: activity._id,
+        targetLabel: activity.title,
+        details: `Chuyển trạng thái hoạt động → ${status}`
+      });
+
+      return redirectWithFlash(res, `${paths.admin.campaigns}?section=activities`, "success", `Đã chuyển "${activity.title}" sang ${label}.`);
     } catch (error) {
       next(error);
     }
   },
 
+  async adminDeleteActivity(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, paths.admin.campaigns, "error", "Mã hoạt động không hợp lệ.");
+      }
+
+      const deleted = await Activity.findByIdAndDelete(id);
+      if (!deleted) {
+        return redirectWithFlash(res, paths.admin.campaigns, "error", "Không tìm thấy hoạt động.");
+      }
+      await Registration.deleteMany({ activity: id });
+
+      await Notification.create({
+        recipient: deleted.organizer,
+        sender: req.user._id,
+        type: "urgent",
+        title: "Hoạt động đã bị gỡ bởi quản trị viên",
+        message: `Hoạt động "${deleted.title}" đã bị gỡ khỏi hệ thống V-CONNECT do vi phạm chính sách kiểm duyệt.`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_activity_deleted",
+        targetType: "activity",
+        targetId: id,
+        targetLabel: deleted.title,
+        details: "Gỡ hoạt động và các bản ghi đăng ký liên quan"
+      });
+
+      return redirectWithFlash(res, `${paths.admin.campaigns}?section=activities`, "success", `Đã xóa hoạt động "${deleted.title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminUpdateSupportStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const status = ["active", "ended"].includes(req.body.status) ? req.body.status : null;
+      if (!isValidId(id) || !status) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?tab=support`, "error", "Trạng thái chiến dịch không hợp lệ.");
+      }
+
+      const campaign = await SupportCampaign.findByIdAndUpdate(id, { $set: { status } }, { new: true });
+      if (!campaign) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?tab=support`, "error", "Không tìm thấy chiến dịch Tiếp sức.");
+      }
+
+      const label = status === "active" ? "Mở lại kêu gọi" : "Tạm dừng / kết thúc";
+      await Notification.create({
+        recipient: campaign.organizer,
+        sender: req.user._id,
+        type: "system",
+        title: `Quản trị viên đã cập nhật chiến dịch Tiếp sức`,
+        message: `Chiến dịch "${campaign.title}" đã được quản trị viên chuyển sang trạng thái "${label}".`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_support_status",
+        targetType: "campaign",
+        targetId: campaign._id,
+        targetLabel: campaign.title,
+        details: `Chuyển trạng thái chiến dịch Tiếp sức → ${status}`
+      });
+
+      return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "success", `Đã chuyển chiến dịch "${campaign.title}" sang ${label}.`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminDeleteSupport(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?tab=support`, "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const deleted = await SupportCampaign.findByIdAndDelete(id);
+      if (!deleted) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?tab=support`, "error", "Không tìm thấy chiến dịch Tiếp sức.");
+      }
+      await Contribution.deleteMany({ campaign: id });
+
+      await Notification.create({
+        recipient: deleted.organizer,
+        sender: req.user._id,
+        type: "urgent",
+        title: "Chiến dịch Tiếp sức đã bị gỡ bởi quản trị viên",
+        message: `Chiến dịch "${deleted.title}" đã bị gỡ khỏi hệ thống V-CONNECT do vi phạm quy định kiểm duyệt.`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_support_deleted",
+        targetType: "campaign",
+        targetId: id,
+        targetLabel: deleted.title,
+        details: "Gỡ chiến dịch Tiếp sức và các đóng góp liên quan"
+      });
+
+      return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "success", `Đã xóa chiến dịch "${deleted.title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 4. THÔNG BÁO TOÀN HỆ THỐNG & XUẤT BÁO CÁO CSV
+  // =========================================================================
   async adminCreateNotification(req, res, next) {
     try {
       const title = String(req.body.title || "").trim().slice(0, 140);
@@ -146,16 +768,16 @@ module.exports = {
       const target = String(req.body.target || "").trim();
 
       if (!title || !message || !target) {
-        return redirectWithFlash(res, paths.admin.notifications, "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
+        return redirectWithFlash(res, paths.admin.home, "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
       }
 
       let recipients = [];
       if (target === "all") {
-        recipients = await User.find().select("_id").lean();
+        recipients = await User.find({ isActive: { $ne: false } }).select("_id").lean();
       } else if (target === "volunteers") {
-        recipients = await User.find({ role: "volunteer" }).select("_id").lean();
+        recipients = await User.find({ role: "volunteer", isActive: { $ne: false } }).select("_id").lean();
       } else if (target === "organizers") {
-        recipients = await User.find({ role: "organizer" }).select("_id").lean();
+        recipients = await User.find({ role: "organizer", isActive: { $ne: false } }).select("_id").lean();
       } else if (target.startsWith("user:")) {
         const userId = target.slice("user:".length);
         if (mongoose.Types.ObjectId.isValid(userId)) {
@@ -165,7 +787,7 @@ module.exports = {
       }
 
       if (!recipients.length) {
-        return redirectWithFlash(res, paths.admin.notifications, "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
+        return redirectWithFlash(res, paths.admin.home, "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
       }
 
       await Notification.insertMany(
@@ -178,9 +800,17 @@ module.exports = {
         }))
       );
 
+      await recordAudit({
+        actor: req.user,
+        action: "admin_notification_sent",
+        targetType: "notification",
+        targetLabel: title,
+        details: `Gửi tới ${recipients.length} tài khoản (nhóm: ${target})`
+      });
+
       return redirectWithFlash(
         res,
-        paths.admin.notifications,
+        paths.admin.home,
         "success",
         `Đã gửi thông báo "${title}" tới ${recipients.length} tài khoản.`
       );
@@ -189,20 +819,44 @@ module.exports = {
     }
   },
 
-  async adminAnalytics(req, res, next) {
+  async adminExportAnalyticsCsv(req, res, next) {
     try {
-      const [users, organizers, volunteers, posts, notifications, unreadNotifications] = await Promise.all([
-        User.countDocuments(),
-        User.countDocuments({ role: "organizer" }),
-        User.countDocuments({ role: "volunteer" }),
-        Post.countDocuments(),
-        Notification.countDocuments(),
-        Notification.countDocuments({ isRead: false })
+      const [users, activities, campaigns, registrations] = await Promise.all([
+        User.find().select("name email role organizationName isActive organizationStatus createdAt").lean(),
+        Activity.find().populate("organizer", "organizationName name").lean(),
+        SupportCampaign.find().populate("organizer", "organizationName name").lean(),
+        Registration.find().select("verifiedHours status certificateCode").lean()
       ]);
-      return renderDashboard(res, "admin", {
-        title: "Báo cáo thống kê",
-        view: "pages/analytics"
-      }, { metrics: { users, organizers, volunteers, posts, notifications, unreadNotifications } });
+
+      const totalHours = Math.round(registrations.reduce((s, r) => s + (Number(r.verifiedHours) || 0), 0) * 10) / 10;
+      const totalRaised = campaigns.reduce((s, c) => s + (Number(c.raisedAmount) || 0), 0);
+
+      const lines = [
+        ["BÁO CÁO TỔNG HỢP HỆ THỐNG V-CONNECT", formatDateTimeVi(new Date())].map(csvCell).join(","),
+        "",
+        ["Chỉ số", "Giá trị"].map(csvCell).join(","),
+        ["Tổng tài khoản", users.length].map(csvCell).join(","),
+        ["Ban tổ chức", users.filter((u) => u.role === "organizer").length].map(csvCell).join(","),
+        ["Tình nguyện viên", users.filter((u) => u.role === "volunteer").length].map(csvCell).join(","),
+        ["Tổng hoạt động", activities.length].map(csvCell).join(","),
+        ["Tổng lượt đăng ký", registrations.length].map(csvCell).join(","),
+        ["Tổng giờ tình nguyện xác minh", totalHours].map(csvCell).join(","),
+        ["Tổng chiến dịch Tiếp sức", campaigns.length].map(csvCell).join(","),
+        ["Tổng tiền huy động (VNĐ)", totalRaised].map(csvCell).join(","),
+        "",
+        ["DANH SÁCH CHIẾN DỊCH TIẾP SỨC", "Ban tổ chức", "Đã huy động (VNĐ)", "Mục tiêu (VNĐ)", "Trạng thái"].map(csvCell).join(","),
+        ...campaigns.map((c) => [
+          c.title,
+          c.organizer?.organizationName || c.organizer?.name || "",
+          c.raisedAmount || 0,
+          c.targetAmount || 0,
+          c.status
+        ].map(csvCell).join(","))
+      ];
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", 'attachment; filename="v-connect-admin-report.csv"');
+      return res.send(`\uFEFF${lines.join("\n")}`);
     } catch (error) {
       next(error);
     }
@@ -214,10 +868,13 @@ module.exports = {
       view: "pages/unavailable"
     }, {
       featureTitle: title,
-      limitation: "Source hiện chưa có model, API hoặc quy trình nghiệp vụ cho mục này. Không có dữ liệu để hiển thị hay thao tác."
+      limitation: "Mục này chưa có dữ liệu để hiển thị."
     });
   },
 
+  // =========================================================================
+  // ORGANIZER SETTINGS & PASSWORD
+  // =========================================================================
   organizerSettings(req, res) {
     return renderDashboard(res, "organizer", {
       title: "Cài đặt tổ chức",

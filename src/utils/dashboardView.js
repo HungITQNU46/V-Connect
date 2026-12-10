@@ -1,14 +1,9 @@
 const paths = require("./routePaths");
 
 const adminNav = [
-  { label: "Tổng quan", href: paths.admin.home, icon: "layout-dashboard" },
-  { label: "Người dùng", href: paths.admin.users, icon: "users-round" },
-  { label: "Tổ chức", href: paths.admin.organizations, icon: "building-2" },
-  { label: "Chiến dịch", href: paths.admin.campaigns, icon: "megaphone" },
-  { label: "Báo cáo vi phạm", href: paths.admin.reports, icon: "flag" },
-  { label: "Nhật ký hoạt động", href: paths.admin.activity, icon: "history" },
-  { label: "Thông báo", href: paths.admin.notifications, icon: "bell" },
-  { label: "Thống kê", href: paths.admin.analytics, icon: "chart-no-axes-column-increasing" }
+  { label: "Thống kê tổng quan", href: paths.admin.home, icon: "chart-no-axes-column-increasing" },
+  { label: "Người dùng & Tổ chức", href: paths.admin.users, icon: "users-round" },
+  { label: "Kiểm duyệt & Chiến dịch", href: paths.admin.campaigns, icon: "shield-check" }
 ];
 
 const organizerNav = [

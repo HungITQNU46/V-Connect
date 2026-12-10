@@ -1,34 +1,193 @@
-<div class="vol-panel">
-  <div class="vol-section-heading">
-    <div>
-      <p class="vol-eyebrow">ADMIN · TÀI KHOẢN</p>
-      <h2>Quản lý người dùng</h2>
-      <p>Tra cứu tài khoản hiện có trong MongoDB. Chưa có API khóa, xóa hoặc đổi vai trò.</p>
-    </div>
-    <span class="total-pill" style="padding:9px 12px;border:1px solid #e8eee9;border-radius:999px;color:#087c56;background:#edf8f2;font-size:10px;font-weight:700;"><%= total %> tài khoản</span>
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">ADMIN · QUẢN LÝ NGƯỜI DÙNG &amp; TỔ CHỨC</span>
+    <h2>Quản lý tài khoản, phân quyền &amp; phê duyệt Ban tổ chức</h2>
+    <p>Tra cứu tài khoản cá nhân, phân quyền vai trò, kiểm tra &amp; phê duyệt hoặc yêu cầu bổ sung hồ sơ Ban tổ chức, khóa/mở khóa tài khoản vi phạm.</p>
   </div>
+  <span class="vol-status-chip is-open"><%= total %> tài khoản</span>
 </div>
 
-<div class="vol-panel">
-  <form class="vol-filter-form" action="<%= paths.admin.users %>" method="get" style="display:flex;align-items:center;gap:8px;">
-    <label class="vol-search-field" style="display:flex;align-items:center;gap:8px;height:39px;padding:0 11px;border:1px solid #e8eee9;border-radius:9px;color:#90a09a;background:#fff;">
-      <i data-lucide="search" style="width:15px;height:15px;"></i>
-      <input type="search" name="q" value="<%= query %>" placeholder="Tìm tên, email, tổ chức..." aria-label="Tìm kiếm người dùng" style="width:100%;min-width:0;border:0;outline:0;color:#173c36;font-size:11px;background:transparent;">
-    </label>
-    <select name="role" aria-label="Lọc theo vai trò" style="height:39px;padding:0 10px;border:1px solid #e8eee9;border-radius:9px;outline:0;color:#526a62;background:#fff;font-size:11px;">
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<form class="vol-filter-bar vol-org-filter-bar" action="<%= paths.admin.users %>" method="get">
+  <label class="vol-search">
+    <i data-lucide="search"></i>
+    <input type="search" name="q" value="<%= query %>" placeholder="Tìm tên, email, tổ chức, SĐT..." aria-label="Tìm kiếm tài khoản">
+  </label>
+  <label>
+    <i data-lucide="shield"></i>
+    <select name="role" aria-label="Lọc theo vai trò" data-auto-submit>
       <option value="">Tất cả vai trò</option>
-      <option value="admin" <%= selectedRole === "admin" ? "selected" : "" %>>Admin</option>
-      <option value="organizer" <%= selectedRole === "organizer" ? "selected" : "" %>>Organizer</option>
-      <option value="volunteer" <%= selectedRole === "volunteer" ? "selected" : "" %>>Volunteer</option>
+      <option value="volunteer" <%= selectedRole === "volunteer" ? "selected" : "" %>>Tình nguyện viên</option>
+      <option value="organizer" <%= selectedRole === "organizer" ? "selected" : "" %>>Ban tổ chức</option>
+      <option value="admin" <%= selectedRole === "admin" ? "selected" : "" %>>Quản trị viên</option>
     </select>
-    <button class="vol-button vol-button-light" type="submit" style="min-height:39px;padding:0 13px;border:0;border-radius:9px;font-size:10px;font-weight:700;cursor:pointer;"><i data-lucide="list-filter" style="width:15px;height:15px;margin-right:6px;"></i>Lọc</button>
-  </form>
+  </label>
+  <label>
+    <i data-lucide="activity"></i>
+    <select name="state" aria-label="Lọc theo trạng thái hoạt động" data-auto-submit>
+      <option value="">Trạng thái hoạt động</option>
+      <option value="online" <%= selectedState === "online" ? "selected" : "" %>>Đang hoạt động</option>
+      <option value="offline" <%= selectedState === "offline" ? "selected" : "" %>>Ngoại tuyến</option>
+      <option value="locked" <%= selectedState === "locked" ? "selected" : "" %>>Đã khóa / Đình chỉ</option>
+    </select>
+  </label>
+  <label>
+    <i data-lucide="badge-check"></i>
+    <select name="orgStatus" aria-label="Lọc hồ sơ Ban tổ chức" data-auto-submit>
+      <option value="">Hồ sơ Ban tổ chức</option>
+      <option value="verified" <%= selectedOrgStatus === "verified" ? "selected" : "" %>>Đã phê duyệt</option>
+      <option value="pending" <%= selectedOrgStatus === "pending" ? "selected" : "" %>>Chờ phê duyệt</option>
+      <option value="needs_info" <%= selectedOrgStatus === "needs_info" ? "selected" : "" %>>Yêu cầu bổ sung</option>
+      <option value="rejected" <%= selectedOrgStatus === "rejected" ? "selected" : "" %>>Từ chối</option>
+    </select>
+  </label>
+  <button class="vol-button vol-button-primary" type="submit">Lọc</button>
+</form>
+
+<div class="vol-panel vol-panel-table">
   <% if (users.length) { %>
-    <div class="vol-table-wrap"><table><thead><tr><th>Người dùng</th><th>Email</th><th>Tổ chức</th><th>Vai trò</th><th>Ngày tham gia</th></tr></thead><tbody>
-      <% users.forEach((person) => { %><tr><td class="vol-primary-cell"><%= person.name %></td><td><%= person.email %></td><td><%= person.organizationName || "—" %></td><td><span class="vol-status-chip"><%= person.role %></span></td><td><%= new Date(person.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
-    </tbody></table></div>
+    <div class="vol-table-wrap">
+      <table class="vol-admin-users-table">
+        <thead>
+          <tr>
+            <th class="vol-col-user">Tài khoản / Tổ chức</th>
+            <th class="vol-col-role">Phân quyền</th>
+            <th class="vol-col-status">Trạng thái &amp; Hồ sơ</th>
+            <th class="vol-col-date">Ngày tạo</th>
+            <th class="vol-col-actions">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach((person) => { %>
+            <% const isSelf = String(person._id) === currentAdminId; %>
+            <% const isLocked = person.isActive === false; %>
+            <% const isOrg = person.role === "organizer"; %>
+            <% const isAdmin = person.role === "admin"; %>
+            <% const displayName = isOrg ? (person.organizationName || person.name) : person.name; %>
+            <% const avatarInitials = (displayName || "VC").trim().split(/\s+/).slice(-2).map((w) => w.charAt(0)).join("").toUpperCase() || "VC"; %>
+            <% const avatarTone = isAdmin ? "is-admin" : isOrg ? "is-org" : "is-vol"; %>
+            <tr class="<%= isLocked ? 'is-row-locked' : '' %>">
+              <td class="vol-col-user">
+                <div class="vol-user-cell">
+                  <span class="vol-table-avatar <%= avatarTone %>">
+                    <% if (person.avatar) { %>
+                      <img src="<%= person.avatar %>" alt="<%= displayName %>">
+                    <% } else { %>
+                      <%= avatarInitials %>
+                    <% } %>
+                  </span>
+                  <div class="vol-user-meta">
+                    <div class="vol-user-name-row">
+                      <span class="vol-primary-cell"><%= displayName %></span>
+                      <% if (isOrg && person.name && person.organizationName && person.organizationName !== person.name) { %>
+                        <span class="vol-user-rep">Đại diện: <%= person.name %></span>
+                      <% } %>
+                    </div>
+                    <div class="vol-user-contact">
+                      <span><%= person.email %></span>
+                      <% if (person.phone) { %>
+                        <span class="vol-dot-sep">·</span>
+                        <span><%= person.phone %></span>
+                      <% } %>
+                    </div>
+                    <% if (isOrg) { %>
+                      <div class="vol-org-mini-stats">
+                        <span><strong><%= person.activityCount %></strong> hoạt động</span>
+                        <span><strong><%= person.campaignCount %></strong> tiếp sức</span>
+                        <span>Quỹ <strong><%= (person.totalRaised || 0).toLocaleString("vi-VN") %>đ</strong></span>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+              </td>
+              <td class="vol-col-role">
+                <% if (isSelf) { %>
+                  <span class="vol-status-chip is-open vol-role-self-badge">
+                    <i data-lucide="shield-check"></i>Admin (bạn)
+                  </span>
+                <% } else { %>
+                  <form action="<%= paths.admin.userRole(person._id) %>" method="post" class="vol-inline-assign">
+                    <select class="vol-table-select" name="role" aria-label="Phân quyền vai trò" data-auto-submit>
+                      <option value="volunteer" <%= person.role === "volunteer" ? "selected" : "" %>>Tình nguyện viên</option>
+                      <option value="organizer" <%= person.role === "organizer" ? "selected" : "" %>>Ban tổ chức</option>
+                      <option value="admin" <%= person.role === "admin" ? "selected" : "" %>>Quản trị viên</option>
+                    </select>
+                  </form>
+                <% } %>
+              </td>
+              <td class="vol-col-status">
+                <div class="vol-org-chips">
+                  <% if (isLocked) { %>
+                    <span class="vol-status-chip is-closed">Đã khóa</span>
+                  <% } else if (person.currentlyOnline) { %>
+                    <span class="vol-status-chip is-open"><span class="vol-online-dot"></span>Đang hoạt động</span>
+                  <% } else { %>
+                    <span class="vol-status-chip is-offline">Ngoại tuyến</span>
+                  <% } %>
+
+                  <% if (isOrg) { %>
+                    <span class="vol-status-chip <%= person.organizationStatus === 'verified' ? 'is-open' : person.organizationStatus === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                      <%= person.organizationStatus === "verified" ? "Đã phê duyệt" : person.organizationStatus === "needs_info" ? "Yêu cầu bổ sung" : person.organizationStatus === "rejected" ? "Từ chối" : "Chờ duyệt" %>
+                    </span>
+                  <% } %>
+                </div>
+                <% if (isLocked && person.lockReason) { %>
+                  <div class="vol-status-sub is-danger"><%= person.lockReason %></div>
+                <% } else if (!person.currentlyOnline && !isLocked) { %>
+                  <div class="vol-status-sub"><%= person.lastSeenLabel %></div>
+                <% } %>
+              </td>
+              <td class="vol-col-date">
+                <span class="vol-date-text"><%= formatDateVi(person.createdAt) %></span>
+              </td>
+              <td class="vol-col-actions">
+                <% if (isSelf) { %>
+                  <span class="vol-self-note">Tài khoản hiện tại</span>
+                <% } else { %>
+                  <div class="vol-inline-assign">
+                    <select class="vol-table-select vol-action-select" aria-label="Thao tác quản trị" data-action-select>
+                      <option value="" selected>Chọn thao tác...</option>
+                      <% if (isOrg) { %>
+                        <optgroup label="Phê duyệt Ban tổ chức">
+                          <% if (person.organizationStatus !== "verified") { %>
+                            <option value="<%= paths.admin.orgVerify(person._id) %>" data-field="organizationStatus" data-field-value="verified">Phê duyệt tổ chức</option>
+                          <% } %>
+                          <% if (person.organizationStatus !== "needs_info") { %>
+                            <option value="<%= paths.admin.orgVerify(person._id) %>" data-field="organizationStatus" data-field-value="needs_info">Yêu cầu bổ sung hồ sơ</option>
+                          <% } %>
+                          <% if (person.organizationStatus !== "rejected") { %>
+                            <option value="<%= paths.admin.orgVerify(person._id) %>" data-field="organizationStatus" data-field-value="rejected">Từ chối hồ sơ</option>
+                          <% } %>
+                        </optgroup>
+                      <% } %>
+                      <optgroup label="Quản lý tài khoản">
+                        <option value="<%= paths.admin.userToggle(person._id) %>">
+                          <%= isLocked ? "Mở khóa tài khoản" : "Khóa / Đình chỉ" %>
+                        </option>
+                        <option value="<%= paths.admin.userDelete(person._id) %>" data-confirm="Xóa vĩnh viễn tài khoản <%= person.name %>?">
+                          Xóa tài khoản
+                        </option>
+                      </optgroup>
+                    </select>
+                  </div>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="vol-table-footer">
+      <span class="vol-table-summary">Hiển thị <strong><%= users.length %></strong> / <strong><%= total %></strong> tài khoản</span>
+      <%- include("../partials/pagination", { pagination }) %>
+    </div>
   <% } else { %>
-    <div class="vol-empty-state"><i data-lucide="search-x"></i><strong>Không tìm thấy người dùng</strong><span>Thử đổi từ khóa hoặc bộ lọc.</span></div>
+    <div class="vol-empty-state" style="padding: 40px 20px;"><i data-lucide="search-x"></i><strong>Không tìm thấy tài khoản phù hợp</strong><span>Thử đổi từ khóa hoặc bộ lọc.</span></div>
   <% } %>
-  <div style="margin-top:17px;"><%- include("../partials/pagination", { pagination }) %></div>
 </div>
