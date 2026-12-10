@@ -339,6 +339,735 @@
     }
   });
 
+  // Organizer Notification Composer: dynamic recipient, character counters, preview & draft
+  const notifForm = document.getElementById("org-notification-form");
+  if (notifForm) {
+    const DRAFT_KEY = "vconnect-org-notif-draft-v1";
+    const titleInput = document.getElementById("notif-title-input");
+    const msgInput = document.getElementById("notif-message-input");
+    const typeSelect = document.getElementById("notif-type-select");
+    const scopeSelect = document.getElementById("notif-scope-select");
+    const actWrap = document.getElementById("notif-activity-wrap");
+    const actSelect = document.getElementById("notif-activity-select");
+    const userWrap = document.getElementById("notif-user-wrap");
+    const userSelect = document.getElementById("notif-user-select");
+    const targetHidden = document.getElementById("notif-target-value");
+    const previewBox = document.getElementById("notif-preview-box");
+    const previewToggle = document.getElementById("notif-preview-toggle");
+    const previewType = document.getElementById("notif-preview-type");
+    const previewTitle = document.getElementById("notif-preview-title");
+    const previewBody = document.getElementById("notif-preview-body");
+    const previewRecipient = document.getElementById("notif-preview-recipient");
+    const saveDraftBtn = document.getElementById("notif-save-draft");
+    const clearBtn = document.getElementById("notif-clear-btn");
+    const draftStatus = document.getElementById("notif-draft-status");
+
+    const syncTarget = () => {
+      const scope = scopeSelect?.value || "all_my_volunteers";
+      if (actWrap) actWrap.hidden = scope !== "activity";
+      if (userWrap) userWrap.hidden = scope !== "user";
+      if (actSelect) actSelect.required = scope === "activity";
+      if (userSelect) userSelect.required = scope === "user";
+
+      if (scope === "activity") {
+        targetHidden.value = actSelect?.value ? `activity:${actSelect.value}` : "";
+      } else if (scope === "user") {
+        targetHidden.value = userSelect?.value ? `user:${userSelect.value}` : "";
+      } else {
+        targetHidden.value = "all_my_volunteers";
+      }
+      updatePreview();
+    };
+
+    const updateCharCounters = () => {
+      document.querySelectorAll("[data-char-count]").forEach((counter) => {
+        const el = document.getElementById(counter.dataset.charCount);
+        if (!el) return;
+        const max = Number(el.getAttribute("maxlength")) || 0;
+        const len = el.value.length;
+        counter.textContent = max ? `${len} / ${max}` : `${len}`;
+        counter.classList.toggle("is-near-limit", max > 0 && len >= max * 0.88);
+      });
+    };
+
+    const updatePreview = () => {
+      if (!previewBox) return;
+      if (previewType && typeSelect) {
+        previewType.textContent = typeSelect.selectedOptions?.[0]?.textContent || "Thông báo";
+        previewType.className = `vol-status-chip ${typeSelect.value === "urgent" ? "is-warn" : "is-open"}`;
+      }
+      if (previewTitle) {
+        previewTitle.textContent = titleInput?.value.trim() || "Chưa nhập tiêu đề thông báo";
+      }
+      if (previewBody) {
+        previewBody.textContent = msgInput?.value.trim() || "Nội dung thông báo sẽ hiển thị tại đây...";
+      }
+      if (previewRecipient) {
+        const scope = scopeSelect?.value || "all_my_volunteers";
+        let recText = "Tất cả TNV đã tham gia hoạt động của tổ chức";
+        if (scope === "activity") {
+          recText = actSelect?.value
+            ? `TNV hoạt động: ${actSelect.selectedOptions?.[0]?.textContent || ""}`
+            : "Chưa chọn hoạt động";
+        } else if (scope === "user") {
+          recText = userSelect?.value
+            ? userSelect.selectedOptions?.[0]?.textContent || ""
+            : "Chưa chọn tình nguyện viên";
+        }
+        previewRecipient.textContent = `Người nhận: ${recText}`;
+      }
+    };
+
+    const showDraftNote = (msg) => {
+      if (!draftStatus) return;
+      draftStatus.textContent = msg;
+      draftStatus.hidden = !msg;
+    };
+
+    // Restore saved draft if present
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (saved && (saved.title || saved.message)) {
+        if (titleInput && saved.title) titleInput.value = saved.title;
+        if (msgInput && saved.message) msgInput.value = saved.message;
+        if (typeSelect && saved.type) typeSelect.value = saved.type;
+        if (scopeSelect && saved.scope && !scopeSelect.querySelector(`option[value="${saved.scope}"]`)?.disabled) {
+          scopeSelect.value = saved.scope;
+        }
+        if (actSelect && saved.activityId) actSelect.value = saved.activityId;
+        if (userSelect && saved.userId) userSelect.value = saved.userId;
+        showDraftNote("Đã khôi phục bản nháp thông báo đã lưu gần nhất.");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    scopeSelect?.addEventListener("change", syncTarget);
+    actSelect?.addEventListener("change", syncTarget);
+    userSelect?.addEventListener("change", syncTarget);
+    typeSelect?.addEventListener("change", updatePreview);
+    titleInput?.addEventListener("input", () => { updateCharCounters(); updatePreview(); });
+    msgInput?.addEventListener("input", () => { updateCharCounters(); updatePreview(); });
+
+    previewToggle?.addEventListener("click", () => {
+      if (!previewBox) return;
+      previewBox.hidden = !previewBox.hidden;
+      updatePreview();
+    });
+
+    saveDraftBtn?.addEventListener("click", () => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          title: titleInput?.value || "",
+          message: msgInput?.value || "",
+          type: typeSelect?.value || "reminder",
+          scope: scopeSelect?.value || "all_my_volunteers",
+          activityId: actSelect?.value || "",
+          userId: userSelect?.value || ""
+        }));
+        showDraftNote("Đã lưu nháp thông báo vào trình duyệt.");
+      } catch {
+        showDraftNote("Không thể lưu nháp trên trình duyệt này.");
+      }
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      if (titleInput) titleInput.value = "";
+      if (msgInput) msgInput.value = "";
+      if (typeSelect) typeSelect.value = "reminder";
+      if (scopeSelect) scopeSelect.value = "all_my_volunteers";
+      if (actSelect) actSelect.value = "";
+      if (userSelect) userSelect.value = "";
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
+      syncTarget();
+      updateCharCounters();
+      showDraftNote("Đã xóa nội dung soạn thảo.");
+    });
+
+    notifForm.addEventListener("submit", (event) => {
+      syncTarget();
+      if (!targetHidden.value) {
+        event.preventDefault();
+        showDraftNote("Vui lòng chọn hoạt động hoặc tình nguyện viên cụ thể trước khi gửi.");
+        return;
+      }
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
+    });
+
+    syncTarget();
+    updateCharCounters();
+  }
+
+  // Admin User Detail Read-Only Modal
+  const detailDialog = document.getElementById("admin-user-detail-dialog");
+  if (detailDialog) {
+    const detailAvatar = document.getElementById("detail-avatar");
+    const detailTitle = document.getElementById("admin-detail-title");
+    const detailBadges = document.getElementById("detail-badges");
+    const detailBody = document.getElementById("detail-body");
+
+    const addBadge = (text, tone) => {
+      const chip = document.createElement("span");
+      chip.className = `vol-status-chip ${tone || ""}`.trim();
+      chip.textContent = text;
+      detailBadges.appendChild(chip);
+    };
+
+    const addInfoRow = (grid, label, value, isTabular = false, isFull = false) => {
+      const item = document.createElement("div");
+      item.className = `vol-detail-item${isFull ? " is-full" : ""}`;
+      const dt = document.createElement("small");
+      dt.textContent = label;
+      const dd = document.createElement("strong");
+      if (isTabular) dd.className = "vol-num-tabular";
+      dd.textContent = value || "Chưa cập nhật";
+      if (!value) dd.classList.add("is-muted");
+      item.append(dt, dd);
+      grid.appendChild(item);
+    };
+
+    const addTagSection = (container, label, items) => {
+      if (!Array.isArray(items) || !items.length) return;
+      const wrap = document.createElement("div");
+      wrap.className = "vol-detail-item is-full";
+      const dt = document.createElement("small");
+      dt.textContent = label;
+      const list = document.createElement("div");
+      list.className = "vol-org-chips";
+      items.forEach((tag) => {
+        const span = document.createElement("span");
+        span.className = "vol-detail-tag";
+        span.textContent = tag;
+        list.appendChild(span);
+      });
+      wrap.append(dt, list);
+      container.appendChild(wrap);
+    };
+
+    document.addEventListener("click", (event) => {
+      const closeTrigger = event.target instanceof Element ? event.target.closest("[data-close-detail]") : null;
+      if (closeTrigger) {
+        detailDialog.close();
+        return;
+      }
+
+      const btn = event.target instanceof Element ? event.target.closest("[data-user-detail]") : null;
+      if (!btn) return;
+
+      let info;
+      try {
+        info = JSON.parse(btn.dataset.userDetail || "{}");
+      } catch {
+        return;
+      }
+
+      detailTitle.textContent = info.displayName || "Tài khoản";
+
+      detailAvatar.className = `vol-table-avatar vol-detail-avatar ${info.avatarTone || "is-vol"}`;
+      detailAvatar.replaceChildren();
+      const initialsSpan = document.createElement("span");
+      initialsSpan.className = "vol-avatar-initials";
+      initialsSpan.textContent = info.initials || "VC";
+      detailAvatar.appendChild(initialsSpan);
+      if (info.avatar) {
+        const img = document.createElement("img");
+        img.src = info.avatar;
+        img.alt = "";
+        img.onerror = () => img.remove();
+        detailAvatar.appendChild(img);
+      }
+
+      detailBadges.replaceChildren();
+      addBadge(info.roleText || "Người dùng", info.role === "admin" ? "is-open" : "");
+      addBadge(info.presenceText || "Ngoại tuyến", info.presenceTone || "is-offline");
+      if (info.orgStatusText) {
+        addBadge(info.orgStatusText, info.orgStatusTone || "is-warn");
+      }
+
+      detailBody.replaceChildren();
+
+      if (info.role === "organizer") {
+        const statsStrip = document.createElement("div");
+        statsStrip.className = "vol-detail-stat-strip";
+        [
+          ["Hoạt động", String(info.activityCount || 0)],
+          ["Chiến dịch tiếp sức", String(info.campaignCount || 0)],
+          ["Quỹ huy động", info.totalRaised || "0đ"]
+        ].forEach(([label, val]) => {
+          const box = document.createElement("div");
+          box.className = "vol-detail-stat-box";
+          const sm = document.createElement("small");
+          sm.textContent = label;
+          const st = document.createElement("strong");
+          st.className = "vol-num-tabular";
+          st.textContent = val;
+          box.append(sm, st);
+          statsStrip.appendChild(box);
+        });
+        detailBody.appendChild(statsStrip);
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "vol-detail-info-grid";
+
+      if (info.role === "organizer") {
+        addInfoRow(grid, "Tên tổ chức / Câu lạc bộ", info.organizationName || info.displayName);
+        addInfoRow(grid, "Người đại diện", info.repName);
+      } else {
+        addInfoRow(grid, "Họ và tên", info.displayName);
+        addInfoRow(grid, "Vai trò", info.roleText);
+      }
+      addInfoRow(grid, "Email đăng nhập", info.email);
+      addInfoRow(grid, "Số điện thoại", info.phone, true);
+      addInfoRow(grid, "Khu vực hoạt động", info.region);
+      addInfoRow(grid, "Ngày tạo tài khoản", info.createdAt, true);
+      addInfoRow(grid, "Hoạt động gần nhất", info.presenceText === "Đang hoạt động" ? "Đang trực tuyến" : info.lastSeenLabel);
+
+      if (info.role === "volunteer") {
+        addInfoRow(
+          grid,
+          "Thành tích tình nguyện",
+          `${info.joinedActivitiesCount || 0} hoạt động đã duyệt · ${info.verifiedHours || 0} giờ xác minh`,
+          true
+        );
+      }
+
+      if (info.lockReason) {
+        addInfoRow(grid, "Lý do khóa tài khoản", info.lockReason, false, true);
+      }
+      if (info.bio) {
+        addInfoRow(grid, "Giới thiệu", info.bio, false, true);
+      }
+
+      addTagSection(grid, "Kỹ năng", info.skills);
+      addTagSection(grid, "Sở thích / Lĩnh vực quan tâm", info.interests);
+      addTagSection(grid, "Lịch rảnh thường xuyên", info.availability);
+
+      detailBody.appendChild(grid);
+      detailDialog.showModal();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    detailDialog.addEventListener("click", (event) => {
+      if (event.target === detailDialog) detailDialog.close();
+    });
+  }
+
+  // =========================================================================
+  // KYC FILE PREVIEW MODAL (Admin & Organizer — supports JPG, PNG & PDF)
+  // =========================================================================
+  const kycPreviewDialog = document.getElementById("kyc-file-preview-dialog");
+  if (kycPreviewDialog) {
+    const previewTitle = document.getElementById("kyc-preview-title");
+    const previewFileName = document.getElementById("kyc-preview-filename");
+    const previewOpenTab = document.getElementById("kyc-preview-open-tab");
+    const previewStage = document.getElementById("kyc-preview-stage");
+
+    const openKycPreview = ({ url, mime, title, fileName }) => {
+      if (!url || !previewStage) return;
+      if (previewTitle) previewTitle.textContent = title || "Tài liệu minh chứng";
+      if (previewFileName) previewFileName.textContent = fileName || "";
+      if (previewOpenTab) previewOpenTab.href = url;
+      previewStage.replaceChildren();
+
+      if (mime === "application/pdf") {
+        const iframe = document.createElement("iframe");
+        iframe.className = "vol-kyc-pdf-frame";
+        iframe.src = url;
+        iframe.title = title || "Tài liệu PDF";
+        previewStage.appendChild(iframe);
+      } else {
+        const img = document.createElement("img");
+        img.className = "vol-kyc-img-frame";
+        img.src = url;
+        img.alt = title || "Ảnh minh chứng";
+        previewStage.appendChild(img);
+      }
+      kycPreviewDialog.showModal();
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    const closeKycPreview = () => {
+      kycPreviewDialog.close();
+      if (previewStage) previewStage.replaceChildren();
+    };
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      if (target.closest("[data-close-kyc-preview]")) {
+        closeKycPreview();
+        return;
+      }
+      const trigger = target.closest("[data-kyc-preview-url]");
+      if (trigger) {
+        openKycPreview({
+          url: trigger.dataset.kycPreviewUrl,
+          mime: trigger.dataset.kycPreviewMime || "",
+          title: trigger.dataset.kycPreviewTitle || "",
+          fileName: trigger.dataset.kycPreviewName || ""
+        });
+      }
+    });
+
+    kycPreviewDialog.addEventListener("click", (event) => {
+      if (event.target === kycPreviewDialog) closeKycPreview();
+    });
+  }
+
+  // =========================================================================
+  // ADMIN KYC REJECT MODAL (mandatory reason + quick presets)
+  // =========================================================================
+  const kycRejectDialog = document.getElementById("admin-kyc-reject-dialog");
+  if (kycRejectDialog) {
+    const rejectForm = document.getElementById("admin-kyc-reject-form");
+    const rejectOrgLabel = document.getElementById("kyc-reject-org-label");
+    const rejectInput = document.getElementById("kyc-reject-reason-input");
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      if (target.closest("[data-close-kyc-reject]")) {
+        kycRejectDialog.close();
+        return;
+      }
+
+      const quickBtn = target.closest("[data-quick-reason]");
+      if (quickBtn && rejectInput) {
+        rejectInput.value = quickBtn.dataset.quickReason || "";
+        rejectInput.focus();
+        return;
+      }
+
+      const openBtn = target.closest("[data-open-kyc-reject]");
+      if (openBtn && rejectForm) {
+        rejectForm.action = openBtn.dataset.rejectAction || "";
+        if (rejectOrgLabel) {
+          rejectOrgLabel.textContent = `Tổ chức: ${openBtn.dataset.rejectOrg || ""}`;
+        }
+        if (rejectInput) rejectInput.value = "";
+        kycRejectDialog.showModal();
+        rejectInput?.focus();
+      }
+    });
+
+    kycRejectDialog.addEventListener("click", (event) => {
+      if (event.target === kycRejectDialog) kycRejectDialog.close();
+    });
+  }
+
+  // =========================================================================
+  // ORGANIZER 2-STEP KYC DYNAMIC FORM (Type 1 / Type 2 / Type 3)
+  // =========================================================================
+  const kycForm = document.getElementById("org-kyc-form");
+  if (kycForm) {
+    let config = null;
+    try {
+      config = JSON.parse(kycForm.dataset.kycConfig || "null");
+    } catch {
+      config = null;
+    }
+
+    if (config && config.types) {
+      const dynamicContainer = document.getElementById("kyc-dynamic-fields");
+      const errorBox = document.getElementById("kyc-form-error");
+      const errorText = document.getElementById("kyc-form-error-text");
+      const submitBtn = document.getElementById("kyc-submit-btn");
+      const allowedMimes = ["application/pdf", "image/jpeg", "image/png"];
+      const maxBytes = Number(config.maxBytes) || 5 * 1024 * 1024;
+      const uploadedFiles = {}; // { [slot]: { fileName, mimeType, sizeBytes, dataUrl } }
+
+      const showError = (msg) => {
+        if (!errorBox || !errorText) return;
+        errorText.textContent = msg || "";
+        errorBox.hidden = !msg;
+        if (msg) errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+
+      const formatSize = (bytes) => {
+        const n = Number(bytes) || 0;
+        if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        return `${Math.max(1, Math.round(n / 1024))} KB`;
+      };
+
+      const readFileAsDataUrl = (file) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Không thể đọc tệp đã chọn."));
+          reader.readAsDataURL(file);
+        });
+
+      const getSelectedType = () => {
+        const checked = kycForm.querySelector('input[name="organizationType"]:checked');
+        return checked ? checked.value : "legal_entity";
+      };
+
+      const renderDynamicFields = () => {
+        const typeKey = getSelectedType();
+        const typeMeta = config.types[typeKey];
+        if (!typeMeta || !dynamicContainer) return;
+
+        // Highlight active radio card
+        kycForm.querySelectorAll(".vol-kyc-type-card").forEach((card) => {
+          const input = card.querySelector('input[type="radio"]');
+          card.classList.toggle("is-selected", Boolean(input && input.checked));
+        });
+
+        showError("");
+        dynamicContainer.replaceChildren();
+
+        const heading = document.createElement("div");
+        heading.className = "vol-kyc-dynamic-head";
+        const h4 = document.createElement("h4");
+        h4.textContent = `Tài liệu yêu cầu cho: ${typeMeta.title}`;
+        const p = document.createElement("p");
+        p.textContent = "Tất cả các mục có dấu (*) đều bắt buộc. Chấp nhận PDF, JPG, PNG (tối đa 5MB/tệp).";
+        heading.append(h4, p);
+        dynamicContainer.appendChild(heading);
+
+        const uploadGrid = document.createElement("div");
+        uploadGrid.className = "vol-kyc-upload-grid";
+
+        typeMeta.documents.forEach((docDef) => {
+          const pendingFile = uploadedFiles[docDef.slot] || null;
+          const savedFile = config.existingType === typeKey ? config.existingDocs?.[docDef.slot] || null : null;
+          const activeFile = pendingFile || savedFile;
+
+          const card = document.createElement("div");
+          card.className = `vol-kyc-upload-card${activeFile ? " has-file" : ""}`;
+
+          const top = document.createElement("div");
+          top.className = "vol-kyc-upload-head";
+          const titleEl = document.createElement("strong");
+          titleEl.textContent = `${docDef.label} *`;
+          const hintEl = document.createElement("small");
+          hintEl.textContent = docDef.hint;
+          top.append(titleEl, hintEl);
+
+          const body = document.createElement("div");
+          body.className = "vol-kyc-upload-body";
+
+          const fileInfo = document.createElement("div");
+          fileInfo.className = "vol-kyc-file-state";
+          if (activeFile) {
+            if (activeFile.mimeType && activeFile.mimeType.startsWith("image/") && (activeFile.dataUrl || activeFile.url)) {
+              const thumb = document.createElement("img");
+              thumb.className = "vol-kyc-thumb";
+              thumb.src = activeFile.dataUrl || activeFile.url;
+              thumb.alt = "";
+              fileInfo.appendChild(thumb);
+            } else {
+              const pdfBadge = document.createElement("span");
+              pdfBadge.className = "vol-kyc-pdf-badge";
+              pdfBadge.textContent = "PDF";
+              fileInfo.appendChild(pdfBadge);
+            }
+            const meta = document.createElement("div");
+            meta.className = "vol-kyc-file-meta";
+            const fname = document.createElement("strong");
+            fname.textContent = activeFile.fileName || "Tài liệu đã tải lên";
+            const fsize = document.createElement("small");
+            fsize.className = "vol-num-tabular";
+            fsize.textContent = `${formatSize(activeFile.sizeBytes)} · ${pendingFile ? "Sẵn sàng nộp" : "Đã lưu trước đó"}`;
+            meta.append(fname, fsize);
+            fileInfo.appendChild(meta);
+          } else {
+            const empty = document.createElement("span");
+            empty.className = "vol-kyc-empty-hint";
+            empty.textContent = "Chưa chọn tệp (PDF, JPG, PNG · ≤ 5MB)";
+            fileInfo.appendChild(empty);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "vol-kyc-upload-actions";
+
+          const labelBtn = document.createElement("label");
+          labelBtn.className = "vol-mini-btn is-approve";
+          labelBtn.innerHTML = `<i data-lucide="upload"></i><span>${activeFile ? "Đổi tệp" : "Chọn tệp"}</span>`;
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+          input.hidden = true;
+          input.addEventListener("change", async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            showError("");
+            const mime = file.type === "image/jpg" ? "image/jpeg" : file.type;
+            if (!allowedMimes.includes(mime)) {
+              showError(`Tệp "${file.name}" không đúng định dạng. Chỉ hỗ trợ PDF, JPG, PNG.`);
+              e.target.value = "";
+              return;
+            }
+            if (file.size > maxBytes) {
+              showError(`Tệp "${file.name}" (${formatSize(file.size)}) vượt quá giới hạn tối đa 5MB.`);
+              e.target.value = "";
+              return;
+            }
+            try {
+              const dataUrl = await readFileAsDataUrl(file);
+              uploadedFiles[docDef.slot] = {
+                fileName: file.name,
+                mimeType: mime,
+                sizeBytes: file.size,
+                dataUrl
+              };
+              renderDynamicFields();
+            } catch (err) {
+              showError(err.message || "Không thể đọc tệp đã chọn.");
+            }
+          });
+          labelBtn.appendChild(input);
+          actions.appendChild(labelBtn);
+
+          if (activeFile && (activeFile.dataUrl || activeFile.url)) {
+            const prevBtn = document.createElement("button");
+            prevBtn.type = "button";
+            prevBtn.className = "vol-mini-btn";
+            prevBtn.dataset.kycPreviewUrl = activeFile.dataUrl || activeFile.url;
+            prevBtn.dataset.kycPreviewMime = activeFile.mimeType || "";
+            prevBtn.dataset.kycPreviewTitle = docDef.label;
+            prevBtn.dataset.kycPreviewName = activeFile.fileName || "";
+            prevBtn.innerHTML = '<i data-lucide="eye"></i>Xem';
+            actions.appendChild(prevBtn);
+          }
+
+          body.append(fileInfo, actions);
+          card.append(top, body);
+          uploadGrid.appendChild(card);
+        });
+
+        dynamicContainer.appendChild(uploadGrid);
+
+        // Loại 3: Link Fanpage/Website + Checkbox cam kết phi lợi nhuận
+        if (typeMeta.requiresSocialLink || typeMeta.requiresCommitment) {
+          const extraBox = document.createElement("div");
+          extraBox.className = "vol-kyc-extra-box";
+
+          if (typeMeta.requiresSocialLink) {
+            const linkLabel = document.createElement("label");
+            linkLabel.className = "vol-kyc-field-label";
+            linkLabel.textContent = "Link Fanpage / Website hoạt động tình nguyện *";
+            const linkInput = document.createElement("input");
+            linkInput.type = "url";
+            linkInput.name = "socialLink";
+            linkInput.id = "kyc-social-link";
+            linkInput.required = true;
+            linkInput.maxLength = 400;
+            linkInput.placeholder = "https://facebook.com/nhom-tinh-nguyen-cua-ban";
+            linkInput.value = kycForm.dataset.draftSocialLink ?? config.existingSocialLink ?? "";
+            linkInput.addEventListener("input", () => {
+              kycForm.dataset.draftSocialLink = linkInput.value;
+            });
+            linkLabel.appendChild(linkInput);
+            extraBox.appendChild(linkLabel);
+          }
+
+          if (typeMeta.requiresCommitment) {
+            const checkLabel = document.createElement("label");
+            checkLabel.className = "vol-kyc-commitment";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.name = "nonProfitCommitted";
+            checkbox.id = "kyc-nonprofit-checkbox";
+            checkbox.required = true;
+            checkbox.checked =
+              kycForm.dataset.draftCommitted !== undefined
+                ? kycForm.dataset.draftCommitted === "true"
+                : Boolean(config.existingCommitted);
+            checkbox.addEventListener("change", () => {
+              kycForm.dataset.draftCommitted = String(checkbox.checked);
+            });
+            const span = document.createElement("span");
+            span.textContent =
+              "Tôi cam kết tổ chức/nhóm hoạt động hoàn toàn phi lợi nhuận, minh bạch tài chính và tự chịu hoàn toàn trách nhiệm trước pháp luật về mọi thông tin, giấy tờ đã cung cấp.";
+            checkLabel.append(checkbox, span);
+            extraBox.appendChild(checkLabel);
+          }
+
+          dynamicContainer.appendChild(extraBox);
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+      };
+
+      kycForm.querySelectorAll('input[name="organizationType"]').forEach((radio) => {
+        radio.addEventListener("change", renderDynamicFields);
+      });
+
+      kycForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        showError("");
+
+        const typeKey = getSelectedType();
+        const typeMeta = config.types[typeKey];
+        if (!typeMeta) {
+          showError("Vui lòng chọn loại hình tổ chức.");
+          return;
+        }
+
+        const docsPayload = {};
+        for (const docDef of typeMeta.documents) {
+          const fresh = uploadedFiles[docDef.slot];
+          const saved = config.existingType === typeKey ? config.existingDocs?.[docDef.slot] : null;
+          if (fresh) {
+            docsPayload[docDef.slot] = { fileName: fresh.fileName, dataUrl: fresh.dataUrl };
+          } else if (!saved) {
+            showError(`Vui lòng tải lên đầy đủ: ${docDef.label}.`);
+            return;
+          }
+        }
+
+        const socialLink = document.getElementById("kyc-social-link")?.value.trim() || "";
+        const nonProfitCommitted = Boolean(document.getElementById("kyc-nonprofit-checkbox")?.checked);
+
+        if (typeMeta.requiresSocialLink && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(socialLink)) {
+          showError("Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (bắt đầu bằng https:// hoặc http://).");
+          document.getElementById("kyc-social-link")?.focus();
+          return;
+        }
+        if (typeMeta.requiresCommitment && !nonProfitCommitted) {
+          showError("Vui lòng tích chọn cam kết hoạt động phi lợi nhuận và chịu trách nhiệm pháp lý.");
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.querySelector("span").textContent = "Đang tải hồ sơ lên...";
+        }
+
+        try {
+          const response = await fetch(config.submitUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              organizationType: typeKey,
+              documents: docsPayload,
+              socialLink,
+              nonProfitCommitted
+            })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            showError(data.error || "Không thể gửi hồ sơ xác minh. Vui lòng thử lại.");
+            return;
+          }
+          window.location.href = data.redirectUrl || window.location.pathname;
+        } catch {
+          showError("Lỗi kết nối máy chủ khi tải hồ sơ. Vui lòng kiểm tra mạng và thử lại.");
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.querySelector("span").textContent = "Gửi hồ sơ xác minh";
+          }
+        }
+      });
+
+      renderDynamicFields();
+    }
+  }
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

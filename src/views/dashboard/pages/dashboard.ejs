@@ -1,13 +1,10 @@
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">ADMIN · THỐNG KÊ TỔNG QUAN</span>
+    <span class="vol-section-kicker">Admin · Thống kê tổng quan</span>
     <h2>Tổng quan &amp; tăng trưởng toàn hệ thống</h2>
     <p>Theo dõi chỉ số tổng hợp tình nguyện viên, ban tổ chức, hoạt động, giờ tình nguyện, nguồn lực tiếp sức và biểu đồ theo thời gian.</p>
   </div>
   <div class="vol-inline-actions">
-    <button type="button" class="vol-button vol-button-muted" data-toggle-panel="admin-quick-notif">
-      <i data-lucide="bell"></i>Gửi thông báo
-    </button>
     <a class="vol-button vol-button-primary" href="<%= paths.admin.analyticsExport %>">
       <i data-lucide="download"></i>Xuất báo cáo CSV
     </a>
@@ -20,37 +17,6 @@
     <span><%= notice %></span>
   </div>
 <% } %>
-
-<div class="vol-panel vol-org-collapsible vol-org-panel-gap" id="admin-quick-notif" hidden>
-  <div class="vol-org-card-title">
-    <span class="vol-section-kicker">THÔNG BÁO TOÀN HỆ THỐNG</span>
-    <h3>Gửi thông báo tới Tình nguyện viên / Ban tổ chức</h3>
-  </div>
-  <form action="<%= paths.admin.notifications %>" method="post" class="vol-settings-form">
-    <div class="vol-form-grid vol-org-form-grid">
-      <label>
-        Tiêu đề *
-        <input name="title" required maxlength="140" placeholder="VD: Thông báo cập nhật quy định hoạt động">
-      </label>
-      <label>
-        Đối tượng nhận *
-        <select name="target" required>
-          <option value="all">Toàn bộ người dùng</option>
-          <option value="volunteers">Tất cả Tình nguyện viên</option>
-          <option value="organizers">Tất cả Ban tổ chức</option>
-        </select>
-      </label>
-      <label class="vol-form-field-full">
-        Nội dung thông báo *
-        <textarea name="message" rows="2" required maxlength="800" placeholder="Nhập nội dung thông báo..."></textarea>
-      </label>
-    </div>
-    <div class="vol-dialog-actions">
-      <button type="button" class="vol-button vol-button-muted" data-toggle-panel="admin-quick-notif">Đóng</button>
-      <button type="submit" class="vol-button vol-button-primary"><i data-lucide="send"></i>Phát thông báo</button>
-    </div>
-  </form>
-</div>
 
 <div class="vol-journey-toolbar" aria-label="Chỉ số tổng hợp hệ thống">
   <article class="vol-journey-summary-card">
@@ -84,51 +50,74 @@
       <strong><%= summary.pendingOrganizers.toLocaleString("vi-VN") %></strong>
       <span class="vol-stat-caption">
         <% if (summary.pendingOrganizers > 0) { %>
-          <a class="vol-text-link" href="<%= paths.admin.users %>?role=organizer&orgStatus=pending">Xem &amp; phê duyệt</a>
+          <a class="vol-text-link" href="<%= paths.admin.kyc %>">Duyệt hồ sơ KYC</a>
         <% } else { %>
-          <a class="vol-text-link" href="<%= paths.admin.users %>?role=organizer">Tất cả đã xử lý</a>
+          <a class="vol-text-link" href="<%= paths.admin.kyc %>">Xem hồ sơ KYC</a>
         <% } %>
       </span>
     </div>
   </article>
 </div>
 
+<%
+  const uMax = typeof userGrowthAxisMax === "number" ? userGrowthAxisMax : 10;
+  const pMax = typeof participationAxisMax === "number" ? participationAxisMax : 10;
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+%>
 <div class="vol-dashboard-two-col vol-org-panel-gap">
   <div class="vol-journey-chart-card">
     <div class="vol-journey-chart-heading">
       <div>
-        <span class="vol-section-kicker">TĂNG TRƯỞNG NGƯỜI DÙNG</span>
+        <span class="vol-section-kicker">Tăng trưởng người dùng</span>
         <h3 style="margin:4px 0 0;font-size:15px;">Tài khoản mới (6 tháng gần nhất)</h3>
       </div>
-      <span>Tổng <%= summary.users %> TK</span>
+      <span class="vol-num-tabular">Tổng <%= summary.users %> TK</span>
     </div>
-    <div class="vol-journey-chart" aria-label="Biểu đồ tăng trưởng người dùng theo tháng">
-      <% userGrowthSeries.forEach((col) => { %>
-        <div class="vol-journey-chart-column <%= col.isPeak ? 'is-current' : '' %>">
-          <strong><%= col.count %></strong>
-          <span style="--chart-height:<%= col.height %>%"></span>
-          <small><%= col.label %></small>
-        </div>
-      <% }) %>
+    <div class="vol-chart-shell" aria-label="Biểu đồ tăng trưởng người dùng theo tháng">
+      <div class="vol-chart-yaxis vol-num-tabular" aria-hidden="true">
+        <span><%= uMax %></span>
+        <span><%= Math.round(uMax / 2) %></span>
+        <span>0</span>
+      </div>
+      <div class="vol-chart-plot">
+        <% userGrowthSeries.forEach((col) => { %>
+          <div class="vol-chart-col <%= col.isPeak ? 'is-current' : '' %> <%= col.count === 0 ? 'is-zero' : '' %>">
+            <div class="vol-chart-bar-wrap">
+              <strong class="vol-chart-val vol-num-tabular"><%= col.count %></strong>
+              <span class="vol-chart-bar" style="height:<%= col.height %>%"></span>
+            </div>
+            <small class="vol-chart-month vol-num-tabular"><%= col.label %></small>
+          </div>
+        <% }) %>
+      </div>
     </div>
   </div>
 
   <div class="vol-journey-chart-card">
     <div class="vol-journey-chart-heading">
       <div>
-        <span class="vol-section-kicker">MỨC ĐỘ THAM GIA HOẠT ĐỘNG</span>
+        <span class="vol-section-kicker">Mức độ tham gia hoạt động</span>
         <h3 style="margin:4px 0 0;font-size:15px;">Lượt đăng ký tham gia (6 tháng)</h3>
       </div>
-      <span><%= summary.totalVerifiedHours %>h xác minh</span>
+      <span class="vol-num-tabular"><%= summary.totalVerifiedHours %>h xác minh</span>
     </div>
-    <div class="vol-journey-chart" aria-label="Biểu đồ mức độ tham gia hoạt động theo tháng">
-      <% participationSeries.forEach((col) => { %>
-        <div class="vol-journey-chart-column <%= col.isPeak ? 'is-current' : '' %>">
-          <strong><%= col.count %></strong>
-          <span style="--chart-height:<%= col.height %>%"></span>
-          <small><%= col.label %></small>
-        </div>
-      <% }) %>
+    <div class="vol-chart-shell" aria-label="Biểu đồ mức độ tham gia hoạt động theo tháng">
+      <div class="vol-chart-yaxis vol-num-tabular" aria-hidden="true">
+        <span><%= pMax %></span>
+        <span><%= Math.round(pMax / 2) %></span>
+        <span>0</span>
+      </div>
+      <div class="vol-chart-plot">
+        <% participationSeries.forEach((col) => { %>
+          <div class="vol-chart-col <%= col.isPeak ? 'is-current' : '' %> <%= col.count === 0 ? 'is-zero' : '' %>">
+            <div class="vol-chart-bar-wrap">
+              <strong class="vol-chart-val vol-num-tabular"><%= col.count %></strong>
+              <span class="vol-chart-bar" style="height:<%= col.height %>%"></span>
+            </div>
+            <small class="vol-chart-month vol-num-tabular"><%= col.label %></small>
+          </div>
+        <% }) %>
+      </div>
     </div>
   </div>
 </div>
@@ -137,8 +126,8 @@
   <article class="vol-journey-list-card">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">TIẾN ĐỘ CHIẾN DỊCH</span>
-        <h2>Chiến dịch Tiếp sức nổi bật</h2>
+        <span class="vol-section-kicker">Tiến độ chiến dịch</span>
+        <h2>Chiến dịch tiếp sức nổi bật</h2>
       </div>
       <a class="vol-text-link" href="<%= paths.admin.campaigns %>?section=support">Kiểm duyệt <i data-lucide="arrow-up-right"></i></a>
     </div>
@@ -148,12 +137,12 @@
           <div class="vol-org-task-box">
             <div class="vol-org-task-head">
               <strong><%= camp.title %></strong>
-              <span><%= camp.pct %>%</span>
+              <span class="vol-num-tabular"><%= camp.pct %>%</span>
             </div>
             <div class="vol-progress-track"><span style="width:<%= camp.pct %>%"></span></div>
-            <small class="vol-field-hint">
+            <small class="vol-field-hint vol-num-tabular">
               <%= (camp.raisedAmount || 0).toLocaleString("vi-VN") %>đ / <%= (camp.targetAmount || 0).toLocaleString("vi-VN") %>đ
-              · <%= camp.organizer ? (camp.organizer.organizationName || camp.organizer.name) : "Ban tổ chức" %>
+              · <%= camp.organizer ? fmtName(camp.organizer.organizationName || camp.organizer.name) : "Ban tổ chức" %>
             </small>
           </div>
         <% }) %>
@@ -166,8 +155,8 @@
   <article class="vol-journey-list-card">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">HOẠT ĐỘNG TÀI KHOẢN</span>
-        <h2>Người dùng &amp; Tổ chức gần đây</h2>
+        <span class="vol-section-kicker">Hoạt động tài khoản</span>
+        <h2>Người dùng &amp; tổ chức gần đây</h2>
       </div>
       <a class="vol-text-link" href="<%= paths.admin.users %>">Quản lý <i data-lucide="arrow-up-right"></i></a>
     </div>
@@ -179,7 +168,7 @@
             <% recentUsers.forEach((person) => { %>
               <tr>
                 <td>
-                  <div class="vol-primary-cell"><%= person.organizationName || person.name %></div>
+                  <div class="vol-primary-cell"><%= fmtName(person.organizationName || person.name) %></div>
                   <div class="vol-cell-sub"><%= person.email %></div>
                 </td>
                 <td><span class="vol-status-chip"><%= person.role === "organizer" ? "Ban tổ chức" : person.role === "admin" ? "Admin" : "TNV" %></span></td>
@@ -192,7 +181,7 @@
                     <span class="vol-status-chip is-offline">Ngoại tuyến</span>
                   <% } %>
                 </td>
-                <td><%= formatDateVi(person.createdAt) %></td>
+                <td class="vol-date-text"><%= formatDateVi(person.createdAt) %></td>
               </tr>
             <% }) %>
           </tbody>

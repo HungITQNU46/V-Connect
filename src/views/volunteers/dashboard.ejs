@@ -12,10 +12,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261210i">
-  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261210i">
+  <link rel="stylesheet" href="/css/style.css?v=20261210k">
+  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261210k">
 </head>
 <body class="volunteer-page" data-attendance-qr-base="<%= paths.volunteer.attendanceQrBase %>" data-donation-qr-base="<%= paths.volunteer.donationQrBase %>">
+  <%
+    const formatVolName = (v) => {
+      const raw = String(v || "").trim().replace(/\s+/g, " ");
+      if (!raw) return "Tài khoản";
+      if (raw === raw.toLocaleLowerCase("vi-VN")) {
+        return raw.split(" ").map((w) => w ? w.charAt(0).toLocaleUpperCase("vi-VN") + w.slice(1) : "").join(" ");
+      }
+      return raw;
+    };
+    const displayVolName = formatVolName(user && user.name);
+    const volInitials = displayVolName.split(/\s+/).slice(-2).map((p) => p.charAt(0)).join("").toUpperCase() || "TN";
+  %>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ tối" title="Chuyển sang chế độ tối" aria-pressed="false">
     <i data-lucide="sun" class="theme-icon theme-icon-sun" aria-hidden="true"></i>
     <i data-lucide="moon" class="theme-icon theme-icon-moon" aria-hidden="true"></i>
@@ -45,8 +57,8 @@
       </div>
 
       <button class="vol-user-button" type="button" data-open-profile>
-        <span class="vol-avatar" data-avatar-fallback><%= (user && user.name ? user.name : "V").slice(0, 1).toUpperCase() %></span>
-        <span class="vol-user-copy"><strong data-profile-name><%= (user && user.name) ? user.name : "Tài khoản" %></strong><small><%= (user && user.role) ? (user.role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên") : "Tình nguyện viên" %></small></span>
+        <span class="vol-avatar" data-avatar-fallback><%= volInitials %></span>
+        <span class="vol-user-copy"><strong data-profile-name><%= displayVolName %></strong><small><%= (user && user.role) ? (user.role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên") : "Tình nguyện viên" %></small></span>
         <i data-lucide="chevron-down" aria-hidden="true"></i>
       </button>
     </div>
@@ -72,22 +84,29 @@
     <div class="vol-content">
       <section id="hoat-dong" class="vol-section vol-function-view">
         <div class="vol-section-heading">
-          <div><span class="vol-section-kicker">CÙNG NHAU HÀNH ĐỘNG</span><h2>Hoạt động phù hợp với bạn</h2><p>Tìm kiếm theo địa điểm, lĩnh vực hoặc kỹ năng bạn yêu thích.</p></div>
+          <div><span class="vol-section-kicker">Cùng nhau hành động</span><h2>Hoạt động phù hợp với bạn</h2><p>Tìm kiếm theo địa điểm, lĩnh vực hoặc kỹ năng bạn yêu thích.</p></div>
         </div>
         <div class="vol-filter-bar">
-          <label class="vol-search"><i data-lucide="search"></i><span>Tìm hoạt động</span><input id="activity-search" type="search" placeholder="Tên hoạt động, kỹ năng..."></label>
+          <label class="vol-search"><i data-lucide="search"></i><input id="activity-search" type="search" placeholder="Tìm hoạt động theo tên, kỹ năng..." aria-label="Tìm kiếm hoạt động"></label>
           <label><i data-lucide="map-pin"></i><select id="activity-location" aria-label="Lọc theo khu vực"><option value="">Tất cả khu vực</option><option>Quy Nhơn</option><option>Phú Yên</option><option>Vân Canh</option></select></label>
           <label><i data-lucide="list-filter"></i><select id="activity-category" aria-label="Lọc theo lĩnh vực"><option value="">Tất cả lĩnh vực</option><option>Môi trường</option><option>Cứu trợ khẩn cấp</option><option>Giáo dục</option><option>Y tế cộng đồng</option><option>An sinh xã hội</option></select></label>
-          <label><i data-lucide="calendar-days"></i><input id="activity-date" type="date" aria-label="Lọc theo ngày diễn ra"></label>
+          <label class="vol-vi-date" data-vi-date>
+            <i data-lucide="calendar-days"></i>
+            <span class="vol-vi-date-text is-placeholder">dd/mm/yyyy</span>
+            <button type="button" class="vol-vi-date-clear" aria-label="Xóa ngày lọc" hidden>&times;</button>
+            <input id="activity-date" type="date" aria-label="Lọc theo ngày diễn ra">
+          </label>
         </div>
         <div id="activity-grid" class="vol-activity-grid" aria-live="polite"></div>
       </section>
 
       <section id="lich-tham-gia" class="vol-schedule-section vol-function-view" hidden>
         <div class="vol-section-heading">
-          <div><span class="vol-section-kicker">ĐỪNG BỎ LỠ</span><h2>Lịch tham gia của tôi</h2><p>Theo dõi xác nhận và nhiệm vụ được phân công.</p></div>
-          <label class="vol-date-chip">
+          <div><span class="vol-section-kicker">Đừng bỏ lỡ</span><h2>Lịch tham gia của tôi</h2><p>Theo dõi xác nhận và nhiệm vụ được phân công.</p></div>
+          <label class="vol-date-chip vol-vi-date" data-vi-date>
             <i data-lucide="calendar"></i>
+            <span class="vol-vi-date-text is-placeholder">dd/mm/yyyy</span>
+            <button type="button" class="vol-vi-date-clear" aria-label="Xóa ngày lọc" hidden>&times;</button>
             <input id="schedule-date-filter" type="date" aria-label="Lọc lịch theo ngày tháng năm">
           </label>
         </div>
@@ -96,37 +115,42 @@
 
       <section id="tiep-suc" class="vol-section vol-function-view" hidden>
         <div class="vol-section-heading">
-          <div><span class="vol-section-kicker">CHO ĐI LÀ CÒN MÃI</span><h2>Tiếp sức yêu thương</h2><p>Theo dõi tiến độ gây quỹ và lựa chọn cách bạn muốn sẻ chia.</p></div>
+          <div><span class="vol-section-kicker">Cho đi là còn mãi</span><h2>Tiếp sức yêu thương</h2><p>Theo dõi tiến độ gây quỹ và lựa chọn cách bạn muốn sẻ chia.</p></div>
         </div>
         <div id="campaign-grid" class="vol-campaign-grid"></div>
       </section>
 
       <section id="hanh-trinh" class="vol-journey-page vol-function-view" hidden>
         <div class="vol-section-heading">
-          <div><span class="vol-section-kicker">TOÀN BỘ ĐÓNG GÓP CỦA BẠN</span><h2>Hành trình của tôi</h2><p>Xem lại hoạt động đã tham gia và các lần quyên góp.</p></div>
+          <div><span class="vol-section-kicker">Toàn bộ đóng góp của bạn</span><h2>Hành trình của tôi</h2><p>Xem lại hoạt động đã tham gia và các lần quyên góp.</p></div>
         </div>
 
-        <div class="vol-journey-toolbar" aria-label="Thống kê hành trình">
+        <div class="vol-journey-toolbar vol-journey-stats-grid" aria-label="Thống kê hành trình">
           <article class="vol-journey-summary-card">
             <span class="vol-journey-summary-icon is-green"><i data-lucide="calendar-check"></i></span>
-            <div><small>Tổng số hoạt động</small><strong id="journey-total-activities">0 hoạt động</strong></div>
+            <div><small>Tổng số hoạt động</small><strong id="journey-total-activities" class="vol-num-tabular">0 hoạt động</strong></div>
           </article>
           <article class="vol-journey-summary-card">
             <span class="vol-journey-summary-icon is-green"><i data-lucide="clock-3"></i></span>
-            <div><small>Giờ tình nguyện đã xác minh</small><strong id="journey-verified-hours">0 giờ</strong></div>
+            <div><small>Giờ tình nguyện xác minh</small><strong id="journey-verified-hours" class="vol-num-tabular">0 giờ</strong></div>
           </article>
-          <article class="vol-support-stat"><span class="vol-support-stat-icon is-count"><i data-lucide="heart-handshake"></i></span><div><small>Số lần quyên góp</small><strong id="support-count-total">0 lần</strong></div></article>
-          <article class="vol-support-stat"><span class="vol-support-stat-icon is-money"><i data-lucide="badge-dollar-sign"></i></span><div><small>Số tiền đã quyên góp</small><strong id="support-money-total">0đ</strong></div></article>
-          <article class="vol-support-stat"><span class="vol-support-stat-icon is-goods"><i data-lucide="package-check"></i></span><div><small>Số hiện vật đã quyên góp</small><strong id="support-goods-total">0</strong></div></article>
+          <article class="vol-support-stat"><span class="vol-support-stat-icon is-count"><i data-lucide="heart-handshake"></i></span><div><small>Số lần quyên góp</small><strong id="support-count-total" class="vol-num-tabular">0 lần</strong></div></article>
+          <article class="vol-support-stat"><span class="vol-support-stat-icon is-money"><i data-lucide="badge-dollar-sign"></i></span><div><small>Số tiền đã quyên góp</small><strong id="support-money-total" class="vol-num-tabular">0đ</strong></div></article>
+          <article class="vol-support-stat"><span class="vol-support-stat-icon is-goods"><i data-lucide="package-check"></i></span><div><small>Hiện vật đã quyên góp</small><strong id="support-goods-total" class="vol-num-tabular">0</strong></div></article>
         </div>
 
         <div class="vol-journey-chart-card">
-          <div class="vol-journey-chart-heading"><div><span class="vol-section-kicker">THEO DÕI MỨC ĐỘ TÍCH CỰC</span></div><span id="journey-active-month">Tháng cao điểm: 12/2026</span></div>
+          <div class="vol-journey-chart-heading"><div><span class="vol-section-kicker">Theo dõi mức độ tích cực</span></div><span id="journey-active-month" class="vol-num-tabular">Tháng cao điểm: 12/2026</span></div>
           <div id="journey-chart" class="vol-journey-chart" aria-label="Biểu đồ số hoạt động tham gia theo tháng"></div>
         </div>
 
         <div class="vol-journey-history-filter-bar">
-          <label class="vol-journey-filter-field"><i data-lucide="calendar"></i><input id="journey-date-filter" type="date" aria-label="Lọc theo ngày tháng năm"></label>
+          <label class="vol-journey-filter-field vol-vi-date" data-vi-date>
+            <i data-lucide="calendar"></i>
+            <span class="vol-vi-date-text is-placeholder">dd/mm/yyyy</span>
+            <button type="button" class="vol-vi-date-clear" aria-label="Xóa ngày lọc" hidden>&times;</button>
+            <input id="journey-date-filter" type="date" aria-label="Lọc theo ngày tháng năm">
+          </label>
           <label class="vol-journey-type-filter"><i data-lucide="list-filter"></i><select id="journey-type-filter" aria-label="Lọc loại đóng góp"><option value="activity">Hoạt động</option><option value="donation">Quyên góp</option></select></label>
         </div>
 
@@ -195,7 +219,7 @@
   <dialog id="certificate-dialog" class="vol-dialog"></dialog>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/volunteer-dashboard.js?v=20261210j" defer></script>
-  <script src="/js/theme.js?v=20261210d" defer></script>
+  <script src="/js/volunteer-dashboard.js?v=20261210o" defer></script>
+  <script src="/js/theme.js?v=20261210k" defer></script>
 </body>
 </html>

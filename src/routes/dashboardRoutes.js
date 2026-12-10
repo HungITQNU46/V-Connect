@@ -12,14 +12,17 @@ const o = paths.seg.organizer;
 // 1. Thống kê tổng quan
 admin.get("/", dashboardController.adminDashboard);
 admin.get(`/${a.analytics}/${a.analyticsExport}.csv`, dashboardController.adminExportAnalyticsCsv);
-admin.post(`/${a.notifications}`, dashboardController.adminCreateNotification);
 
-// 2. Quản lý người dùng & Tổ chức
+// 2. Quản lý người dùng & Tổ chức (+ Duyệt hồ sơ KYC)
 admin.get(`/${a.users}`, dashboardController.adminUsers);
 admin.post(`/${a.users}/:id/${a.userToggle}`, dashboardController.adminToggleUserStatus);
 admin.post(`/${a.users}/:id/${a.userRole}`, dashboardController.adminUpdateUserRole);
 admin.post(`/${a.users}/:id/${a.userDelete}`, dashboardController.adminDeleteUser);
 admin.post(`/${a.organizations}/:id/${a.orgVerify}`, dashboardController.adminUpdateOrganizationStatus);
+admin.get(`/${a.kyc}`, dashboardController.adminKycPage);
+admin.post(`/${a.kyc}/:id/${a.kycApprove}`, dashboardController.adminKycApprove);
+admin.post(`/${a.kyc}/:id/${a.kycReject}`, dashboardController.adminKycReject);
+admin.get(`/${a.kyc}/:id/${a.kycFile}/:slot`, dashboardController.adminKycFile);
 
 // 3. Kiểm duyệt chiến dịch (Hoạt động & Tiếp sức)
 admin.get(`/${a.campaigns}`, dashboardController.adminCampaigns);
@@ -86,11 +89,14 @@ organizer.get(`/${o.reports}`, organizerController.reportsPage);
 organizer.get(`/${o.reports}/${o.reportExport}/:type.csv`, organizerController.exportReportCsv);
 organizer.get(`/${o.reports}/${o.reportPrint}`, organizerController.printReportPage);
 
-// 7. Cài đặt tổ chức & Bảo mật
+// 7. Cài đặt tổ chức, Bảo mật & Xác minh KYC
 organizer.get(`/${o.settings}`, dashboardController.organizerSettings);
 organizer.post(`/${o.settings}`, dashboardController.updateOrganizerSettings);
 organizer.get(`/${o.settings}/${o.settingsPassword}`, (req, res) => res.redirect(`${paths.organizer.settings}#doi-mat-khau`));
 organizer.post(`/${o.settings}/${o.settingsPassword}`, dashboardController.updateOrganizerPassword);
+organizer.get(`/${o.verification}`, organizerController.verificationPage);
+organizer.post(`/${o.verification}`, express.json({ limit: "22mb" }), organizerController.submitVerification);
+organizer.get(`/${o.verification}/${o.verificationFile}/:slot`, organizerController.viewVerificationFile);
 
 // Backward-compatible redirects for previous organizer paths
 organizer.get(["/campaigns", "/campaigns/new", "/campaigns/:id/edit"], (req, res) => res.redirect(paths.organizer.activities));

@@ -12,15 +12,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261210i">
-  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261210i">
+  <link rel="stylesheet" href="/css/style.css?v=20261210n">
+  <link rel="stylesheet" href="/css/volunteer-dashboard.css?v=20261210n">
 </head>
 <body class="volunteer-page">
   <%
-    const userName = role === "organizer"
+    const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+    const safeAvatar = typeof isSafeAvatarUrl === "function" ? isSafeAvatarUrl : (v) => /^data:image\//i.test(String(v || ""));
+    const rawUserName = role === "organizer"
       ? ((user && user.organizationName) || (user && user.name) || "Ban tổ chức")
       : ((user && user.name) || (role === "admin" ? "Quản trị viên" : "Tài khoản"));
+    const userName = fmtName(rawUserName);
     const initials = userName.trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join("").toUpperCase() || "VC";
+    const userAvatar = user && safeAvatar(user.avatar) ? user.avatar : "";
     const roleLabel = role === "admin" ? "Quản trị viên" : role === "organizer" ? "Ban tổ chức" : "Tình nguyện viên";
     const spaceSubtitle = role === "admin" ? "Trang quản trị viên" : role === "organizer" ? "Trang ban tổ chức" : "Trang tình nguyện viên";
   %>
@@ -36,13 +40,13 @@
     </button>
     <% if (role === "organizer") { %>
       <a class="vol-user-button" href="<%= paths.organizer.settings %>" aria-label="Cài đặt hồ sơ tổ chức">
-        <span class="vol-avatar"><% if (user && user.avatar) { %><img src="<%= user.avatar %>" alt="Ảnh đại diện <%= userName %>"><% } else { %><%= initials %><% } %></span>
+        <span class="vol-avatar"><span><%= initials %></span><% if (userAvatar) { %><img src="<%= userAvatar %>" alt="" onerror="this.remove()"><% } %></span>
         <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
         <i data-lucide="chevron-down" aria-hidden="true"></i>
       </a>
     <% } else { %>
       <div class="vol-user-button">
-        <span class="vol-avatar"><% if (user && user.avatar) { %><img src="<%= user.avatar %>" alt="Ảnh đại diện <%= userName %>"><% } else { %><%= initials %><% } %></span>
+        <span class="vol-avatar"><span><%= initials %></span><% if (userAvatar) { %><img src="<%= userAvatar %>" alt="" onerror="this.remove()"><% } %></span>
         <span class="vol-user-copy"><strong><%= userName %></strong><small><%= roleLabel %></small></span>
       </div>
     <% } %>
@@ -70,17 +74,24 @@
 
     <div class="vol-content">
       <% if (role === "organizer" && user && user.organizationStatus && user.organizationStatus !== "verified") { %>
-        <div class="notice <%= user.organizationStatus === 'rejected' ? 'notice-error' : 'notice-info' %>" style="margin-bottom: 16px;">
-          <i data-lucide="<%= user.organizationStatus === 'rejected' ? 'shield-alert' : 'clock' %>"></i>
-          <span>
-            <% if (user.organizationStatus === "pending") { %>
-              Hồ sơ Ban tổ chức của bạn đang <strong>chờ Quản trị viên phê duyệt</strong>. Bạn có thể cập nhật thông tin ở mục Cài đặt và sẽ tạo được hoạt động / chiến dịch sau khi được duyệt.
+        <div class="notice vol-kyc-banner <%= user.organizationStatus === 'rejected' ? 'notice-error' : 'notice-info' %>" style="margin-bottom: 16px;">
+          <i data-lucide="<%= user.organizationStatus === 'rejected' ? 'shield-alert' : user.organizationStatus === 'unverified' ? 'badge-alert' : 'clock' %>"></i>
+          <div class="vol-kyc-banner-copy">
+            <% if (user.organizationStatus === "unverified") { %>
+              <strong>Tài khoản chưa xác minh tổ chức (KYC):</strong> Vui lòng hoàn tất bước xác minh hồ sơ để được phép tạo hoạt động tình nguyện và chiến dịch tiếp sức.
+            <% } else if (user.organizationStatus === "pending") { %>
+              <strong>Hồ sơ xác minh đang chờ duyệt:</strong> Quản trị viên đang kiểm tra giấy tờ minh chứng của bạn. Sau khi được phê duyệt, bạn có thể đăng hoạt động ngay.
             <% } else if (user.organizationStatus === "needs_info") { %>
-              Quản trị viên đã <strong>yêu cầu bổ sung hồ sơ tổ chức</strong>. Vui lòng cập nhật đầy đủ thông tin liên hệ tại <a href="<%= paths.organizer.settings %>" style="text-decoration:underline;font-weight:700;">Cài đặt tổ chức</a> để được phê duyệt lại.
+              <strong>Yêu cầu bổ sung hồ sơ xác minh:</strong> Vui lòng cập nhật lại tài liệu minh chứng để Quản trị viên xét duyệt lại.
             <% } else { %>
-              Hồ sơ Ban tổ chức hiện đang ở trạng thái <strong>Từ chối</strong>. Các hoạt động/chiến dịch sẽ không hiển thị công khai và không thể tạo mới cho đến khi Quản trị viên phê duyệt lại.
+              <strong>Hồ sơ xác minh bị từ chối:</strong> <%= user.kycRejectionReason ? `Lý do: ${user.kycRejectionReason}` : "Vui lòng kiểm tra lại giấy tờ minh chứng và gửi lại hồ sơ." %>
             <% } %>
-          </span>
+          </div>
+          <% if (activePath !== paths.organizer.verification) { %>
+            <a class="vol-button vol-button-primary vol-kyc-banner-cta" href="<%= paths.organizer.verification %>">
+              <i data-lucide="file-check-2"></i><%= user.organizationStatus === "pending" ? "Xem hồ sơ KYC" : "Xác minh ngay" %>
+            </a>
+          <% } %>
         </div>
       <% } %>
       <section class="vol-section vol-function-view">
@@ -92,7 +103,7 @@
   </main>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/js/dashboard.js?v=20261210g" defer></script>
-  <script src="/js/theme.js?v=20261210g" defer></script>
+  <script src="/js/dashboard.js?v=20261210n" defer></script>
+  <script src="/js/theme.js?v=20261210k" defer></script>
 </body>
 </html>

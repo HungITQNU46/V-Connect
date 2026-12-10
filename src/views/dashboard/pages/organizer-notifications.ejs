@@ -1,4 +1,5 @@
 <%
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
   const typeLabels = {
     general: "Thông báo chung",
     reminder: "Nhắc lịch",
@@ -13,7 +14,7 @@
 %>
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">QUẢN LÝ THÔNG BÁO</span>
+    <span class="vol-section-kicker">Quản lý thông báo</span>
     <h2>Tạo &amp; gửi thông báo</h2>
     <p>Soạn thông báo nhắc lịch, thay đổi thời gian/địa điểm và gửi trực tiếp tới tình nguyện viên.</p>
   </div>
@@ -28,20 +29,23 @@
 
 <div class="vol-panel vol-org-panel-gap" id="tao-thong-bao">
   <div class="vol-org-card-title">
-    <span class="vol-section-kicker">TẠO &amp; GỬI THÔNG BÁO</span>
     <h3>Soạn thông báo mới</h3>
-    <p>Chọn đối tượng nhận là tình nguyện viên theo từng hoạt động, toàn bộ tình nguyện viên của tổ chức hoặc cá nhân cụ thể.</p>
+    <p>Chọn đối tượng nhận là toàn bộ tình nguyện viên của tổ chức, tình nguyện viên theo từng hoạt động hoặc cá nhân cụ thể.</p>
   </div>
 
-  <form action="<%= paths.organizer.notifications %>" method="post" class="vol-settings-form">
+  <form action="<%= paths.organizer.notifications %>" method="post" class="vol-settings-form" id="org-notification-form">
+    <input type="hidden" name="target" id="notif-target-value" value="all_my_volunteers">
     <div class="vol-form-grid vol-org-form-grid">
       <label class="vol-form-field-full">
-        Tiêu đề thông báo *
-        <input name="title" required maxlength="140" placeholder="VD: Nhắc lịch tập trung Chiến dịch Quy Nhơn Xanh">
+        <span class="vol-label-between">
+          <span>Tiêu đề thông báo *</span>
+          <small class="vol-char-counter vol-num-tabular" data-char-count="notif-title-input">0 / 140</small>
+        </span>
+        <input id="notif-title-input" name="title" required maxlength="140" placeholder="VD: Nhắc lịch tập trung Chiến dịch Quy Nhơn Xanh">
       </label>
       <label>
         Loại thông báo
-        <select name="type">
+        <select name="type" id="notif-type-select">
           <option value="reminder">Nhắc lịch hoạt động</option>
           <option value="activity_update">Cập nhật thay đổi</option>
           <option value="general">Thông báo chung</option>
@@ -50,44 +54,74 @@
       </label>
       <label>
         Đối tượng nhận *
-        <select name="target" required>
-          <optgroup label="Nhóm nhanh">
-            <option value="all_my_volunteers">Tất cả TNV đã tham gia hoạt động của tổ chức</option>
-          </optgroup>
-          <% if (activities.length) { %>
-            <optgroup label="Theo hoạt động cụ thể">
-              <% activities.forEach((act) => { %>
-                <option value="activity:<%= act._id %>">TNV hoạt động: <%= act.title %></option>
-              <% }) %>
-            </optgroup>
-          <% } %>
-          <% if (volunteerUsers.length) { %>
-            <optgroup label="Gửi riêng 1 tình nguyện viên">
-              <% volunteerUsers.forEach((vol) => { %>
-                <option value="user:<%= vol._id %>"><%= vol.name %> (<%= vol.email %>)</option>
-              <% }) %>
-            </optgroup>
-          <% } %>
+        <select id="notif-scope-select" aria-label="Chọn nhóm đối tượng nhận" required>
+          <option value="all_my_volunteers">Tất cả TNV đã tham gia hoạt động của tổ chức</option>
+          <option value="activity" <%= activities.length ? "" : "disabled" %>>Tình nguyện viên theo từng hoạt động (<%= activities.length %>)</option>
+          <option value="user" <%= volunteerUsers.length ? "" : "disabled" %>>Gửi riêng 1 tình nguyện viên cụ thể (<%= volunteerUsers.length %>)</option>
+        </select>
+      </label>
+      <label class="vol-form-field-full" id="notif-activity-wrap" hidden>
+        Chọn hoạt động cần thông báo *
+        <select id="notif-activity-select" aria-label="Chọn hoạt động">
+          <option value="">-- Chọn hoạt động --</option>
+          <% activities.forEach((act) => { %>
+            <option value="<%= act._id %>"><%= act.title %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="vol-form-field-full" id="notif-user-wrap" hidden>
+        Chọn tình nguyện viên nhận thông báo *
+        <select id="notif-user-select" aria-label="Chọn tình nguyện viên">
+          <option value="">-- Chọn tình nguyện viên --</option>
+          <% volunteerUsers.forEach((vol) => { %>
+            <option value="<%= vol._id %>"><%= fmtName(vol.name) %> (<%= vol.email %>)</option>
+          <% }) %>
         </select>
       </label>
       <label class="vol-form-field-full">
-        Nội dung thông báo *
-        <textarea name="message" rows="3" required maxlength="800" placeholder="Nhập chi tiết thời gian, địa điểm tập trung hoặc lưu ý quan trọng..."></textarea>
+        <span class="vol-label-between">
+          <span>Nội dung thông báo *</span>
+          <small class="vol-char-counter vol-num-tabular" data-char-count="notif-message-input">0 / 800</small>
+        </span>
+        <textarea id="notif-message-input" name="message" rows="3" required maxlength="800" placeholder="Nhập chi tiết thời gian, địa điểm tập trung hoặc lưu ý quan trọng..."></textarea>
       </label>
     </div>
-    <div class="vol-dialog-actions">
+
+    <div class="vol-notif-preview-box" id="notif-preview-box" hidden>
+      <div class="vol-notif-preview-head">
+        <span class="vol-section-kicker">Xem trước thông báo gửi tới TNV</span>
+        <span class="vol-status-chip is-open" id="notif-preview-type">Nhắc lịch hoạt động</span>
+      </div>
+      <strong id="notif-preview-title">Chưa nhập tiêu đề</strong>
+      <p id="notif-preview-body">Nội dung thông báo sẽ hiển thị tại đây...</p>
+      <small id="notif-preview-recipient">Người nhận: Tất cả TNV đã tham gia hoạt động của tổ chức</small>
+    </div>
+
+    <div class="vol-dialog-actions vol-notif-composer-actions">
+      <div class="vol-inline-actions">
+        <button type="button" class="vol-button vol-button-muted" id="notif-preview-toggle">
+          <i data-lucide="eye"></i>Xem trước
+        </button>
+        <button type="button" class="vol-button vol-button-muted" id="notif-save-draft">
+          <i data-lucide="bookmark"></i>Lưu nháp
+        </button>
+        <button type="button" class="vol-button vol-button-muted" id="notif-clear-btn">
+          <i data-lucide="eraser"></i>Xóa nội dung
+        </button>
+      </div>
       <button type="submit" class="vol-button vol-button-primary">
         <i data-lucide="send"></i>Tạo &amp; gửi thông báo
       </button>
     </div>
+    <small class="vol-field-hint" id="notif-draft-status" hidden></small>
   </form>
 </div>
 
 <div class="vol-panel">
   <div class="vol-panel-heading vol-org-card-heading">
     <div>
-      <span class="vol-section-kicker">ĐÃ GỬI GẦN ĐÂY</span>
-      <h2>Lịch sử thông báo đã tạo (<%= sent.length %>)</h2>
+      <span class="vol-section-kicker">Đã gửi gần đây</span>
+      <h2>Lịch sử thông báo đã tạo (<span class="vol-num-tabular"><%= sent.length %></span>)</h2>
     </div>
   </div>
 
@@ -110,8 +144,8 @@
             <strong><%= item.title || item.message %></strong>
             <% if (item.title) { %><p class="vol-notif-body"><%= item.message %></p><% } %>
             <small>
-              Gửi tới: <%= item.recipient ? `${item.recipient.organizationName || item.recipient.name} (${item.recipient.email})` : "Tài khoản không còn tồn tại" %>
-              · <%= new Date(item.createdAt).toLocaleString("vi-VN") %>
+              Gửi tới: <%= item.recipient ? `${fmtName(item.recipient.organizationName || item.recipient.name)} (${item.recipient.email})` : "Tài khoản không còn tồn tại" %>
+              · <span class="vol-num-tabular"><%= new Date(item.createdAt).toLocaleString("vi-VN") %></span>
             </small>
           </div>
           <div class="vol-inline-actions">

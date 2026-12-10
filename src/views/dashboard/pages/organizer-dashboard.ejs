@@ -14,12 +14,15 @@
   const alertsList = (typeof understaffedAlerts !== "undefined" && Array.isArray(understaffedAlerts)) ? understaffedAlerts : [];
   const activitiesList = (typeof recentActivities !== "undefined" && Array.isArray(recentActivities)) ? recentActivities : [];
   const campaignsList = (typeof recentCampaigns !== "undefined" && Array.isArray(recentCampaigns)) ? recentCampaigns : [];
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const displayOrg = fmtName(accountOrganization || accountName || "Ban tổ chức");
+  const displayRep = fmtName(accountName);
 %>
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">KHÔNG GIAN BAN TỔ CHỨC</span>
-    <h2>Xin chào, <%= accountOrganization || accountName || "Ban tổ chức" %></h2>
-    <p><%= accountName ? `Người đại diện: ${accountName}` : "Quản lý hoạt động, phân công, điểm danh và chiến dịch tiếp sức." %></p>
+    <span class="vol-section-kicker">Không gian ban tổ chức</span>
+    <h2>Xin chào, <%= displayOrg %></h2>
+    <p><%= displayRep ? `Người đại diện: ${displayRep}` : "Quản lý hoạt động, phân công, điểm danh và chiến dịch tiếp sức." %></p>
   </div>
   <div class="vol-inline-actions">
     <a class="vol-button vol-button-muted" href="<%= paths.organizer.supportNew %>"><i data-lucide="heart-handshake"></i>Tạo tiếp sức</a>
@@ -66,7 +69,7 @@
   <div class="vol-panel vol-alert-panel">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">CẢNH BÁO ĐIỀU PHỐI</span>
+        <span class="vol-section-kicker">Cảnh báo điều phối</span>
         <h2>Đầu việc đang thiếu tình nguyện viên</h2>
       </div>
       <a class="vol-text-link" href="<%= paths.organizer.assignments %>">Đi tới phân công <i data-lucide="arrow-up-right"></i></a>
@@ -89,7 +92,7 @@
   <article class="vol-journey-list-card">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">HOẠT ĐỘNG TÌNH NGUYỆN</span>
+        <span class="vol-section-kicker">Hoạt động tình nguyện</span>
         <h2>Hoạt động gần đây</h2>
       </div>
       <a class="vol-text-link" href="<%= paths.organizer.activities %>">Xem tất cả <i data-lucide="arrow-up-right"></i></a>
@@ -121,7 +124,7 @@
   <article class="vol-journey-list-card">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">TIẾP SỨC YÊU THƯƠNG</span>
+        <span class="vol-section-kicker">Tiếp sức yêu thương</span>
         <h2>Chiến dịch gây quỹ gần đây</h2>
       </div>
       <a class="vol-text-link" href="<%= paths.organizer.support %>">Quản lý <i data-lucide="arrow-up-right"></i></a>

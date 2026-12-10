@@ -23,7 +23,10 @@ const mount = {
 const authSeg = {
   login: seg("auth:login"),
   register: seg("auth:register"),
-  logout: seg("auth:logout")
+  logout: seg("auth:logout"),
+  forgotPassword: seg("auth:forgotPassword"),
+  verifyOtp: seg("auth:verifyOtp"),
+  resetPassword: seg("auth:resetPassword")
 };
 
 const volSeg = {
@@ -39,6 +42,10 @@ const adminSeg = {
 
   organizations: seg("admin:organizations"),
   orgVerify: seg("admin:orgVerify"),
+  kyc: seg("admin:kyc"),
+  kycApprove: seg("admin:kycApprove"),
+  kycReject: seg("admin:kycReject"),
+  kycFile: seg("admin:kycFile"),
 
   campaigns: seg("admin:campaigns"),
   campActStatus: seg("admin:campActStatus"),
@@ -102,7 +109,9 @@ const orgSeg = {
   reportPrint: seg("org:reportPrint"),
 
   settings: seg("org:settings"),
-  settingsPassword: seg("org:settingsPassword")
+  settingsPassword: seg("org:settingsPassword"),
+  verification: seg("org:verification"),
+  verificationFile: seg("org:verificationFile")
 };
 
 const pubSeg = {
@@ -124,7 +133,10 @@ const paths = {
   auth: {
     login: `${mount.auth}/${authSeg.login}`,
     register: `${mount.auth}/${authSeg.register}`,
-    logout: `${mount.auth}/${authSeg.logout}`
+    logout: `${mount.auth}/${authSeg.logout}`,
+    forgotPassword: `${mount.auth}/${authSeg.forgotPassword}`,
+    verifyOtp: `${mount.auth}/${authSeg.verifyOtp}`,
+    resetPassword: `${mount.auth}/${authSeg.resetPassword}`
   },
   volunteer: {
     home: mount.volunteer,
@@ -142,6 +154,10 @@ const paths = {
 
     organizations: `${mount.admin}/${adminSeg.organizations}`,
     orgVerify: (id) => `${mount.admin}/${adminSeg.organizations}/${encodeURIComponent(id)}/${adminSeg.orgVerify}`,
+    kyc: `${mount.admin}/${adminSeg.kyc}`,
+    kycApprove: (id) => `${mount.admin}/${adminSeg.kyc}/${encodeURIComponent(id)}/${adminSeg.kycApprove}`,
+    kycReject: (id) => `${mount.admin}/${adminSeg.kyc}/${encodeURIComponent(id)}/${adminSeg.kycReject}`,
+    kycFile: (id, slot) => `${mount.admin}/${adminSeg.kyc}/${encodeURIComponent(id)}/${adminSeg.kycFile}/${encodeURIComponent(slot)}`,
 
     campaigns: `${mount.admin}/${adminSeg.campaigns}`,
     campaignActivityStatus: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campActStatus}/${encodeURIComponent(id)}`,
@@ -206,7 +222,9 @@ const paths = {
     reportPrint: `${mount.organizer}/${orgSeg.reports}/${orgSeg.reportPrint}`,
 
     settings: `${mount.organizer}/${orgSeg.settings}`,
-    settingsPassword: `${mount.organizer}/${orgSeg.settings}/${orgSeg.settingsPassword}`
+    settingsPassword: `${mount.organizer}/${orgSeg.settings}/${orgSeg.settingsPassword}`,
+    verification: `${mount.organizer}/${orgSeg.verification}`,
+    verificationFile: (slot) => `${mount.organizer}/${orgSeg.verification}/${orgSeg.verificationFile}/${encodeURIComponent(slot)}`
   },
   publicApi: {
     registerActivityBase: `${mount.publicApi}/${pubSeg.registerActivity}`,

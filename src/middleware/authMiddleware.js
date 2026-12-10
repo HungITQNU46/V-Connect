@@ -22,7 +22,7 @@ function attachUser(req, res, next) {
   if (!session) return next();
 
   User.findById(session.userId)
-    .select("name email role organizationName phone avatar passwordChangedAt isActive lockReason organizationStatus isOnline lastActiveAt volunteerProfile")
+    .select("name email role organizationName phone avatar passwordChangedAt isActive lockReason organizationStatus organizationType kycRejectionReason kycSubmittedAt isOnline lastActiveAt volunteerProfile")
     .then((user) => {
       if (user && user.isActive !== false) {
         const changedAtSec = user.passwordChangedAt

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Activity = require("../models/Activity");
 const Contribution = require("../models/Contribution");
 const Notification = require("../models/Notification");
+const OrganizationKyc = require("../models/OrganizationKyc");
 const Registration = require("../models/Registration");
 const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
@@ -149,7 +150,17 @@ module.exports = {
       const totalVerifiedHours = Math.round((verifiedHoursAgg[0]?.total || 0) * 10) / 10;
       const confirmedItemsCount = confirmedItemsAgg[0]?.total || 0;
 
-      // Biểu đồ tăng trưởng người dùng & lượt tham gia hoạt động 6 tháng gần nhất
+      // Biểu đồ tăng trưởng người dùng & lượt tham gia hoạt động 6 tháng gần nhất (trục Y chia tỷ lệ chuẩn)
+      const calcAxisMax = (rawMax) => {
+        if (rawMax <= 2) return 2;
+        if (rawMax <= 4) return 4;
+        if (rawMax <= 6) return 6;
+        if (rawMax <= 10) return 10;
+        const step = Math.pow(10, Math.floor(Math.log10(rawMax)));
+        const nice = Math.ceil(rawMax / (step / 2)) * (step / 2);
+        return nice % 2 === 0 ? nice : nice + 1;
+      };
+
       const userGrowthSeries = months.map((m) => {
         const count = recentUsersForChart.filter((u) => {
           const dt = new Date(u.createdAt);
@@ -157,7 +168,8 @@ module.exports = {
         }).length;
         return { label: m.label, count };
       });
-      const maxUserGrowth = Math.max(...userGrowthSeries.map((x) => x.count), 1);
+      const rawUserMax = Math.max(...userGrowthSeries.map((x) => x.count), 0);
+      const userGrowthAxisMax = calcAxisMax(rawUserMax);
 
       const participationSeries = months.map((m) => {
         const count = recentRegsForChart.filter((r) => {
@@ -166,7 +178,8 @@ module.exports = {
         }).length;
         return { label: m.label, count };
       });
-      const maxParticipation = Math.max(...participationSeries.map((x) => x.count), 1);
+      const rawParticipationMax = Math.max(...participationSeries.map((x) => x.count), 0);
+      const participationAxisMax = calcAxisMax(rawParticipationMax);
 
       const orgIds = topOrgActivities.map((o) => o._id).filter(Boolean);
       const orgUsers = orgIds.length
@@ -207,15 +220,17 @@ module.exports = {
           confirmedItemsCount,
           totalVerifiedHours
         },
+        userGrowthAxisMax,
         userGrowthSeries: userGrowthSeries.map((x) => ({
           ...x,
-          height: x.count > 0 ? Math.max(18, Math.round((x.count / maxUserGrowth) * 100)) : 5,
-          isPeak: x.count > 0 && x.count === maxUserGrowth
+          height: x.count > 0 ? Math.max(4, Math.round((x.count / userGrowthAxisMax) * 100)) : 0,
+          isPeak: x.count > 0 && x.count === rawUserMax
         })),
+        participationAxisMax,
         participationSeries: participationSeries.map((x) => ({
           ...x,
-          height: x.count > 0 ? Math.max(18, Math.round((x.count / maxParticipation) * 100)) : 5,
-          isPeak: x.count > 0 && x.count === maxParticipation
+          height: x.count > 0 ? Math.max(4, Math.round((x.count / participationAxisMax) * 100)) : 0,
+          isPeak: x.count > 0 && x.count === rawParticipationMax
         })),
         campaignProgressList: campaignsData.slice(0, 6).map((c) => ({
           ...c,
@@ -242,7 +257,7 @@ module.exports = {
       const query = String(req.query.q || "").trim().slice(0, 100);
       const role = ["admin", "organizer", "volunteer"].includes(req.query.role) ? req.query.role : "";
       const state = ["online", "offline", "locked"].includes(req.query.state) ? req.query.state : "";
-      const orgStatus = ["verified", "pending", "needs_info", "rejected"].includes(req.query.orgStatus)
+      const orgStatus = ["unverified", "verified", "pending", "needs_info", "rejected"].includes(req.query.orgStatus)
         ? req.query.orgStatus
         : "";
       const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -272,16 +287,21 @@ module.exports = {
         ];
       }
 
-      const [total, actAgg, campAgg] = await Promise.all([
+      const [total, actAgg, campAgg, volRegAgg, pendingKycCount] = await Promise.all([
         User.countDocuments(filter),
         Activity.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 } } }]),
-        SupportCampaign.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 }, raised: { $sum: "$raisedAmount" } } }])
+        SupportCampaign.aggregate([{ $group: { _id: "$organizer", count: { $sum: 1 }, raised: { $sum: "$raisedAmount" } } }]),
+        Registration.aggregate([
+          { $match: { status: { $in: ["approved", "completed"] } } },
+          { $group: { _id: "$volunteer", count: { $sum: 1 }, hours: { $sum: "$verifiedHours" } } }
+        ]),
+        OrganizationKyc.countDocuments({ status: "pending" })
       ]);
 
       const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       const currentPage = Math.min(page, pages);
       const rawUsers = await User.find(filter)
-        .select("name email phone avatar role organizationName isActive lockReason isOnline lastActiveAt organizationStatus createdAt")
+        .select("name email phone avatar role organizationName region bio skills availability volunteerProfile isActive lockReason isOnline lastActiveAt organizationStatus organizationVerifiedAt createdAt")
         .sort({ isOnline: -1, lastActiveAt: -1, createdAt: -1 })
         .skip((currentPage - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
@@ -289,10 +309,13 @@ module.exports = {
 
       const actMap = new Map(actAgg.map((a) => [String(a._id), a.count]));
       const campMap = new Map(campAgg.map((c) => [String(c._id), { count: c.count, raised: c.raised || 0 }]));
+      const volMap = new Map(volRegAgg.map((v) => [String(v._id), { count: v.count, hours: Math.round((v.hours || 0) * 10) / 10 }]));
 
       const users = rawUsers.map((u) => {
         const key = String(u._id);
         const cInfo = campMap.get(key) || { count: 0, raised: 0 };
+        const vInfo = volMap.get(key) || { count: 0, hours: 0 };
+        const vp = u.volunteerProfile || {};
         return {
           ...u,
           organizationStatus: u.organizationStatus || "verified",
@@ -300,7 +323,13 @@ module.exports = {
           lastSeenLabel: formatLastSeenVi(u.lastActiveAt),
           activityCount: actMap.get(key) || 0,
           campaignCount: cInfo.count,
-          totalRaised: cInfo.raised
+          totalRaised: cInfo.raised,
+          joinedActivitiesCount: vInfo.count,
+          verifiedHours: vInfo.hours,
+          displayRegion: vp.region || u.region || "",
+          displaySkills: (vp.skills && vp.skills.length) ? vp.skills : (u.skills || []),
+          displayInterests: vp.interests || [],
+          displayAvailability: (vp.availability && vp.availability.length) ? vp.availability : (u.availability || [])
         };
       });
 
@@ -314,7 +343,9 @@ module.exports = {
         currentAdminId: String(req.user._id),
         pagination: pagination(page, total, paths.admin.users, { q: query, role, state, orgStatus }),
         total,
-        formatDateVi
+        pendingKycCount,
+        formatDateVi,
+        formatDateTimeVi
       });
     } catch (error) {
       next(error);
@@ -515,6 +546,212 @@ module.exports = {
         "success",
         `Đã cập nhật "${org.organizationName || org.name}" → ${statusLabel}.`
       );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 2C. DUYỆT HỒ SƠ XÁC MINH BAN TỔ CHỨC (KYC)
+  // =========================================================================
+  async adminKycPage(req, res, next) {
+    try {
+      const status = ["pending", "verified", "rejected", "all"].includes(req.query.status)
+        ? req.query.status
+        : "pending";
+      const orgType = Object.keys(OrganizationKyc.KYC_TYPES).includes(req.query.type) ? req.query.type : "";
+      const query = String(req.query.q || "").trim().slice(0, 100);
+
+      const filter = {};
+      if (status !== "all") filter.status = status;
+      if (orgType) filter.organizationType = orgType;
+
+      const [rawKycs, statusCounts] = await Promise.all([
+        OrganizationKyc.find(filter)
+          .select("-documents.dataUrl")
+          .populate("organizer", "name email phone avatar organizationName organizationStatus createdAt")
+          .populate("reviewedBy", "name")
+          .sort({ submittedAt: -1 })
+          .limit(80)
+          .lean(),
+        OrganizationKyc.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }])
+      ]);
+
+      const countMap = Object.fromEntries(statusCounts.map((c) => [c._id, c.count]));
+      const lowerQ = query.toLowerCase();
+      const applications = rawKycs.filter((item) => {
+        if (!item.organizer) return false;
+        if (!lowerQ) return true;
+        const hay = `${item.organizer.organizationName || ""} ${item.organizer.name || ""} ${item.organizer.email || ""} ${item.organizer.phone || ""}`.toLowerCase();
+        return hay.includes(lowerQ);
+      });
+
+      return renderDashboard(res, "admin", {
+        title: "Duyệt hồ sơ xác minh Ban tổ chức (KYC)",
+        view: "pages/admin-kyc"
+      }, {
+        ...readFlash(req),
+        activePath: paths.admin.users,
+        applications,
+        kycTypes: OrganizationKyc.KYC_TYPES,
+        selectedStatus: status,
+        selectedType: orgType,
+        query,
+        counts: {
+          pending: countMap.pending || 0,
+          verified: countMap.verified || 0,
+          rejected: countMap.rejected || 0,
+          all: (countMap.pending || 0) + (countMap.verified || 0) + (countMap.rejected || 0)
+        },
+        formatDateVi,
+        formatDateTimeVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminKycApprove(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, paths.admin.kyc, "error", "Hồ sơ xác minh không hợp lệ.");
+      }
+
+      const kyc = await OrganizationKyc.findById(id).populate("organizer", "name organizationName email");
+      if (!kyc || !kyc.organizer) {
+        return redirectWithFlash(res, paths.admin.kyc, "error", "Không tìm thấy hồ sơ xác minh.");
+      }
+
+      const now = new Date();
+      kyc.status = "verified";
+      kyc.rejectionReason = "";
+      kyc.reviewedAt = now;
+      kyc.reviewedBy = req.user._id;
+      await kyc.save();
+
+      await User.updateOne(
+        { _id: kyc.organizer._id },
+        {
+          $set: {
+            organizationStatus: "verified",
+            organizationType: kyc.organizationType,
+            organizationVerifiedAt: now,
+            kycRejectionReason: ""
+          }
+        }
+      );
+
+      await Notification.create({
+        recipient: kyc.organizer._id,
+        sender: req.user._id,
+        type: "system",
+        title: "Hồ sơ xác minh Ban tổ chức đã được phê duyệt",
+        message: `Chúc mừng! Hồ sơ xác minh của "${kyc.organizer.organizationName || kyc.organizer.name}" đã được Quản trị viên phê duyệt. Bạn đã có thể tạo hoạt động tình nguyện và chiến dịch Tiếp sức.`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_kyc_approved",
+        targetType: "organization",
+        targetId: kyc.organizer._id,
+        targetLabel: kyc.organizer.organizationName || kyc.organizer.name,
+        details: `Phê duyệt hồ sơ KYC (${OrganizationKyc.KYC_TYPES[kyc.organizationType]?.shortLabel || kyc.organizationType})`
+      });
+
+      return redirectWithFlash(
+        res,
+        paths.admin.kyc,
+        "success",
+        `Đã phê duyệt hồ sơ xác minh của "${kyc.organizer.organizationName || kyc.organizer.name}".`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminKycReject(req, res, next) {
+    try {
+      const { id } = req.params;
+      const reason = String(req.body.reason || "").trim().slice(0, 800);
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, paths.admin.kyc, "error", "Hồ sơ xác minh không hợp lệ.");
+      }
+      if (!reason) {
+        return redirectWithFlash(res, paths.admin.kyc, "error", "Vui lòng nhập lý do từ chối hồ sơ xác minh.");
+      }
+
+      const kyc = await OrganizationKyc.findById(id).populate("organizer", "name organizationName email");
+      if (!kyc || !kyc.organizer) {
+        return redirectWithFlash(res, paths.admin.kyc, "error", "Không tìm thấy hồ sơ xác minh.");
+      }
+
+      const now = new Date();
+      kyc.status = "rejected";
+      kyc.rejectionReason = reason;
+      kyc.reviewedAt = now;
+      kyc.reviewedBy = req.user._id;
+      await kyc.save();
+
+      await User.updateOne(
+        { _id: kyc.organizer._id },
+        {
+          $set: {
+            organizationStatus: "rejected",
+            kycRejectionReason: reason,
+            organizationVerifiedAt: null
+          }
+        }
+      );
+
+      await Notification.create({
+        recipient: kyc.organizer._id,
+        sender: req.user._id,
+        type: "urgent",
+        title: "Hồ sơ xác minh Ban tổ chức chưa được duyệt",
+        message: `Hồ sơ xác minh của "${kyc.organizer.organizationName || kyc.organizer.name}" bị từ chối. Lý do: ${reason}. Vui lòng bổ sung và gửi lại hồ sơ tại mục Xác minh tổ chức.`
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_kyc_rejected",
+        targetType: "organization",
+        targetId: kyc.organizer._id,
+        targetLabel: kyc.organizer.organizationName || kyc.organizer.name,
+        details: `Từ chối hồ sơ KYC · Lý do: ${reason}`
+      });
+
+      return redirectWithFlash(
+        res,
+        paths.admin.kyc,
+        "success",
+        `Đã từ chối hồ sơ của "${kyc.organizer.organizationName || kyc.organizer.name}" và gửi lý do phản hồi.`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminKycFile(req, res, next) {
+    try {
+      const { id, slot } = req.params;
+      if (!isValidId(id)) {
+        return res.status(404).type("text/plain").send("Hồ sơ không hợp lệ.");
+      }
+      const kyc = await OrganizationKyc.findById(id).lean();
+      const doc = kyc && (kyc.documents || []).find((d) => d.slot === String(slot || ""));
+      if (!doc || !doc.dataUrl) {
+        return res.status(404).type("text/plain").send("Không tìm thấy tệp minh chứng.");
+      }
+      const match = String(doc.dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+      if (!match) {
+        return res.status(400).type("text/plain").send("Dữ liệu tệp không hợp lệ.");
+      }
+      const buf = Buffer.from(match[2], "base64");
+      res.setHeader("Content-Type", match[1]);
+      res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(doc.fileName || "document")}"`);
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.send(buf);
     } catch (error) {
       next(error);
     }
@@ -757,68 +994,8 @@ module.exports = {
   },
 
   // =========================================================================
-  // 4. THÔNG BÁO TOÀN HỆ THỐNG & XUẤT BÁO CÁO CSV
+  // 4. XUẤT BÁO CÁO CSV TOÀN HỆ THỐNG
   // =========================================================================
-  async adminCreateNotification(req, res, next) {
-    try {
-      const title = String(req.body.title || "").trim().slice(0, 140);
-      const message = String(req.body.message || "").trim().slice(0, 800);
-      const allowedTypes = ["system", "general", "reminder", "urgent"];
-      const type = allowedTypes.includes(req.body.type) ? req.body.type : "system";
-      const target = String(req.body.target || "").trim();
-
-      if (!title || !message || !target) {
-        return redirectWithFlash(res, paths.admin.home, "error", "Vui lòng nhập đầy đủ tiêu đề, đối tượng nhận và nội dung thông báo.");
-      }
-
-      let recipients = [];
-      if (target === "all") {
-        recipients = await User.find({ isActive: { $ne: false } }).select("_id").lean();
-      } else if (target === "volunteers") {
-        recipients = await User.find({ role: "volunteer", isActive: { $ne: false } }).select("_id").lean();
-      } else if (target === "organizers") {
-        recipients = await User.find({ role: "organizer", isActive: { $ne: false } }).select("_id").lean();
-      } else if (target.startsWith("user:")) {
-        const userId = target.slice("user:".length);
-        if (mongoose.Types.ObjectId.isValid(userId)) {
-          const found = await User.findById(userId).select("_id").lean();
-          if (found) recipients = [found];
-        }
-      }
-
-      if (!recipients.length) {
-        return redirectWithFlash(res, paths.admin.home, "error", "Không tìm thấy người nhận phù hợp để gửi thông báo.");
-      }
-
-      await Notification.insertMany(
-        recipients.map((u) => ({
-          recipient: u._id,
-          sender: req.user._id,
-          type,
-          title,
-          message
-        }))
-      );
-
-      await recordAudit({
-        actor: req.user,
-        action: "admin_notification_sent",
-        targetType: "notification",
-        targetLabel: title,
-        details: `Gửi tới ${recipients.length} tài khoản (nhóm: ${target})`
-      });
-
-      return redirectWithFlash(
-        res,
-        paths.admin.home,
-        "success",
-        `Đã gửi thông báo "${title}" tới ${recipients.length} tài khoản.`
-      );
-    } catch (error) {
-      next(error);
-    }
-  },
-
   async adminExportAnalyticsCsv(req, res, next) {
     try {
       const [users, activities, campaigns, registrations] = await Promise.all([

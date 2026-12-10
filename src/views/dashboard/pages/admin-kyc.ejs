@@ -1,0 +1,260 @@
+<%
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const safeAvatar = typeof isSafeAvatarUrl === "function" ? isSafeAvatarUrl : (v) => /^data:image\//i.test(String(v || ""));
+  const hasFilters = Boolean(query || selectedType || selectedStatus !== "pending");
+  const formatKb = (bytes) => {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(n / 1024))} KB`;
+  };
+%>
+
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">Admin · Xác minh Ban tổ chức (KYC)</span>
+    <h2>Duyệt hồ sơ minh chứng Ban tổ chức</h2>
+    <p>Kiểm tra tính xác thực giấy tờ pháp nhân, quyết định thành lập CLB hoặc CCCD trưởng nhóm trước khi cấp quyền đăng chiến dịch.</p>
+  </div>
+  <span class="vol-status-chip <%= counts.pending > 0 ? 'is-warn' : 'is-open' %> vol-num-tabular">
+    <%= counts.pending %> hồ sơ chờ duyệt
+  </span>
+</div>
+
+<div class="vol-admin-subtabs" role="tablist" aria-label="Chuyển mục quản lý người dùng và xác minh KYC">
+  <a class="vol-admin-subtab" href="<%= paths.admin.users %>">
+    <i data-lucide="users-round"></i>Danh sách tài khoản
+  </a>
+  <a class="vol-admin-subtab is-active" href="<%= paths.admin.kyc %>" aria-current="page">
+    <i data-lucide="file-check-2"></i>Duyệt hồ sơ KYC
+    <% if (counts.pending > 0) { %>
+      <span class="vol-subtab-badge vol-num-tabular"><%= counts.pending %></span>
+    <% } %>
+  </a>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-panel vol-panel-table">
+  <form class="vol-table-toolbar" action="<%= paths.admin.kyc %>" method="get">
+    <label class="vol-toolbar-search">
+      <i data-lucide="search"></i>
+      <input type="search" name="q" value="<%= query %>" placeholder="Tìm tên tổ chức, người đại diện, email..." aria-label="Tìm kiếm hồ sơ KYC">
+    </label>
+    <label class="vol-toolbar-select">
+      <i data-lucide="building-2"></i>
+      <select name="type" aria-label="Lọc theo loại hình tổ chức" data-auto-submit>
+        <option value="">Tất cả loại hình</option>
+        <% Object.values(kycTypes).forEach((t, idx) => { %>
+          <option value="<%= t.code %>" <%= selectedType === t.code ? "selected" : "" %>>Loại <%= idx + 1 %>: <%= t.shortLabel %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label class="vol-toolbar-select">
+      <i data-lucide="list-filter"></i>
+      <select name="status" aria-label="Lọc theo trạng thái duyệt" data-auto-submit>
+        <option value="pending" <%= selectedStatus === "pending" ? "selected" : "" %>>Chờ duyệt (<%= counts.pending %>)</option>
+        <option value="verified" <%= selectedStatus === "verified" ? "selected" : "" %>>Đã xác minh (<%= counts.verified %>)</option>
+        <option value="rejected" <%= selectedStatus === "rejected" ? "selected" : "" %>>Từ chối (<%= counts.rejected %>)</option>
+        <option value="all" <%= selectedStatus === "all" ? "selected" : "" %>>Tất cả (<%= counts.all %>)</option>
+      </select>
+    </label>
+    <div class="vol-toolbar-actions">
+      <button type="submit" class="vol-button vol-button-primary">Lọc</button>
+      <% if (hasFilters) { %>
+        <a class="vol-button vol-button-muted" href="<%= paths.admin.kyc %>"><i data-lucide="x"></i>Xóa lọc</a>
+      <% } %>
+    </div>
+  </form>
+
+  <% if (!applications.length) { %>
+    <div class="vol-empty-state" style="padding: 46px 20px;">
+      <i data-lucide="badge-check"></i>
+      <strong><%= selectedStatus === "pending" ? "Không có hồ sơ nào đang chờ duyệt" : "Không tìm thấy hồ sơ KYC phù hợp" %></strong>
+      <span>Khi Ban tổ chức mới nộp hồ sơ xác minh (KYC), hồ sơ sẽ xuất hiện tại đây để bạn kiểm tra và phê duyệt.</span>
+    </div>
+  <% } else { %>
+    <div class="vol-table-wrap">
+      <table class="vol-kyc-admin-table">
+        <thead>
+          <tr>
+            <th>Ban tổ chức &amp; Đại diện</th>
+            <th>Loại hình &amp; Thông tin thêm</th>
+            <th>Tài liệu minh chứng (Xem trước)</th>
+            <th>Trạng thái &amp; Ngày nộp</th>
+            <th>Xét duyệt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% applications.forEach((app) => { %>
+            <%
+              const org = app.organizer;
+              const orgName = fmtName(org.organizationName || org.name, "Ban tổ chức");
+              const repName = fmtName(org.name);
+              const initials = orgName.split(/\s+/).slice(-2).map((w) => w.charAt(0)).join("").toUpperCase() || "TC";
+              const validAvatar = safeAvatar(org.avatar) ? org.avatar : "";
+              const typeMeta = kycTypes[app.organizationType] || { shortLabel: app.organizationType, title: app.organizationType };
+              const typeIndex = Object.keys(kycTypes).indexOf(app.organizationType) + 1;
+            %>
+            <tr>
+              <td class="vol-kyc-col-org">
+                <div class="vol-user-cell">
+                  <span class="vol-table-avatar is-org">
+                    <span class="vol-avatar-initials"><%= initials %></span>
+                    <% if (validAvatar) { %><img src="<%= validAvatar %>" alt="" onerror="this.remove()"><% } %>
+                  </span>
+                  <div class="vol-user-meta">
+                    <div class="vol-user-name-row">
+                      <span class="vol-primary-cell"><%= orgName %></span>
+                    </div>
+                    <div class="vol-user-contact"><span>Đại diện: <strong><%= repName %></strong></span></div>
+                    <div class="vol-user-contact">
+                      <span><%= org.email %></span>
+                      <% if (org.phone && !String(org.phone).includes("@")) { %>
+                        <span class="vol-dot-sep">·</span>
+                        <span class="vol-num-tabular"><%= org.phone %></span>
+                      <% } %>
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="vol-kyc-col-type">
+                <span class="vol-status-chip is-done">Loại <%= typeIndex || 1 %> · <%= typeMeta.shortLabel %></span>
+                <% if (app.socialLink) { %>
+                  <div class="vol-kyc-extra-line">
+                    <i data-lucide="globe"></i>
+                    <a href="<%= app.socialLink %>" target="_blank" rel="noopener noreferrer" class="vol-text-link"><%= app.socialLink %></a>
+                  </div>
+                <% } %>
+                <% if (app.nonProfitCommitted) { %>
+                  <div class="vol-kyc-extra-line is-ok">
+                    <i data-lucide="shield-check"></i>Đã cam kết phi lợi nhuận &amp; chịu trách nhiệm pháp lý
+                  </div>
+                <% } %>
+              </td>
+
+              <td class="vol-kyc-col-docs">
+                <div class="vol-kyc-doc-list">
+                  <% (app.documents || []).forEach((doc) => { %>
+                    <button
+                      type="button"
+                      class="vol-kyc-file-pill"
+                      data-kyc-preview-url="<%= paths.admin.kycFile(app._id, doc.slot) %>"
+                      data-kyc-preview-mime="<%= doc.mimeType %>"
+                      data-kyc-preview-title="<%= doc.label %>"
+                      data-kyc-preview-name="<%= doc.fileName %>">
+                      <i data-lucide="<%= doc.mimeType === 'application/pdf' ? 'file-text' : 'image' %>"></i>
+                      <span><%= doc.label %></span>
+                      <small class="vol-num-tabular"><%= formatKb(doc.sizeBytes) %></small>
+                    </button>
+                  <% }) %>
+                </div>
+              </td>
+
+              <td class="vol-kyc-col-status">
+                <span class="vol-status-chip <%= app.status === 'verified' ? 'is-open' : app.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
+                  <%= app.status === "verified" ? "Đã xác minh" : app.status === "rejected" ? "Từ chối" : "Chờ duyệt" %>
+                </span>
+                <div class="vol-status-sub vol-num-tabular">Nộp: <%= formatDateTimeVi(app.submittedAt) %></div>
+                <% if (app.status === "rejected" && app.rejectionReason) { %>
+                  <div class="vol-status-sub is-danger">Lý do: <%= app.rejectionReason %></div>
+                <% } else if (app.status === "verified" && app.reviewedAt) { %>
+                  <div class="vol-status-sub vol-num-tabular">Duyệt: <%= formatDateVi(app.reviewedAt) %></div>
+                <% } %>
+              </td>
+
+              <td class="vol-kyc-col-actions">
+                <div class="vol-kyc-action-group">
+                  <% if (app.status !== "verified") { %>
+                    <form action="<%= paths.admin.kycApprove(app._id) %>" method="post" onsubmit="return confirm('Phê duyệt hồ sơ xác minh của <%= orgName %>?');">
+                      <button type="submit" class="vol-mini-btn is-approve vol-kyc-btn">
+                        <i data-lucide="check-circle-2"></i>Phê duyệt
+                      </button>
+                    </form>
+                  <% } %>
+                  <% if (app.status !== "rejected") { %>
+                    <button
+                      type="button"
+                      class="vol-mini-btn is-reject vol-kyc-btn"
+                      data-open-kyc-reject
+                      data-reject-action="<%= paths.admin.kycReject(app._id) %>"
+                      data-reject-org="<%= orgName %>">
+                      <i data-lucide="x-circle"></i>Từ chối
+                    </button>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="vol-table-footer">
+      <span class="vol-table-summary vol-num-tabular">Hiển thị <strong><%= applications.length %></strong> hồ sơ xác minh</span>
+    </div>
+  <% } %>
+</div>
+
+<!-- Modal Xem trước Ảnh / PDF -->
+<dialog id="kyc-file-preview-dialog" class="vol-dialog vol-kyc-preview-dialog" aria-labelledby="kyc-preview-title">
+  <div class="vol-admin-detail-card">
+    <div class="vol-admin-detail-head">
+      <div>
+        <span class="vol-section-kicker">Xem trước tài liệu minh chứng</span>
+        <h3 id="kyc-preview-title" style="margin:2px 0 0;font-size:16px;">Tài liệu</h3>
+        <small class="vol-field-hint" id="kyc-preview-filename"></small>
+      </div>
+      <div class="vol-inline-actions">
+        <a class="vol-mini-btn" id="kyc-preview-open-tab" href="#" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link"></i>Mở tab mới
+        </a>
+        <button type="button" class="vol-icon-button" data-close-kyc-preview aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="vol-kyc-preview-stage" id="kyc-preview-stage"></div>
+  </div>
+</dialog>
+
+<!-- Modal Từ chối hồ sơ KYC (nhập lý do bắt buộc) -->
+<dialog id="admin-kyc-reject-dialog" class="vol-dialog vol-admin-detail-dialog" aria-labelledby="kyc-reject-title">
+  <form id="admin-kyc-reject-form" method="post" class="vol-admin-detail-card">
+    <div class="vol-admin-detail-head">
+      <div>
+        <span class="vol-section-kicker">Từ chối hồ sơ xác minh</span>
+        <h3 id="kyc-reject-title" style="margin:2px 0 0;font-size:16px;">Nhập lý do từ chối</h3>
+        <small class="vol-field-hint" id="kyc-reject-org-label"></small>
+      </div>
+      <button type="button" class="vol-icon-button" data-close-kyc-reject aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="vol-admin-detail-body">
+      <div class="vol-kyc-quick-reasons">
+        <button type="button" class="vol-detail-tag" data-quick-reason="Ảnh giấy tờ / CCCD bị mờ, lóa sáng hoặc mất góc, vui lòng chụp rõ nét hơn.">Giấy tờ bị mờ / mất góc</button>
+        <button type="button" class="vol-detail-tag" data-quick-reason="Thiếu dấu đỏ hoặc xác nhận hợp lệ từ đơn vị chủ quản.">Thiếu dấu xác nhận</button>
+        <button type="button" class="vol-detail-tag" data-quick-reason="Thông tin người đại diện không khớp với giấy tờ minh chứng đã tải lên.">Thông tin không khớp</button>
+        <button type="button" class="vol-detail-tag" data-quick-reason="Đường dẫn Fanpage/Website không truy cập được hoặc chưa thể hiện hoạt động tình nguyện.">Link hoạt động chưa hợp lệ</button>
+      </div>
+
+      <label class="vol-kyc-reject-label">
+        Lý do từ chối gửi tới Ban tổ chức *
+        <textarea id="kyc-reject-reason-input" name="reason" rows="4" required maxlength="800" placeholder="Nhập lý do cụ thể để Ban tổ chức biết cần bổ sung hoặc chỉnh sửa tài liệu nào..."></textarea>
+      </label>
+    </div>
+
+    <div class="vol-admin-detail-foot">
+      <button type="button" class="vol-button vol-button-muted" data-close-kyc-reject>Hủy</button>
+      <button type="submit" class="vol-button vol-button-danger">
+        <i data-lucide="x-circle"></i>Xác nhận từ chối
+      </button>
+    </div>
+  </form>
+</dialog>

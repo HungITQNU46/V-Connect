@@ -166,6 +166,75 @@
     )}đ`;
   }
 
+  function formatDisplayName(value, fallback = "Tình nguyện viên") {
+    const raw = String(value || "").trim().replace(/\s+/g, " ");
+    if (!raw) return fallback;
+    if (raw === raw.toLocaleLowerCase("vi-VN")) {
+      return raw
+        .split(" ")
+        .map(w => (w ? w.charAt(0).toLocaleUpperCase("vi-VN") + w.slice(1) : ""))
+        .join(" ");
+    }
+    return raw;
+  }
+
+  function isSafeAvatarUrl(url) {
+    const s = String(url || "").trim();
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s) || /^https?:\/\//i.test(s);
+  }
+
+  function formatIsoToViDate(iso) {
+    const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+  }
+
+  function initVietnameseDateInputs() {
+    document.querySelectorAll("[data-vi-date]").forEach(wrapper => {
+      const input = wrapper.querySelector('input[type="date"]');
+      const label = wrapper.querySelector(".vol-vi-date-text");
+      const clearBtn = wrapper.querySelector(".vol-vi-date-clear");
+      if (!input || !label) return;
+
+      const sync = () => {
+        const formatted = formatIsoToViDate(input.value);
+        if (formatted) {
+          label.textContent = formatted;
+          label.classList.remove("is-placeholder");
+          if (clearBtn) clearBtn.hidden = false;
+        } else {
+          label.textContent = "dd/mm/yyyy";
+          label.classList.add("is-placeholder");
+          if (clearBtn) clearBtn.hidden = true;
+        }
+      };
+
+      input.addEventListener("change", sync);
+      input.addEventListener("input", sync);
+      wrapper.addEventListener("click", event => {
+        if (event.target.closest(".vol-vi-date-clear")) return;
+        try {
+          if (typeof input.showPicker === "function") {
+            input.showPicker();
+          } else {
+            input.focus();
+          }
+        } catch {
+          input.focus();
+        }
+      });
+
+      clearBtn?.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        input.value = "";
+        sync();
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      sync();
+    });
+  }
+
   function getInitials(name) {
     return String(name || "Tình nguyện viên")
       .trim()
@@ -347,25 +416,27 @@
   // ==========================================
 
   function updateProfileSummary() {
-    const name = state.profile.name || "Tình nguyện viên";
+    const name = formatDisplayName(state.profile.name, "Tình nguyện viên");
 
     document.querySelectorAll("[data-profile-name]").forEach(element => {
       element.textContent = name;
     });
 
     document.querySelectorAll("[data-avatar-fallback]").forEach(element => {
-      const avatar = state.profile.avatar;
+      const avatar = isSafeAvatarUrl(state.profile.avatar) ? state.profile.avatar : "";
+      const initials = getInitials(name);
 
       if (!avatar) {
-        element.replaceChildren(
-          document.createTextNode(getInitials(name))
-        );
+        element.replaceChildren(document.createTextNode(initials));
         return;
       }
 
       const image = document.createElement("img");
       image.alt = "";
       image.src = avatar;
+      image.onerror = () => {
+        element.replaceChildren(document.createTextNode(initials));
+      };
 
       element.replaceChildren(image);
     });
@@ -1614,8 +1685,8 @@
             </small>
           </div>
 
-          <a class="vol-detail-button" href="${href}">
-            Tải chứng nhận
+          <a class="vol-detail-button" href="${href}" target="_blank" rel="noopener noreferrer">
+            Xem &amp; Tải PNG/PDF
           </a>
         </article>
       `;
@@ -2050,6 +2121,9 @@
       "change",
       handleAvatarChange
     );
+
+    // Bộ lọc ngày định dạng dd/mm/yyyy
+    initVietnameseDateInputs();
 
     // Bộ lọc hoạt động
     [

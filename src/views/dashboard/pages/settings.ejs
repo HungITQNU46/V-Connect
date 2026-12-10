@@ -1,14 +1,16 @@
 <%
-  const displayName = (account && (account.organizationName || account.name)) || "Ban tổ chức";
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const safeAvatar = typeof isSafeAvatarUrl === "function" ? isSafeAvatarUrl : (v) => /^data:image\//i.test(String(v || ""));
+  const displayName = fmtName((account && (account.organizationName || account.name)) || "Ban tổ chức");
   const avatarInitials = displayName.trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join("").toUpperCase() || "TC";
-  const currentAvatar = (account && account.avatar) ? account.avatar : "";
+  const currentAvatar = (account && safeAvatar(account.avatar)) ? account.avatar : "";
   const isProfileError = (typeof noticeType !== "undefined" && noticeType) ? noticeType === "error" : Boolean(notice && notice.startsWith("Vui lòng"));
   const hasPasswordNotice = typeof passwordNotice !== "undefined" && Boolean(passwordNotice);
   const isPasswordError = typeof passwordNoticeType !== "undefined" && passwordNoticeType === "error";
 %>
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">HỒ SƠ ĐƠN VỊ</span>
+    <span class="vol-section-kicker">Hồ sơ ban tổ chức</span>
     <h2>Cài đặt tổ chức</h2>
     <p>Cập nhật ảnh đại diện, thông tin liên hệ và bảo mật tài khoản ban tổ chức đang đăng nhập.</p>
   </div>
@@ -46,7 +48,7 @@
       </label>
       <label for="name">
         Người đại diện
-        <input id="name" name="name" maxlength="120" value="<%= account.name || '' %>" placeholder="Họ và tên người đại diện" required>
+        <input id="name" name="name" maxlength="120" value="<%= fmtName(account.name || '') %>" placeholder="Họ và tên người đại diện" required>
       </label>
       <label for="email">
         Email liên hệ
@@ -69,7 +71,7 @@
 
 <div class="vol-panel vol-org-settings-panel vol-org-password-panel" id="doi-mat-khau">
   <div class="vol-org-card-title">
-    <span class="vol-section-kicker">BẢO MẬT TÀI KHOẢN</span>
+    <span class="vol-section-kicker">Bảo mật tài khoản</span>
     <h3>Đổi mật khẩu</h3>
     <p>Sử dụng mật khẩu tối thiểu 8 ký tự và khác với mật khẩu hiện tại để bảo vệ tài khoản.</p>
   </div>

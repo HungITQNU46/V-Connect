@@ -1,0 +1,193 @@
+<%
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const orgDisplay = fmtName((user && (user.organizationName || user.name)) || "Ban tổ chức");
+  const currentType = (kyc && kyc.organizationType) || (user && user.organizationType) || "legal_entity";
+  const isVerified = orgStatus === "verified";
+  const isPending = orgStatus === "pending";
+  const isRejected = orgStatus === "rejected";
+  const existingDocsMap = {};
+  if (kyc && Array.isArray(kyc.documents)) {
+    kyc.documents.forEach((d) => {
+      existingDocsMap[d.slot] = {
+        slot: d.slot,
+        label: d.label,
+        fileName: d.fileName,
+        mimeType: d.mimeType,
+        sizeBytes: d.sizeBytes,
+        url: paths.organizer.verificationFile(d.slot)
+      };
+    });
+  }
+  const kycClientConfig = JSON.stringify({
+    submitUrl: paths.organizer.verification,
+    types: kycTypes,
+    existingType: (kyc && kyc.organizationType) || "",
+    existingDocs: existingDocsMap,
+    existingSocialLink: (kyc && kyc.socialLink) || "",
+    existingCommitted: Boolean(kyc && kyc.nonProfitCommitted),
+    maxBytes: 5 * 1024 * 1024
+  });
+%>
+
+<div class="vol-section-heading">
+  <div>
+    <span class="vol-section-kicker">Xác minh Ban tổ chức (KYC)</span>
+    <h2>Hoàn tất hồ sơ xác minh tổ chức</h2>
+    <p>Xác thực pháp nhân và uy tín của <strong><%= orgDisplay %></strong> trước khi phát động hoạt động tình nguyện và chiến dịch tiếp sức.</p>
+  </div>
+  <span class="vol-status-chip <%= isVerified ? 'is-open' : isRejected ? 'is-closed' : isPending ? 'is-warn' : 'is-offline' %>">
+    <%= isVerified ? "Đã xác minh" : isPending ? "Chờ duyệt" : isRejected ? "Bị từ chối" : orgStatus === "needs_info" ? "Cần bổ sung" : "Chưa xác minh" %>
+  </span>
+</div>
+
+<% if (notice) { %>
+  <div class="notice <%= noticeType === 'error' ? 'notice-error' : 'notice-success' %>">
+    <i data-lucide="<%= noticeType === 'error' ? 'circle-alert' : 'circle-check' %>"></i>
+    <span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="vol-kyc-stepper" aria-label="Tiến trình xác minh 2 bước">
+  <div class="vol-kyc-step is-done">
+    <span class="vol-kyc-step-num"><i data-lucide="check"></i></span>
+    <div>
+      <strong>Bước 1 · Đăng ký tài khoản</strong>
+      <small>Đã tạo tài khoản Ban tổ chức</small>
+    </div>
+  </div>
+  <div class="vol-kyc-step-line <%= isPending || isVerified ? 'is-active' : '' %>"></div>
+  <div class="vol-kyc-step <%= isVerified ? 'is-done' : isPending ? 'is-active' : 'is-current' %>">
+    <span class="vol-kyc-step-num"><%= isVerified ? "✓" : "2" %></span>
+    <div>
+      <strong>Bước 2 · Xác minh hồ sơ (KYC)</strong>
+      <small>
+        <%= isVerified ? "Đã xác minh thành công" : isPending ? "Đã nộp · Đang chờ Admin duyệt" : isRejected ? "Cần chỉnh sửa & nộp lại" : "Chọn loại hình & tải giấy tờ minh chứng" %>
+      </small>
+    </div>
+  </div>
+</div>
+
+<% if (isVerified) { %>
+  <div class="vol-panel vol-kyc-status-card is-verified">
+    <div class="vol-kyc-status-icon"><i data-lucide="badge-check"></i></div>
+    <div class="vol-kyc-status-copy">
+      <h3>Tổ chức của bạn đã được xác minh uy tín!</h3>
+      <p>Bạn đã có toàn quyền tạo hoạt động tình nguyện, tiếp nhận đăng ký và mở chiến dịch Tiếp sức minh bạch trên V-CONNECT.</p>
+      <% if (kyc && kycTypes[kyc.organizationType]) { %>
+        <div class="vol-org-chips" style="margin-top:8px;">
+          <span class="vol-status-chip is-open"><%= kycTypes[kyc.organizationType].shortLabel %></span>
+          <% if (kyc.reviewedAt) { %><span class="vol-status-chip is-offline vol-num-tabular">Duyệt ngày <%= formatDateVi(kyc.reviewedAt) %></span><% } %>
+        </div>
+      <% } %>
+    </div>
+    <div class="vol-inline-actions">
+      <a class="vol-button vol-button-primary" href="<%= paths.organizer.activitiesNew %>"><i data-lucide="plus"></i>Tạo hoạt động</a>
+      <a class="vol-button vol-button-muted" href="<%= paths.organizer.supportNew %>"><i data-lucide="heart-handshake"></i>Tạo chiến dịch</a>
+    </div>
+  </div>
+<% } else if (isPending && kyc) { %>
+  <div class="vol-panel vol-kyc-status-card is-pending vol-org-panel-gap">
+    <div class="vol-kyc-status-icon"><i data-lucide="clock"></i></div>
+    <div class="vol-kyc-status-copy">
+      <h3>Hồ sơ xác minh đang chờ Quản trị viên phê duyệt</h3>
+      <p>
+        Loại hình đã nộp: <strong><%= kycTypes[kyc.organizationType] ? kycTypes[kyc.organizationType].title : kyc.organizationType %></strong>
+        <% if (kyc.submittedAt) { %> · Nộp lúc <span class="vol-num-tabular"><%= new Date(kyc.submittedAt).toLocaleString("vi-VN") %></span><% } %>.
+      </p>
+      <div class="vol-kyc-submitted-files">
+        <% (kyc.documents || []).forEach((doc) => { %>
+          <button
+            type="button"
+            class="vol-kyc-file-pill"
+            data-kyc-preview-url="<%= paths.organizer.verificationFile(doc.slot) %>"
+            data-kyc-preview-mime="<%= doc.mimeType %>"
+            data-kyc-preview-title="<%= doc.label %>"
+            data-kyc-preview-name="<%= doc.fileName %>">
+            <i data-lucide="<%= doc.mimeType === 'application/pdf' ? 'file-text' : 'image' %>"></i>
+            <span><%= doc.label %></span>
+          </button>
+        <% }) %>
+      </div>
+      <% if (kyc.socialLink) { %>
+        <p class="vol-field-hint" style="margin-top:8px;">
+          Link hoạt động: <a class="vol-text-link" href="<%= kyc.socialLink %>" target="_blank" rel="noopener noreferrer"><%= kyc.socialLink %></a>
+        </p>
+      <% } %>
+    </div>
+    <button type="button" class="vol-button vol-button-muted" data-toggle-panel="kyc-form-panel">
+      <i data-lucide="pencil"></i>Cập nhật lại hồ sơ
+    </button>
+  </div>
+<% } %>
+
+<% if (isRejected && rejectionReason) { %>
+  <div class="notice notice-error vol-org-panel-gap">
+    <i data-lucide="shield-alert"></i>
+    <div>
+      <strong>Hồ sơ bị từ chối:</strong> <%= rejectionReason %>
+      <div style="margin-top:3px;font-size:12px;">Vui lòng điều chỉnh lại tài liệu minh chứng bên dưới và bấm <strong>Gửi hồ sơ xác minh</strong> để Quản trị viên xét duyệt lại.</div>
+    </div>
+  </div>
+<% } %>
+
+<% if (!isVerified) { %>
+  <div class="vol-panel vol-kyc-form-panel" id="kyc-form-panel" <%= isPending ? "hidden" : "" %>>
+    <div class="vol-org-card-title">
+      <span class="vol-section-kicker">Hồ sơ minh chứng</span>
+      <h3>Chọn loại hình tổ chức &amp; tải lên tài liệu xác minh</h3>
+      <p>Hệ thống tự động hiển thị danh sách giấy tờ bắt buộc theo loại hình tổ chức bạn chọn. Hỗ trợ định dạng <strong>PDF, JPG, PNG</strong> (tối đa <strong>5MB</strong> mỗi tệp).</p>
+    </div>
+
+    <div id="kyc-form-error" class="notice notice-error" hidden style="margin-bottom:16px;">
+      <i data-lucide="circle-alert"></i>
+      <span id="kyc-form-error-text"></span>
+    </div>
+
+    <form id="org-kyc-form" class="vol-settings-form" data-kyc-config="<%= kycClientConfig %>" novalidate>
+      <div class="vol-kyc-type-grid" role="radiogroup" aria-label="Chọn loại hình tổ chức">
+        <% Object.values(kycTypes).forEach((t, idx) => { %>
+          <label class="vol-kyc-type-card <%= currentType === t.code ? 'is-selected' : '' %>">
+            <input type="radio" name="organizationType" value="<%= t.code %>" <%= currentType === t.code ? "checked" : "" %>>
+            <span class="vol-kyc-type-icon"><i data-lucide="<%= t.icon %>"></i></span>
+            <span class="vol-kyc-type-copy">
+              <span class="vol-kyc-type-tag">Loại <%= idx + 1 %></span>
+              <strong><%= t.title %></strong>
+              <span><%= t.subtitle %></span>
+            </span>
+            <span class="vol-kyc-type-check" aria-hidden="true"><i data-lucide="check"></i></span>
+          </label>
+        <% }) %>
+      </div>
+
+      <div class="vol-kyc-dynamic-section" id="kyc-dynamic-fields"></div>
+
+      <div class="vol-dialog-actions" style="margin-top:20px;">
+        <a class="vol-button vol-button-muted" href="<%= paths.organizer.home %>">Để sau</a>
+        <button type="submit" class="vol-button vol-button-primary" id="kyc-submit-btn">
+          <i data-lucide="shield-check"></i><span>Gửi hồ sơ xác minh</span>
+        </button>
+      </div>
+    </form>
+  </div>
+<% } %>
+
+<dialog id="kyc-file-preview-dialog" class="vol-dialog vol-kyc-preview-dialog" aria-labelledby="kyc-preview-title">
+  <div class="vol-admin-detail-card">
+    <div class="vol-admin-detail-head">
+      <div>
+        <span class="vol-section-kicker">Xem trước tài liệu minh chứng</span>
+        <h3 id="kyc-preview-title" style="margin:2px 0 0;font-size:16px;">Tài liệu</h3>
+        <small class="vol-field-hint" id="kyc-preview-filename"></small>
+      </div>
+      <div class="vol-inline-actions">
+        <a class="vol-mini-btn" id="kyc-preview-open-tab" href="#" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link"></i>Mở tab mới
+        </a>
+        <button type="button" class="vol-icon-button" data-close-kyc-preview aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="vol-kyc-preview-stage" id="kyc-preview-stage"></div>
+  </div>
+</dialog>

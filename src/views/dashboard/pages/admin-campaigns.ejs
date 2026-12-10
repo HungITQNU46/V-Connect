@@ -1,10 +1,14 @@
+<%
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const hasFilters = Boolean(query || selectedStatus);
+%>
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">ADMIN · KIỂM DUYỆT CHIẾN DỊCH</span>
-    <h2>Kiểm duyệt hoạt động tình nguyện &amp; chiến dịch Tiếp sức</h2>
-    <p>Đảm bảo tính xác thực, minh bạch của các hoạt động tình nguyện và chiến dịch gây quỹ Tiếp sức do Ban tổ chức phát động.</p>
+    <span class="vol-section-kicker">Admin · Kiểm duyệt chiến dịch</span>
+    <h2>Kiểm duyệt hoạt động tình nguyện &amp; chiến dịch tiếp sức</h2>
+    <p>Đảm bảo tính xác thực, minh bạch của các hoạt động tình nguyện và chiến dịch gây quỹ tiếp sức do ban tổ chức phát động.</p>
   </div>
-  <span class="vol-status-chip is-open"><%= (activitiesTotal + supportTotal).toLocaleString("vi-VN") %> chương trình</span>
+  <span class="vol-status-chip is-open vol-num-tabular"><%= (activitiesTotal + supportTotal).toLocaleString("vi-VN") %> chương trình</span>
 </div>
 
 <% if (notice) { %>
@@ -14,76 +18,81 @@
   </div>
 <% } %>
 
-<form class="vol-filter-bar vol-org-filter-bar" action="<%= paths.admin.campaigns %>" method="get">
-  <label class="vol-search">
-    <i data-lucide="search"></i>
-    <input type="search" name="q" value="<%= query %>" placeholder="Tìm hoạt động hoặc chiến dịch Tiếp sức...">
-  </label>
-  <label>
-    <i data-lucide="layers"></i>
-    <select name="section" aria-label="Chọn mục kiểm duyệt" data-auto-submit>
-      <option value="activities" <%= section === "activities" ? "selected" : "" %>>Hoạt động tình nguyện (<%= activitiesTotal %>)</option>
-      <option value="support" <%= section === "support" ? "selected" : "" %>>Chiến dịch Tiếp sức (<%= supportTotal %>)</option>
-    </select>
-  </label>
-  <label>
-    <i data-lucide="list-filter"></i>
-    <select name="status" aria-label="Lọc theo trạng thái" data-auto-submit>
-      <option value="">Tất cả trạng thái</option>
-      <% if (section === "support") { %>
-        <option value="active" <%= selectedStatus === "active" ? "selected" : "" %>>Đang kêu gọi</option>
-        <option value="ended" <%= selectedStatus === "ended" ? "selected" : "" %>>Đã kết thúc</option>
-      <% } else { %>
-        <option value="open" <%= selectedStatus === "open" ? "selected" : "" %>>Đang mở</option>
-        <option value="closed" <%= selectedStatus === "closed" ? "selected" : "" %>>Đã đóng</option>
-        <option value="completed" <%= selectedStatus === "completed" ? "selected" : "" %>>Hoàn thành</option>
-      <% } %>
-    </select>
-  </label>
-  <button type="submit" class="vol-button vol-button-primary">Lọc</button>
-</form>
-
 <div class="vol-panel vol-panel-table">
+  <form class="vol-table-toolbar" action="<%= paths.admin.campaigns %>" method="get">
+    <label class="vol-toolbar-search">
+      <i data-lucide="search"></i>
+      <input type="search" name="q" value="<%= query %>" placeholder="Tìm hoạt động hoặc chiến dịch tiếp sức...">
+    </label>
+    <label class="vol-toolbar-select">
+      <i data-lucide="layers"></i>
+      <select name="section" aria-label="Chọn mục kiểm duyệt" data-auto-submit>
+        <option value="activities" <%= section === "activities" ? "selected" : "" %>>Hoạt động tình nguyện (<%= activitiesTotal %>)</option>
+        <option value="support" <%= section === "support" ? "selected" : "" %>>Chiến dịch tiếp sức (<%= supportTotal %>)</option>
+      </select>
+    </label>
+    <label class="vol-toolbar-select">
+      <i data-lucide="list-filter"></i>
+      <select name="status" aria-label="Lọc theo trạng thái" data-auto-submit>
+        <option value="">Tất cả trạng thái</option>
+        <% if (section === "support") { %>
+          <option value="active" <%= selectedStatus === "active" ? "selected" : "" %>>Đang kêu gọi</option>
+          <option value="ended" <%= selectedStatus === "ended" ? "selected" : "" %>>Đã kết thúc</option>
+        <% } else { %>
+          <option value="open" <%= selectedStatus === "open" ? "selected" : "" %>>Đang mở</option>
+          <option value="closed" <%= selectedStatus === "closed" ? "selected" : "" %>>Đã đóng</option>
+          <option value="completed" <%= selectedStatus === "completed" ? "selected" : "" %>>Hoàn thành</option>
+        <% } %>
+      </select>
+    </label>
+    <div class="vol-toolbar-actions">
+      <button type="submit" class="vol-button vol-button-primary">Lọc</button>
+      <% if (hasFilters) { %>
+        <a class="vol-button vol-button-muted" href="<%= paths.admin.campaigns %>?section=<%= section %>"><i data-lucide="x"></i>Xóa lọc</a>
+      <% } %>
+    </div>
+  </form>
+
   <% if (section === "activities") { %>
     <% if (!activities.length) { %>
-      <div class="vol-empty-state" style="padding: 40px 20px;"><i data-lucide="megaphone"></i><strong>Chưa có hoạt động nào</strong><span>Hoạt động do Ban tổ chức tạo sẽ hiển thị tại đây để quản trị viên kiểm duyệt.</span></div>
+      <div class="vol-empty-state" style="padding: 40px 20px;"><i data-lucide="megaphone"></i><strong>Chưa có hoạt động nào</strong><span>Hoạt động do ban tổ chức tạo sẽ hiển thị tại đây để quản trị viên kiểm duyệt.</span></div>
     <% } else { %>
       <div class="vol-table-wrap">
-        <table>
+        <table class="vol-campaigns-table">
           <thead>
             <tr>
-              <th>Hoạt động</th>
-              <th>Ban tổ chức</th>
-              <th>Thời gian &amp; Địa điểm</th>
-              <th>Đăng ký</th>
-              <th>Trạng thái</th>
-              <th>Kiểm duyệt</th>
+              <th class="vol-col-title">Hoạt động</th>
+              <th class="vol-col-org">Ban tổ chức</th>
+              <th class="vol-col-when">Thời gian &amp; Địa điểm</th>
+              <th class="vol-col-num">Đăng ký</th>
+              <th class="vol-col-badge">Trạng thái</th>
+              <th class="vol-col-mod">Kiểm duyệt</th>
             </tr>
           </thead>
           <tbody>
             <% activities.forEach((act) => { %>
               <tr>
-                <td>
+                <td class="vol-col-title">
                   <div class="vol-primary-cell"><%= act.title %></div>
                   <div class="vol-cell-sub"><%= act.category %></div>
                 </td>
-                <td>
-                  <div><%= act.organizer ? (act.organizer.organizationName || act.organizer.name) : "—" %></div>
+                <td class="vol-col-org">
+                  <div class="vol-org-name"><%= act.organizer ? fmtName(act.organizer.organizationName || act.organizer.name) : "—" %></div>
                   <div class="vol-cell-sub"><%= act.organizer ? act.organizer.email : "" %></div>
                 </td>
-                <td>
+                <td class="vol-col-when">
                   <div class="vol-date-text"><%= formatDateVi(act.startDate) %></div>
                   <div class="vol-cell-sub"><%= act.location %></div>
                 </td>
-                <td><strong><%= act.registrationCount %></strong>/<%= act.totalNeeded %></td>
-                <td>
+                <td class="vol-col-num vol-num-tabular"><strong><%= act.registrationCount %></strong>/<%= act.totalNeeded %></td>
+                <td class="vol-col-badge">
                   <span class="vol-status-chip <%= act.status === 'open' ? 'is-open' : act.status === 'completed' ? 'is-warn' : 'is-closed' %>">
                     <%= act.status === "open" ? "Đang mở" : act.status === "completed" ? "Hoàn thành" : "Đã đóng" %>
                   </span>
                 </td>
-                <td>
+                <td class="vol-col-mod">
                   <div class="vol-inline-assign">
-                    <select class="vol-table-select vol-action-select" aria-label="Kiểm duyệt hoạt động" data-action-select>
+                    <select class="vol-table-select vol-action-select is-compact" aria-label="Kiểm duyệt hoạt động" data-action-select>
                       <option value="" selected>Chọn thao tác...</option>
                       <option value="<%= paths.admin.campaignActivityStatus(act._id) %>" data-field="status" data-field-value="<%= act.status === 'open' ? 'closed' : 'open' %>">
                         <%= act.status === "open" ? "Tạm đóng hoạt động" : "Mở lại hoạt động" %>
@@ -100,59 +109,59 @@
         </table>
       </div>
       <div class="vol-table-footer">
-        <span class="vol-table-summary">Hiển thị <strong><%= activities.length %></strong> / <strong><%= activitiesTotal %></strong> hoạt động</span>
+        <span class="vol-table-summary vol-num-tabular">Hiển thị <strong><%= activities.length %></strong> / <strong><%= activitiesTotal %></strong> hoạt động</span>
         <%- include("../partials/pagination", { pagination }) %>
       </div>
     <% } %>
 
   <% } else { %>
     <% if (!supportCampaigns.length) { %>
-      <div class="vol-empty-state" style="padding: 40px 20px;"><i data-lucide="heart-handshake"></i><strong>Chưa có chiến dịch Tiếp sức nào</strong><span>Chiến dịch gây quỹ do Ban tổ chức tạo sẽ hiển thị tại đây.</span></div>
+      <div class="vol-empty-state" style="padding: 40px 20px;"><i data-lucide="heart-handshake"></i><strong>Chưa có chiến dịch tiếp sức nào</strong><span>Chiến dịch gây quỹ do ban tổ chức tạo sẽ hiển thị tại đây.</span></div>
     <% } else { %>
       <div class="vol-table-wrap">
-        <table>
+        <table class="vol-campaigns-table">
           <thead>
             <tr>
-              <th>Chiến dịch Tiếp sức</th>
-              <th>Ban tổ chức</th>
-              <th>Tiến độ gây quỹ</th>
-              <th>Ngân hàng VietQR</th>
-              <th>Trạng thái</th>
-              <th>Kiểm duyệt</th>
+              <th class="vol-col-title">Chiến dịch tiếp sức</th>
+              <th class="vol-col-org">Ban tổ chức</th>
+              <th class="vol-col-when">Tiến độ gây quỹ</th>
+              <th class="vol-col-bank">Ngân hàng VietQR</th>
+              <th class="vol-col-badge">Trạng thái</th>
+              <th class="vol-col-mod">Kiểm duyệt</th>
             </tr>
           </thead>
           <tbody>
             <% supportCampaigns.forEach((camp) => { %>
               <tr>
-                <td>
+                <td class="vol-col-title">
                   <div class="vol-primary-cell"><%= camp.title %></div>
-                  <div class="vol-cell-sub">Hạn: <%= formatDateVi(camp.deadline) %> · <%= camp.contributionCount %> lượt đóng góp</div>
+                  <div class="vol-cell-sub vol-num-tabular">Hạn: <%= formatDateVi(camp.deadline) %> · <%= camp.contributionCount %> lượt đóng góp</div>
                 </td>
-                <td>
-                  <div><%= camp.organizer ? (camp.organizer.organizationName || camp.organizer.name) : "—" %></div>
+                <td class="vol-col-org">
+                  <div class="vol-org-name"><%= camp.organizer ? fmtName(camp.organizer.organizationName || camp.organizer.name) : "—" %></div>
                   <div class="vol-cell-sub"><%= camp.organizer ? camp.organizer.email : "" %></div>
                 </td>
-                <td>
+                <td class="vol-col-when vol-num-tabular">
                   <div><strong><%= (camp.raisedAmount || 0).toLocaleString("vi-VN") %>đ</strong></div>
                   <div class="vol-cell-sub">Mục tiêu: <%= (camp.targetAmount || 0).toLocaleString("vi-VN") %>đ</div>
                 </td>
-                <td>
+                <td class="vol-col-bank">
                   <div><%= camp.bankName || "—" %></div>
-                  <div class="vol-cell-sub"><%= camp.accountNumber || "Chưa gắn STK" %></div>
+                  <div class="vol-cell-sub vol-num-tabular"><%= camp.accountNumber || "Chưa gắn STK" %></div>
                 </td>
-                <td>
+                <td class="vol-col-badge">
                   <span class="vol-status-chip <%= camp.status === 'active' ? 'is-open' : 'is-closed' %>">
                     <%= camp.status === "active" ? "Đang kêu gọi" : "Đã kết thúc" %>
                   </span>
                 </td>
-                <td>
+                <td class="vol-col-mod">
                   <div class="vol-inline-assign">
-                    <select class="vol-table-select vol-action-select" aria-label="Kiểm duyệt chiến dịch Tiếp sức" data-action-select>
+                    <select class="vol-table-select vol-action-select is-compact" aria-label="Kiểm duyệt chiến dịch tiếp sức" data-action-select>
                       <option value="" selected>Chọn thao tác...</option>
                       <option value="<%= paths.admin.campaignSupportStatus(camp._id) %>" data-field="status" data-field-value="<%= camp.status === 'active' ? 'ended' : 'active' %>">
                         <%= camp.status === "active" ? "Tạm dừng chiến dịch" : "Mở lại chiến dịch" %>
                       </option>
-                      <option value="<%= paths.admin.campaignSupportDelete(camp._id) %>" data-confirm="Gỡ chiến dịch Tiếp sức này khỏi hệ thống?">
+                      <option value="<%= paths.admin.campaignSupportDelete(camp._id) %>" data-confirm="Gỡ chiến dịch tiếp sức này khỏi hệ thống?">
                         Gỡ bỏ chiến dịch
                       </option>
                     </select>
@@ -164,7 +173,7 @@
         </table>
       </div>
       <div class="vol-table-footer">
-        <span class="vol-table-summary">Hiển thị <strong><%= supportCampaigns.length %></strong> / <strong><%= supportTotal %></strong> chiến dịch Tiếp sức</span>
+        <span class="vol-table-summary vol-num-tabular">Hiển thị <strong><%= supportCampaigns.length %></strong> / <strong><%= supportTotal %></strong> chiến dịch tiếp sức</span>
         <%- include("../partials/pagination", { pagination }) %>
       </div>
     <% } %>

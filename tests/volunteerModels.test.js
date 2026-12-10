@@ -7,6 +7,7 @@ const Registration = require("../src/models/Registration");
 const SupportCampaign = require("../src/models/SupportCampaign");
 const Contribution = require("../src/models/Contribution");
 const Notification = require("../src/models/Notification");
+const OrganizationKyc = require("../src/models/OrganizationKyc");
 const vietqr = require("../src/utils/vietqr");
 
 const id = () => new mongoose.Types.ObjectId();
@@ -93,4 +94,35 @@ test("VietQR NAPAS 247 builds valid EMVCo payload with exact CRC-16/CCITT-FALSE"
   assert.ok(result.payload.includes("A000000727"));
   assert.ok(result.payload.includes("QRIBFTTA"));
   assert.match(result.payload, /6304[0-9A-F]{4}$/);
+});
+
+test("OrganizationKyc schema enforces organization types, MIME types, and 5MB file limit", async () => {
+  const invalidType = new OrganizationKyc({
+    organizer: id(),
+    organizationType: "unknown_type"
+  });
+  await assert.rejects(invalidType.validate(), (error) => {
+    assert.ok(error.errors.organizationType);
+    return true;
+  });
+
+  const invalidDoc = new OrganizationKyc({
+    organizer: id(),
+    organizationType: "community_group",
+    documents: [
+      {
+        slot: "cccd_front",
+        label: "CCCD",
+        fileName: "script.exe",
+        mimeType: "application/x-msdownload",
+        sizeBytes: 6 * 1024 * 1024,
+        dataUrl: "data:application/pdf;base64,AA=="
+      }
+    ]
+  });
+  await assert.rejects(invalidDoc.validate(), (error) => {
+    assert.ok(error.errors["documents.0.mimeType"]);
+    assert.ok(error.errors["documents.0.sizeBytes"]);
+    return true;
+  });
 });

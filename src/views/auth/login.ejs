@@ -66,15 +66,16 @@
         <p>Nhập thông tin tài khoản để tiếp tục.</p>
       </div>
 
-      <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:10px 12px;border-radius:8px;color:#9c4435;background:#fff0eb;font-size:13px;"><%= error %></p><% } %>
+      <% if (typeof success !== "undefined" && success) { %><p role="status" style="padding:11px 13px;border-radius:10px;border:1px solid #a7f3d0;color:#065f46;background:#ecfdf5;font-size:13px;line-height:1.55;margin-bottom:14px;"><%= success %></p><% } %>
+      <% if (typeof error !== "undefined" && error) { %><p role="alert" style="padding:11px 13px;border-radius:10px;border:1px solid #fecaca;color:#9c4435;background:#fff0eb;font-size:13px;line-height:1.55;margin-bottom:14px;"><%= error %></p><% } %>
       <form class="auth-form" action="<%= paths.auth.login %>" method="post">
         <div class="auth-field">
           <label for="role">Vai trò</label>
           <div class="auth-input-wrap">
             <i data-lucide="user-round" aria-hidden="true"></i>
             <select id="role" name="role" required>
-              <option value="volunteer" selected>Tình nguyện viên</option>
-              <option value="organizer">Ban tổ chức</option>
+              <option value="volunteer" <%= (typeof selectedRole !== "undefined" && selectedRole === "organizer") ? "" : "selected" %>>Tình nguyện viên</option>
+              <option value="organizer" <%= (typeof selectedRole !== "undefined" && selectedRole === "organizer") ? "selected" : "" %>>Ban tổ chức</option>
             </select>
           </div>
         </div>
@@ -83,13 +84,14 @@
           <label for="email">Email</label>
           <div class="auth-input-wrap">
             <i data-lucide="mail" aria-hidden="true"></i>
-            <input id="email" name="email" type="email" placeholder="ban@email.com" autocomplete="username" required>
+            <input id="email" name="email" type="email" value="<%= typeof prefillEmail !== 'undefined' && prefillEmail ? prefillEmail : '' %>" placeholder="ban@email.com" autocomplete="username" required>
           </div>
         </div>
 
         <div class="auth-field">
-          <div class="auth-label-row">
+          <div class="auth-label-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <label for="password">Mật khẩu</label>
+            <a href="<%= paths.auth.forgotPassword %>" style="color:#059669;font-size:12px;font-weight:700;text-decoration:none;">Quên mật khẩu?</a>
           </div>
           <div class="auth-input-wrap">
             <i data-lucide="lock-keyhole" aria-hidden="true"></i>

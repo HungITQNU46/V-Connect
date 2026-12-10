@@ -1,6 +1,10 @@
+<%
+  const fmtName = typeof formatDisplayName === "function" ? formatDisplayName : (v) => String(v || "").trim();
+  const hasAssignFilters = Boolean(selectedActivityId || statusFilter);
+%>
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">XÉT DUYỆT &amp; PHÂN CÔNG</span>
+    <span class="vol-section-kicker">Xét duyệt &amp; phân công</span>
     <h2>Quản lý ứng viên &amp; điều phối đầu việc</h2>
     <p>Duyệt hồ sơ đăng ký, nhận gợi ý ứng viên theo kỹ năng/lịch rảnh và xử lý cảnh báo thiếu người.</p>
   </div>
@@ -19,8 +23,8 @@
 <% if (understaffedAlerts.length) { %>
   <div class="vol-panel vol-alert-panel">
     <div class="vol-org-card-title">
-      <span class="vol-section-kicker">CẢNH BÁO THIẾU NHÂN SỰ</span>
-      <h3><%= understaffedAlerts.length %> đầu việc đang thiếu người</h3>
+      <span class="vol-section-kicker">Cảnh báo thiếu nhân sự</span>
+      <h3><span class="vol-num-tabular"><%= understaffedAlerts.length %></span> đầu việc đang thiếu người</h3>
     </div>
     <div class="vol-shortage-grid">
       <% understaffedAlerts.forEach((al) => { %>
@@ -44,7 +48,7 @@
 
 <div class="vol-panel vol-org-collapsible" id="add-assignment-panel" hidden>
   <div class="vol-org-card-title">
-    <span class="vol-section-kicker">GHI NHẬN ĐĂNG KÝ / PHÂN CÔNG</span>
+    <span class="vol-section-kicker">Ghi nhận đăng ký / phân công</span>
     <h3>Thêm ứng viên vào hoạt động</h3>
     <p>Chọn từ danh sách tài khoản tình nguyện viên đã đăng ký trên hệ thống hoặc nhập trực tiếp.</p>
   </div>
@@ -110,7 +114,7 @@
   <div class="vol-panel vol-org-panel-gap">
     <div class="vol-panel-heading vol-org-card-heading">
       <div>
-        <span class="vol-section-kicker">GỢI Ý ỨNG VIÊN PHÙ HỢP</span>
+        <span class="vol-section-kicker">Gợi ý ứng viên phù hợp</span>
         <h2>Đề xuất cho “<%= focusActivity.title %>”</h2>
       </div>
     </div>
@@ -168,13 +172,16 @@
     </select>
   </label>
   <button type="submit" class="vol-button vol-button-primary">Lọc</button>
+  <% if (hasAssignFilters) { %>
+    <a class="vol-button vol-button-muted" href="<%= paths.organizer.assignments %>"><i data-lucide="x"></i>Xóa lọc</a>
+  <% } %>
 </form>
 
 <div class="vol-panel">
   <div class="vol-panel-heading vol-org-card-heading">
     <div>
-      <span class="vol-section-kicker">DANH SÁCH ĐĂNG KÝ</span>
-      <h2>Ứng viên &amp; phân công (<%= registrations.length %>)</h2>
+      <span class="vol-section-kicker">Danh sách đăng ký</span>
+      <h2>Ứng viên &amp; phân công (<span class="vol-num-tabular"><%= registrations.length %></span>)</h2>
     </div>
   </div>
 
@@ -201,7 +208,7 @@
           <% registrations.forEach((reg) => { %>
             <tr>
               <td>
-                <div class="vol-primary-cell"><%= reg.applicantName %></div>
+                <div class="vol-primary-cell"><%= fmtName(reg.applicantName) %></div>
                 <div class="vol-cell-sub"><%= reg.applicantEmail || "—" %><%= reg.applicantPhone ? ` · ${reg.applicantPhone}` : "" %></div>
               </td>
               <td>

@@ -6582,3 +6582,1594 @@ html[data-theme="dark"] .vol-table-footer {
     padding: 12px 14px;
   }
 }
+
+/* ============================================================================
+   QA POLISH: TYPOGRAPHY, CHARTS, TABLES, VI DATE PICKER & NOTIF COMPOSER
+   ============================================================================ */
+.vol-num-tabular,
+.vol-stat-card strong,
+.vol-support-stat strong,
+.vol-journey-summary-card strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp, legible Vietnamese section kickers across Admin / Volunteer / Organizer */
+.vol-section-kicker {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #059669;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.vol-journey-chart-heading .vol-section-kicker,
+.vol-journey-list-heading .vol-section-kicker {
+  font-size: 11px;
+}
+
+.vol-sidebar-label {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #6b7f74;
+}
+
+html[data-theme="dark"] .vol-section-kicker {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-sidebar-label {
+  color: #849d90;
+}
+
+/* Resilient Avatar layering (initials always ready behind image) */
+.vol-avatar,
+.vol-table-avatar {
+  position: relative;
+}
+
+.vol-avatar img,
+.vol-table-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.vol-avatar-initials {
+  line-height: 1;
+}
+
+/* Docked Table Filter & Search Toolbar (Users & Moderation) */
+.vol-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #fafcfb;
+  border-bottom: 1px solid #e7f0ea;
+}
+
+.vol-table-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #dce6e0;
+  border-radius: 10px;
+  color: #5b7066;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vol-table-toolbar label:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.vol-table-toolbar label svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: #059669;
+}
+
+.vol-table-toolbar input,
+.vol-table-toolbar select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #1d352a;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  min-height: 36px;
+}
+
+.vol-table-toolbar select {
+  cursor: pointer;
+}
+
+.vol-toolbar-search {
+  flex: 1 1 230px;
+  min-width: 210px;
+}
+
+.vol-toolbar-search input {
+  width: 100%;
+}
+
+.vol-toolbar-select {
+  flex: 0 1 auto;
+}
+
+.vol-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vol-toolbar-actions .vol-button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+html[data-theme="dark"] .vol-table-toolbar {
+  background: #101915;
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-table-toolbar label {
+  background: #182520;
+  border-color: #293c34;
+  color: #9bb3a7;
+}
+
+html[data-theme="dark"] .vol-table-toolbar input,
+html[data-theme="dark"] .vol-table-toolbar select {
+  color: #e4efe9;
+}
+
+html[data-theme="dark"] .vol-table-toolbar input::placeholder {
+  color: #7c9488;
+}
+
+/* Balanced Admin Moderation Table (prevents KIỂM DUYỆT right clipping) */
+.vol-campaigns-table {
+  width: 100%;
+}
+
+.vol-campaigns-table th,
+.vol-campaigns-table td {
+  padding: 13px 14px;
+}
+
+.vol-campaigns-table .vol-col-title,
+.vol-campaigns-table .vol-col-org,
+.vol-campaigns-table .vol-col-when,
+.vol-campaigns-table .vol-col-bank {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.vol-campaigns-table .vol-col-title {
+  min-width: 170px;
+  max-width: 240px;
+}
+
+.vol-campaigns-table .vol-col-org {
+  min-width: 150px;
+  max-width: 210px;
+}
+
+.vol-campaigns-table .vol-col-when {
+  min-width: 120px;
+  max-width: 175px;
+}
+
+.vol-campaigns-table .vol-col-num {
+  width: 78px;
+  text-align: center;
+}
+
+.vol-campaigns-table .vol-col-badge {
+  width: 112px;
+}
+
+.vol-campaigns-table .vol-col-mod {
+  width: 158px;
+}
+
+.vol-campaigns-table .vol-org-name {
+  font-weight: 600;
+  color: #1c3328;
+}
+
+html[data-theme="dark"] .vol-campaigns-table .vol-org-name {
+  color: #e4efe9;
+}
+
+.vol-table-select.is-compact {
+  width: 146px;
+  min-width: 146px;
+  max-width: 146px;
+}
+
+/* Proportional Admin Charts with Y-axis & Crisp Month Labels */
+.vol-chart-shell {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+.vol-chart-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 28px;
+  padding-top: 16px;
+  color: #5a7065;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vol-chart-plot {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 10px 0;
+  border-left: 1px solid #dce6e0;
+  background-image: linear-gradient(to bottom, #edf3ef 1px, transparent 1px),
+    linear-gradient(to bottom, #edf3ef 1px, transparent 1px);
+  background-size: 100% 50%;
+  background-position: 0 16px;
+  background-repeat: repeat-y;
+}
+
+.vol-chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.vol-chart-bar-wrap {
+  position: relative;
+  width: 100%;
+  height: 164px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  border-bottom: 1.5px solid #cfdcd4;
+}
+
+.vol-chart-val {
+  color: #163326;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.vol-chart-col.is-zero .vol-chart-val {
+  color: #7c8f85;
+  font-weight: 600;
+}
+
+.vol-chart-bar {
+  width: min(38px, 70%);
+  min-height: 0;
+  background: linear-gradient(180deg, #6ee7b7, #10b981);
+  border-radius: 8px 8px 2px 2px;
+  transition: height 0.25s ease;
+}
+
+.vol-chart-col.is-zero .vol-chart-bar {
+  height: 3px !important;
+  background: #dce6e0;
+  border-radius: 999px;
+}
+
+.vol-chart-col.is-current .vol-chart-bar {
+  background: linear-gradient(180deg, #10b981, #047857);
+  box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+}
+
+.vol-chart-month {
+  margin-top: 8px;
+  color: #364c41;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .vol-chart-yaxis {
+  color: #93aba0;
+}
+
+html[data-theme="dark"] .vol-chart-plot {
+  border-left-color: #253830;
+  background-image: linear-gradient(to bottom, #1d2d26 1px, transparent 1px),
+    linear-gradient(to bottom, #1d2d26 1px, transparent 1px);
+}
+
+html[data-theme="dark"] .vol-chart-bar-wrap {
+  border-bottom-color: #2c4339;
+}
+
+html[data-theme="dark"] .vol-chart-val {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-chart-col.is-zero .vol-chart-val {
+  color: #779084;
+}
+
+html[data-theme="dark"] .vol-chart-col.is-zero .vol-chart-bar {
+  background: #263931;
+}
+
+html[data-theme="dark"] .vol-chart-month {
+  color: #bdd0c6;
+}
+
+/* Also sharpen Volunteer Journey chart month labels */
+.vol-journey-chart-column small {
+  color: #3d5247;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .vol-journey-chart-column small {
+  color: #bdd0c6;
+}
+
+/* Vietnamese dd/mm/yyyy date input wrapper (Volunteer portal) */
+.vol-vi-date {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 156px;
+}
+
+.vol-vi-date input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.vol-vi-date-text {
+  flex: 1 1 auto;
+  color: #253b30;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vol-vi-date-text.is-placeholder {
+  color: #7c8d84;
+  font-weight: 500;
+}
+
+.vol-vi-date-clear {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #e6efe9;
+  color: #466053;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.vol-vi-date-clear:hover {
+  background: #d2e4d9;
+  color: #183024;
+}
+
+html[data-theme="dark"] .vol-vi-date-text {
+  color: #e2ede7;
+}
+
+html[data-theme="dark"] .vol-vi-date-text.is-placeholder {
+  color: #82998e;
+}
+
+html[data-theme="dark"] .vol-vi-date-clear {
+  background: #23362e;
+  color: #b7ccc1;
+}
+
+/* Volunteer filter bar & journey stats card anti-wrap polish */
+.vol-filter-bar .vol-search {
+  flex: 1.5 1 240px;
+}
+
+.vol-filter-bar label {
+  min-width: 165px;
+}
+
+.vol-filter-bar input,
+.vol-filter-bar select {
+  font-size: 12.5px;
+}
+
+.vol-journey-stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.vol-journey-stats-grid .vol-support-stat small,
+.vol-journey-stats-grid .vol-journey-summary-card small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Organizer Notification Composer extras (counters, preview, actions) */
+.vol-label-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vol-char-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: #788b81;
+}
+
+.vol-char-counter.is-near-limit {
+  color: #d97706;
+}
+
+.vol-notif-preview-box {
+  margin-top: 16px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px dashed #9fd8bc;
+  background: #f4fbf7;
+  display: grid;
+  gap: 6px;
+}
+
+.vol-notif-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vol-notif-preview-box strong {
+  color: #163024;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vol-notif-preview-box p {
+  margin: 0;
+  color: #4b6157;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.vol-notif-preview-box small {
+  color: #6f8379;
+  font-size: 11.5px;
+}
+
+.vol-notif-composer-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+html[data-theme="dark"] .vol-notif-preview-box {
+  background: #13221c;
+  border-color: #265441;
+}
+
+html[data-theme="dark"] .vol-notif-preview-box strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-notif-preview-box p {
+  color: #bdd0c6;
+}
+
+html[data-theme="dark"] .vol-notif-preview-box small,
+html[data-theme="dark"] .vol-char-counter {
+  color: #8ba297;
+}
+
+/* Admin Users: Detail Trigger Button & Read-Only Detail Dialog */
+.vol-col-actions {
+  width: 248px;
+}
+
+.vol-actions-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vol-detail-trigger {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.vol-admin-detail-dialog {
+  width: min(560px, calc(100vw - 28px));
+  padding: 0;
+  border: 1px solid #dce6e0;
+  border-radius: 20px;
+  background: #fff;
+  color: #1c3127;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.vol-admin-detail-dialog::backdrop {
+  background: rgba(12, 24, 18, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.vol-admin-detail-card {
+  display: grid;
+}
+
+.vol-admin-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px 16px;
+  background: #f8fbf9;
+  border-bottom: 1px solid #e7f0ea;
+}
+
+.vol-admin-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.vol-detail-avatar {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+
+.vol-admin-detail-identity h3 {
+  margin: 2px 0 7px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #14281f;
+  line-height: 1.25;
+}
+
+.vol-admin-detail-body {
+  padding: 18px 22px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.vol-detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vol-detail-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.vol-detail-stat-box {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: #effaf4;
+  border: 1px solid #ccebd9;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.vol-detail-stat-box small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b6e5e;
+}
+
+.vol-detail-stat-box strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #047857;
+}
+
+html[data-theme="dark"] .vol-detail-stat-box {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+html[data-theme="dark"] .vol-detail-stat-box small {
+  color: #96b8a8;
+}
+
+html[data-theme="dark"] .vol-detail-stat-box strong {
+  color: #6ee7b7;
+}
+
+.vol-detail-item {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  background: #f8fbf9;
+  border: 1px solid #eaf1ed;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.vol-detail-item.is-full {
+  grid-column: 1 / -1;
+}
+
+.vol-detail-item small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6d8177;
+}
+
+.vol-detail-item strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172e23;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.vol-detail-item strong.is-muted {
+  color: #8b9b93;
+  font-weight: 500;
+}
+
+.vol-detail-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e9f6ef;
+  border: 1px solid #cdebd9;
+  color: #047857;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vol-admin-detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  background: #fafcfb;
+  border-top: 1px solid #e7f0ea;
+}
+
+.vol-detail-readonly-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #6c7f75;
+}
+
+.vol-detail-readonly-note svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #059669;
+}
+
+html[data-theme="dark"] .vol-admin-detail-dialog {
+  background: #131d19;
+  border-color: #24362e;
+  color: #d6e4dc;
+}
+
+html[data-theme="dark"] .vol-admin-detail-head,
+html[data-theme="dark"] .vol-admin-detail-foot {
+  background: #101915;
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-admin-detail-identity h3,
+html[data-theme="dark"] .vol-detail-item strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-detail-item {
+  background: #182520;
+  border-color: #24362e;
+}
+
+html[data-theme="dark"] .vol-detail-item small,
+html[data-theme="dark"] .vol-detail-readonly-note {
+  color: #8ba297;
+}
+
+html[data-theme="dark"] .vol-detail-item strong.is-muted {
+  color: #6d8278;
+}
+
+html[data-theme="dark"] .vol-detail-tag {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #6ee7b7;
+}
+
+@media (max-width: 600px) {
+  .vol-detail-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+   ORGANIZATION VERIFICATION / KYC (2-STEP FLOW + ADMIN REVIEW & PREVIEW)
+   ============================================================================ */
+.vol-kyc-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vol-kyc-banner-copy {
+  flex: 1 1 280px;
+  line-height: 1.5;
+}
+
+.vol-kyc-banner-cta {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+/* Admin Subtabs (Danh sách tài khoản | Duyệt hồ sơ KYC) */
+.vol-admin-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 16px;
+  background: #f1f6f3;
+  border: 1px solid #e2ece6;
+  border-radius: 14px;
+}
+
+.vol-admin-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: #546a60;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vol-admin-subtab svg {
+  width: 15px;
+  height: 15px;
+}
+
+.vol-admin-subtab:hover {
+  color: #163024;
+}
+
+.vol-admin-subtab.is-active {
+  background: #fff;
+  color: #047857;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.vol-subtab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+/* 2-Step Progress Stepper */
+.vol-kyc-stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  background: #fff;
+  border: 1px solid #e5eee8;
+  border-radius: 16px;
+}
+
+.vol-kyc-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vol-kyc-step-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 800;
+  background: #eef4f0;
+  color: #62776c;
+}
+
+.vol-kyc-step-num svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vol-kyc-step.is-done .vol-kyc-step-num {
+  background: #059669;
+  color: #fff;
+}
+
+.vol-kyc-step.is-current .vol-kyc-step-num,
+.vol-kyc-step.is-active .vol-kyc-step-num {
+  background: #ecfdf5;
+  color: #047857;
+  border: 2px solid #10b981;
+}
+
+.vol-kyc-step strong,
+.vol-kyc-step small {
+  display: block;
+}
+
+.vol-kyc-step strong {
+  font-size: 13px;
+  color: #163024;
+}
+
+.vol-kyc-step small {
+  font-size: 11.5px;
+  color: #6f8278;
+}
+
+.vol-kyc-step-line {
+  flex: 1 1 40px;
+  height: 2px;
+  background: #e2ece6;
+  border-radius: 999px;
+}
+
+.vol-kyc-step-line.is-active {
+  background: #10b981;
+}
+
+/* Status Cards */
+.vol-kyc-status-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vol-kyc-status-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.vol-kyc-status-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.vol-kyc-status-card.is-verified .vol-kyc-status-icon {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.vol-kyc-status-card.is-pending .vol-kyc-status-icon {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.vol-kyc-status-copy {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.vol-kyc-status-copy h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #152b20;
+}
+
+.vol-kyc-status-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6f65;
+  line-height: 1.55;
+}
+
+.vol-kyc-submitted-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 3 Organization Type Radio Cards (matches auth/register.ejs style) */
+.vol-kyc-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.vol-kyc-type-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid #dce6e0;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.vol-kyc-type-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vol-kyc-type-card:hover {
+  border-color: #6ee7b7;
+  transform: translateY(-1px);
+}
+
+.vol-kyc-type-card.is-selected {
+  border-color: #059669;
+  background: #f4fbf7;
+  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.11);
+}
+
+.vol-kyc-type-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.vol-kyc-type-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.vol-kyc-type-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.vol-kyc-type-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #059669;
+}
+
+.vol-kyc-type-copy strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #162e23;
+  line-height: 1.38;
+}
+
+.vol-kyc-type-copy > span:last-child {
+  font-size: 11.5px;
+  color: #687b71;
+  line-height: 1.5;
+}
+
+.vol-kyc-type-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd9d1;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  background: #fff;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.vol-kyc-type-check svg {
+  width: 13px;
+  height: 13px;
+}
+
+.vol-kyc-type-card.is-selected .vol-kyc-type-check {
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+}
+
+/* Dynamic Document Uploader Cards */
+.vol-kyc-dynamic-head {
+  margin-bottom: 14px;
+}
+
+.vol-kyc-dynamic-head h4 {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #172f24;
+}
+
+.vol-kyc-dynamic-head p {
+  margin: 0;
+  font-size: 12px;
+  color: #6c7f75;
+}
+
+.vol-kyc-upload-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.vol-kyc-upload-card {
+  display: grid;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1.5px dashed #cfe0d6;
+  border-radius: 14px;
+  background: #fafcfb;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.vol-kyc-upload-card.has-file {
+  border-style: solid;
+  border-color: #86d7b2;
+  background: #f5fbf8;
+}
+
+.vol-kyc-upload-head strong,
+.vol-kyc-upload-head small {
+  display: block;
+}
+
+.vol-kyc-upload-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172f24;
+}
+
+.vol-kyc-upload-head small {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #6d8076;
+}
+
+.vol-kyc-upload-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vol-kyc-file-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.vol-kyc-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #d5e5dc;
+  flex: 0 0 auto;
+}
+
+.vol-kyc-pdf-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.vol-kyc-file-meta {
+  min-width: 0;
+}
+
+.vol-kyc-file-meta strong,
+.vol-kyc-file-meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vol-kyc-file-meta strong {
+  font-size: 12.5px;
+  color: #193226;
+}
+
+.vol-kyc-file-meta small {
+  font-size: 11px;
+  color: #677b70;
+}
+
+.vol-kyc-empty-hint {
+  font-size: 12px;
+  color: #7d9086;
+}
+
+.vol-kyc-upload-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* Type 3 Social Link & Non-profit Commitment */
+.vol-kyc-extra-box {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #e2ece6;
+  border-radius: 14px;
+  background: #fafcfb;
+}
+
+.vol-kyc-field-label {
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #213a2e;
+}
+
+.vol-kyc-field-label input {
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid #d5e3db;
+  border-radius: 10px;
+  background: #fff;
+  color: #162e23;
+  font: inherit;
+  font-size: 13px;
+}
+
+.vol-kyc-field-label input:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.vol-kyc-commitment {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #364d42;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.vol-kyc-commitment input {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  flex: 0 0 auto;
+  accent-color: #059669;
+}
+
+/* Admin KYC Table & Preview Pills */
+.vol-kyc-admin-table td {
+  vertical-align: top;
+  white-space: normal;
+}
+
+.vol-kyc-col-org {
+  min-width: 220px;
+}
+
+.vol-kyc-col-type {
+  min-width: 195px;
+  max-width: 245px;
+}
+
+.vol-kyc-col-docs {
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.vol-kyc-col-status {
+  min-width: 145px;
+}
+
+.vol-kyc-col-actions {
+  width: 195px;
+}
+
+.vol-kyc-extra-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 11.5px;
+  color: #5b6f65;
+  word-break: break-all;
+}
+
+.vol-kyc-extra-line svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #059669;
+}
+
+.vol-kyc-extra-line.is-ok {
+  color: #047857;
+  font-weight: 600;
+  word-break: normal;
+}
+
+.vol-kyc-doc-list {
+  display: grid;
+  gap: 6px;
+}
+
+.vol-kyc-file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #d7e5dd;
+  border-radius: 9px;
+  background: #f8fbf9;
+  color: #1f392d;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.vol-kyc-file-pill:hover {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.vol-kyc-file-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #059669;
+}
+
+.vol-kyc-file-pill span {
+  flex: 1 1 auto;
+  line-height: 1.3;
+}
+
+.vol-kyc-file-pill small {
+  font-size: 10.5px;
+  color: #778a80;
+  flex: 0 0 auto;
+}
+
+.vol-kyc-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.vol-kyc-btn {
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+/* Preview Modal & Reject Modal */
+.vol-kyc-preview-dialog {
+  width: min(860px, calc(100vw - 28px));
+  padding: 0;
+  border: 1px solid #dce6e0;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+}
+
+.vol-kyc-preview-dialog::backdrop {
+  background: rgba(10, 20, 15, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.vol-kyc-preview-stage {
+  padding: 18px;
+  background: #f2f6f4;
+  display: grid;
+  place-items: center;
+  min-height: 380px;
+  max-height: 74vh;
+  overflow: auto;
+}
+
+.vol-kyc-img-frame {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  background: #fff;
+}
+
+.vol-kyc-pdf-frame {
+  width: 100%;
+  height: 68vh;
+  border: 1px solid #d5e2da;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.vol-kyc-quick-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.vol-kyc-quick-reasons button {
+  cursor: pointer;
+}
+
+.vol-kyc-reject-label {
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #213a2e;
+}
+
+.vol-kyc-reject-label textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #d5e3db;
+  border-radius: 11px;
+  background: #fff;
+  color: #162e23;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.vol-kyc-reject-label textarea:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.vol-button-danger {
+  background: #dc2626;
+  color: #fff;
+  border: 1px solid #dc2626;
+}
+
+.vol-button-danger:hover {
+  background: #b91c1c;
+}
+
+/* Dark Mode Parity for KYC UI */
+html[data-theme="dark"] .vol-admin-subtabs {
+  background: #101915;
+  border-color: #22312b;
+}
+
+html[data-theme="dark"] .vol-admin-subtab {
+  color: #93aba0;
+}
+
+html[data-theme="dark"] .vol-admin-subtab.is-active {
+  background: #1a2a23;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-kyc-stepper,
+html[data-theme="dark"] .vol-kyc-type-card,
+html[data-theme="dark"] .vol-kyc-preview-dialog {
+  background: #131d19;
+  border-color: #23342d;
+}
+
+html[data-theme="dark"] .vol-kyc-type-card.is-selected {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #10b981;
+}
+
+html[data-theme="dark"] .vol-kyc-type-icon {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-kyc-type-copy strong,
+html[data-theme="dark"] .vol-kyc-step strong,
+html[data-theme="dark"] .vol-kyc-status-copy h3,
+html[data-theme="dark"] .vol-kyc-dynamic-head h4,
+html[data-theme="dark"] .vol-kyc-upload-head strong,
+html[data-theme="dark"] .vol-kyc-file-meta strong,
+html[data-theme="dark"] .vol-kyc-field-label,
+html[data-theme="dark"] .vol-kyc-reject-label {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-kyc-type-copy > span:last-child,
+html[data-theme="dark"] .vol-kyc-step small,
+html[data-theme="dark"] .vol-kyc-status-copy p,
+html[data-theme="dark"] .vol-kyc-dynamic-head p,
+html[data-theme="dark"] .vol-kyc-upload-head small,
+html[data-theme="dark"] .vol-kyc-file-meta small,
+html[data-theme="dark"] .vol-kyc-empty-hint,
+html[data-theme="dark"] .vol-kyc-commitment,
+html[data-theme="dark"] .vol-kyc-extra-line {
+  color: #93aba0;
+}
+
+html[data-theme="dark"] .vol-kyc-upload-card,
+html[data-theme="dark"] .vol-kyc-extra-box {
+  background: #17231e;
+  border-color: #293e35;
+}
+
+html[data-theme="dark"] .vol-kyc-upload-card.has-file {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(52, 211, 153, 0.36);
+}
+
+html[data-theme="dark"] .vol-kyc-field-label input,
+html[data-theme="dark"] .vol-kyc-reject-label textarea {
+  background: #101915;
+  border-color: #2a3e35;
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-kyc-file-pill {
+  background: #182520;
+  border-color: #283c33;
+  color: #d6e4dc;
+}
+
+html[data-theme="dark"] .vol-kyc-file-pill:hover {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-kyc-preview-stage {
+  background: #0c1310;
+}
+
+html[data-theme="dark"] .vol-kyc-type-check {
+  background: #131d19;
+  border-color: #2e453b;
+}
+
+html[data-theme="dark"] .vol-kyc-step-line {
+  background: #23342d;
+}
+
+html[data-theme="dark"] .vol-kyc-status-card.is-verified .vol-kyc-status-icon {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-kyc-status-card.is-pending .vol-kyc-status-icon {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+@media (max-width: 980px) {
+  .vol-kyc-type-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vol-kyc-stepper {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .vol-kyc-step-line {
+    display: none;
+  }
+}

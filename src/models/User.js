@@ -30,15 +30,27 @@ const userSchema = new mongoose.Schema(
     skills: [{ type: String, trim: true }],
     availability: [{ type: String, trim: true }],
     passwordChangedAt: Date,
+    resetOtpHash: { type: String, default: "" },
+    resetOtpExpiresAt: { type: Date, default: null },
+    resetOtpAttempts: { type: Number, default: 0 },
+    resetTokenHash: { type: String, default: "" },
+    resetTokenExpiresAt: { type: Date, default: null },
     isActive: { type: Boolean, default: true, index: true },
     lockReason: { type: String, trim: true, default: "" },
     isOnline: { type: Boolean, default: false, index: true },
     lastActiveAt: { type: Date, default: null, index: true },
     organizationStatus: {
       type: String,
-      enum: ["pending", "verified", "needs_info", "rejected"],
+      enum: ["unverified", "pending", "verified", "needs_info", "rejected"],
       default: "verified"
     },
+    organizationType: {
+      type: String,
+      enum: ["", "legal_entity", "school_club", "community_group"],
+      default: ""
+    },
+    kycRejectionReason: { type: String, trim: true, default: "" },
+    kycSubmittedAt: { type: Date, default: null },
     organizationVerifiedAt: { type: Date, default: null },
     volunteerProfile: { type: volunteerProfileSchema, default: () => ({}) }
   },

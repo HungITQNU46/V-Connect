@@ -13,6 +13,7 @@ const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
 const vietqr = require("../utils/vietqr");
 const { recordAudit } = require("../utils/auditLogger");
+const { formatDisplayName } = require("../utils/dashboardView");
 const HttpError = require("../utils/httpError");
 
 const {
@@ -1158,37 +1159,29 @@ module.exports = {
 
     if (!reg) throw new HttpError(404, "Không tìm thấy giấy chứng nhận.");
 
-    const taskObj = (reg.activity?.tasks || []).find((t) => String(t._id) === String(reg.taskId));
-    const verifiedSkills = [...new Set([...(taskObj?.requiredSkills || []), ...(reg.skills || [])].filter(Boolean))];
     const qrPayload = JSON.stringify({
       type: "V-CONNECT_CERTIFICATE",
       code: reg.certificateCode,
-      volunteer: reg.applicantName,
+      volunteer: reg.applicantName || req.user.name,
       activity: reg.activity?.title || "",
       hours: reg.verifiedHours,
       issuedAt: reg.certificateIssuedAt || reg.updatedAt
     });
-    const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 220, margin: 1, errorCorrectionLevel: "M" });
+    const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 260, margin: 1, errorCorrectionLevel: "M" });
 
-    const content = `
-      <div class="row"><span class="label">Mã chứng nhận:</span> ${escapeHtml(reg.certificateCode)}</div>
-      <div class="row"><span class="label">Tình nguyện viên:</span> ${escapeHtml(reg.applicantName || req.user.name)}</div>
-      <div class="row"><span class="label">Hoạt động:</span> ${escapeHtml(reg.activity?.title || "—")}</div>
-      <div class="row"><span class="label">Đầu việc phụ trách:</span> ${escapeHtml(reg.taskName || "Nhiệm vụ chung")}</div>
-      <div class="row"><span class="label">Địa điểm:</span> ${escapeHtml(reg.activity?.location || "—")}</div>
-      <div class="row"><span class="label">Số giờ tình nguyện đã xác minh:</span> ${escapeHtml(reg.verifiedHours)} giờ</div>
-      ${reg.badge ? `<div class="row"><span class="label">Huy hiệu thành tích:</span> ${escapeHtml(reg.badge)}</div>` : ""}
-      <div class="row"><span class="label">Kỹ năng được xác nhận:</span> ${escapeHtml(verifiedSkills.length ? verifiedSkills.join(", ") : "Tinh thần tình nguyện")}</div>
-      <div class="row"><span class="label">Đơn vị cấp chứng nhận:</span> ${escapeHtml(reg.organizer?.organizationName || reg.organizer?.name || "Ban tổ chức V-CONNECT")}</div>
-      <div class="row"><span class="label">Ngày cấp:</span> ${escapeHtml(formatDate(reg.certificateIssuedAt || reg.updatedAt))}</div>
-      <div class="qr-box">
-        <img src="${qrDataUrl}" alt="Mã QR xác thực chứng nhận ${escapeHtml(reg.certificateCode)}">
-        <div><small>Quét mã QR để đối chiếu thông tin xác thực chứng nhận điện tử</small></div>
-      </div>
-    `;
-
-    const filename = `chung-nhan-${String(reg.certificateCode).replace(/[^a-zA-Z0-9_-]/g, "-")}.html`;
-    return downloadHtml(res, filename, "GIẤY CHỨNG NHẬN TÌNH NGUYỆN ĐIỆN TỬ", content);
+    return res.render("dashboard/pages/organizer-certificate", {
+      title: `Chứng nhận ${reg.certificateCode}`,
+      registration: {
+        ...reg,
+        applicantName: reg.applicantName || req.user.name
+      },
+      organizerName: reg.organizer?.organizationName || reg.organizer?.name || "Ban tổ chức V-CONNECT",
+      representativeName: reg.organizer?.name || reg.organizer?.organizationName || "Ban tổ chức V-CONNECT",
+      qrDataUrl,
+      backUrl: `${paths.volunteer.home}#hanh-trinh`,
+      formatDateVi: formatDate,
+      formatDisplayName
+    });
   },
 
   // =========================

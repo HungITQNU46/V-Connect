@@ -1,8 +1,8 @@
 <div class="vol-section-heading">
   <div>
-    <span class="vol-section-kicker">ĐIỂM DANH &amp; NGHIỆM THU</span>
+    <span class="vol-section-kicker">Điểm danh &amp; nghiệm thu</span>
     <h2>QR điểm danh, chốt giờ &amp; cấp chứng nhận</h2>
-    <p>Tạo mã QR theo hoạt động, hỗ trợ điểm danh thủ công, chốt giờ tình nguyện, đánh giá và phát hành e-Certificate.</p>
+    <p>Tạo mã QR theo hoạt động, hỗ trợ điểm danh thủ công, chốt giờ tình nguyện, đánh giá và cấp chứng nhận điện tử (e-Certificate).</p>
   </div>
 </div>
 
@@ -40,7 +40,7 @@
   <% if (selectedActivity) { %>
     <div class="vol-attendance-layout">
       <article class="vol-panel vol-qr-panel">
-        <span class="vol-section-kicker">MÃ QR ĐIỂM DANH</span>
+        <span class="vol-section-kicker">Mã QR điểm danh</span>
         <h3><%= selectedActivity.title %></h3>
         <p class="vol-org-subline">
           <span><i data-lucide="map-pin"></i><%= selectedActivity.location %></span>
@@ -65,8 +65,8 @@
       <article class="vol-panel">
         <div class="vol-panel-heading vol-org-card-heading">
           <div>
-            <span class="vol-section-kicker">DANH SÁCH THAM GIA ĐÃ DUYỆT</span>
-            <h2>Điểm danh &amp; nghiệm thu (<%= participants.length %>)</h2>
+            <span class="vol-section-kicker">Danh sách tham gia đã duyệt</span>
+            <h2>Điểm danh &amp; nghiệm thu (<span class="vol-num-tabular"><%= participants.length %></span>)</h2>
           </div>
           <a class="vol-text-link" href="<%= paths.organizer.reportExport('attendance') %>">Xuất Excel điểm danh <i data-lucide="download"></i></a>
         </div>
@@ -75,7 +75,7 @@
           <div class="vol-empty-state">
             <i data-lucide="users-round"></i>
             <strong>Chưa có tình nguyện viên được duyệt</strong>
-            <span>Hãy duyệt ứng viên ở mục Xét duyệt &amp; Phân công để tiến hành điểm danh.</span>
+            <span>Hãy tạo hoạt động và duyệt tình nguyện viên trước khi tiến hành điểm danh.</span>
           </div>
         <% } else { %>
           <div class="vol-org-card-stack">

@@ -4,11 +4,12 @@ const QRCode = require("qrcode");
 const Activity = require("../models/Activity");
 const Contribution = require("../models/Contribution");
 const Notification = require("../models/Notification");
+const OrganizationKyc = require("../models/OrganizationKyc");
 const Registration = require("../models/Registration");
 const SupportCampaign = require("../models/SupportCampaign");
 const User = require("../models/User");
 const paths = require("../utils/routePaths");
-const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
+const { renderDashboard, redirectWithFlash, readFlash, formatDisplayName } = require("../utils/dashboardView");
 const { recordAudit } = require("../utils/auditLogger");
 const vietqr = require("../utils/vietqr");
 
@@ -40,13 +41,43 @@ function isValidId(id) {
 function getOrganizerBlockMessage(user) {
   const status = (user && user.organizationStatus) || "verified";
   if (status === "verified") return null;
+  if (status === "unverified") {
+    return "Tài khoản của bạn chưa xác minh tổ chức (KYC). Vui lòng hoàn tất hồ sơ xác minh trước khi đăng hoạt động hoặc chiến dịch.";
+  }
   if (status === "pending") {
-    return "Hồ sơ Ban tổ chức đang chờ Quản trị viên phê duyệt nên chưa thể tạo hoạt động hoặc chiến dịch mới.";
+    return "Hồ sơ xác minh Ban tổ chức đang chờ Quản trị viên phê duyệt nên chưa thể tạo hoạt động hoặc chiến dịch mới.";
   }
   if (status === "needs_info") {
-    return "Quản trị viên yêu cầu bổ sung hồ sơ tổ chức trước khi tạo hoạt động hoặc chiến dịch mới.";
+    return "Quản trị viên yêu cầu bổ sung hồ sơ xác minh trước khi tạo hoạt động hoặc chiến dịch mới.";
   }
-  return "Hồ sơ Ban tổ chức đang bị từ chối nên không thể tạo hoạt động hoặc chiến dịch mới.";
+  return user && user.kycRejectionReason
+    ? `Hồ sơ xác minh đã bị từ chối (${user.kycRejectionReason}). Vui lòng cập nhật và nộp lại hồ sơ KYC.`
+    : "Hồ sơ xác minh Ban tổ chức đã bị từ chối nên chưa thể tạo hoạt động hoặc chiến dịch mới.";
+}
+
+function parseKycDataUrl(dataUrl, fileName) {
+  const str = String(dataUrl || "").trim();
+  const match = str.match(/^data:(application\/pdf|image\/jpeg|image\/png);base64,([A-Za-z0-9+/=\r\n]+)$/);
+  if (!match) {
+    return { ok: false, error: "Định dạng tệp không hợp lệ. Chỉ hỗ trợ PDF, JPG, PNG." };
+  }
+  const mimeType = match[1];
+  const base64Clean = match[2].replace(/\s+/g, "");
+  const buf = Buffer.from(base64Clean, "base64");
+  if (!buf.length || buf.length > OrganizationKyc.KYC_MAX_FILE_BYTES) {
+    return { ok: false, error: "Kích thước tệp vượt quá giới hạn tối đa 5MB." };
+  }
+  const safeName = String(fileName || `document.${mimeType === "application/pdf" ? "pdf" : mimeType === "image/png" ? "png" : "jpg"}`)
+    .replace(/[^a-zA-Z0-9._\-\u00C0-\u1EF9 ]/g, "_")
+    .trim()
+    .slice(0, 180) || "document";
+  return {
+    ok: true,
+    mimeType,
+    sizeBytes: buf.length,
+    fileName: safeName,
+    dataUrl: `data:${mimeType};base64,${base64Clean}`
+  };
 }
 
 function toArray(value) {
@@ -1173,12 +1204,25 @@ module.exports = {
         return res.status(404).type("text/plain").send("Chứng nhận điện tử chưa được phát hành cho hồ sơ này.");
       }
 
+      const payload = JSON.stringify({
+        type: "V-CONNECT_CERTIFICATE",
+        code: reg.certificateCode,
+        volunteer: reg.applicantName,
+        activity: reg.activity?.title || "",
+        hours: reg.verifiedHours,
+        issuedAt: reg.certificateIssuedAt || reg.updatedAt
+      });
+      const qrDataUrl = await QRCode.toDataURL(payload, { width: 260, margin: 1, errorCorrectionLevel: "M" });
+
       return res.render("dashboard/pages/organizer-certificate", {
         title: `Chứng nhận ${reg.certificateCode}`,
         registration: reg,
         organizerName: req.user.organizationName || req.user.name,
         representativeName: req.user.name,
-        formatDateVi
+        qrDataUrl,
+        backUrl: `${paths.organizer.attendance}?activityId=${reg.activity ? reg.activity._id : ""}`,
+        formatDateVi,
+        formatDisplayName
       });
     } catch (error) {
       next(error);
@@ -1903,6 +1947,178 @@ module.exports = {
         campaignRows: report.campaignRows,
         formatDateVi
       });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // =========================================================================
+  // 8. XÁC MINH BAN TỔ CHỨC (ORGANIZATION VERIFICATION / KYC - BƯỚC 2)
+  // =========================================================================
+  async verificationPage(req, res, next) {
+    try {
+      const kyc = await OrganizationKyc.findOne({ organizer: req.user._id })
+        .select("-documents.dataUrl")
+        .lean();
+      const orgStatus = req.user.organizationStatus || "verified";
+      const rejectionReason = (kyc && kyc.rejectionReason) || req.user.kycRejectionReason || "";
+
+      return renderDashboard(res, "organizer", {
+        title: "Xác minh Ban tổ chức (KYC)",
+        view: "pages/organizer-verification"
+      }, {
+        ...readFlash(req),
+        kyc,
+        kycTypes: OrganizationKyc.KYC_TYPES,
+        orgStatus,
+        rejectionReason,
+        formatDateVi
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async submitVerification(req, res, next) {
+    try {
+      const body = req.body || {};
+      const organizationType = String(body.organizationType || "").trim();
+      const typeConfig = OrganizationKyc.KYC_TYPES[organizationType];
+      if (!typeConfig) {
+        return res.status(400).json({ error: "Vui lòng chọn loại hình tổ chức hợp lệ." });
+      }
+
+      const existing = await OrganizationKyc.findOne({ organizer: req.user._id }).lean();
+      const existingBySlot = new Map(
+        (existing && existing.organizationType === organizationType ? existing.documents || [] : []).map((d) => [d.slot, d])
+      );
+
+      const incomingDocs = body.documents && typeof body.documents === "object" ? body.documents : {};
+      const finalDocuments = [];
+
+      for (const reqDoc of typeConfig.documents) {
+        const uploaded = incomingDocs[reqDoc.slot];
+        if (uploaded && uploaded.dataUrl) {
+          const parsed = parseKycDataUrl(uploaded.dataUrl, uploaded.fileName);
+          if (!parsed.ok) {
+            return res.status(400).json({ error: `${reqDoc.label}: ${parsed.error}` });
+          }
+          finalDocuments.push({
+            slot: reqDoc.slot,
+            label: reqDoc.label,
+            fileName: parsed.fileName,
+            mimeType: parsed.mimeType,
+            sizeBytes: parsed.sizeBytes,
+            dataUrl: parsed.dataUrl
+          });
+        } else if (existingBySlot.has(reqDoc.slot)) {
+          finalDocuments.push(existingBySlot.get(reqDoc.slot));
+        } else {
+          return res.status(400).json({ error: `Vui lòng tải lên đầy đủ: ${reqDoc.label}.` });
+        }
+      }
+
+      let socialLink = String(body.socialLink || "").trim().slice(0, 400);
+      let nonProfitCommitted = Boolean(body.nonProfitCommitted);
+
+      if (typeConfig.requiresSocialLink) {
+        if (!/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(socialLink)) {
+          return res.status(400).json({
+            error: "Vui lòng nhập đường dẫn Fanpage hoặc Website hợp lệ (bắt đầu bằng https:// hoặc http://)."
+          });
+        }
+      } else {
+        socialLink = "";
+      }
+
+      if (typeConfig.requiresCommitment && !nonProfitCommitted) {
+        return res.status(400).json({
+          error: "Vui lòng tích chọn cam kết hoạt động phi lợi nhuận và chịu trách nhiệm pháp lý."
+        });
+      }
+
+      const now = new Date();
+      await OrganizationKyc.findOneAndUpdate(
+        { organizer: req.user._id },
+        {
+          $set: {
+            organizer: req.user._id,
+            organizationType,
+            documents: finalDocuments,
+            socialLink,
+            nonProfitCommitted,
+            status: "pending",
+            rejectionReason: "",
+            submittedAt: now,
+            reviewedAt: null,
+            reviewedBy: null
+          }
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
+
+      await User.updateOne(
+        { _id: req.user._id },
+        {
+          $set: {
+            organizationStatus: "pending",
+            organizationType,
+            kycRejectionReason: "",
+            kycSubmittedAt: now
+          }
+        }
+      );
+
+      await recordAudit({
+        actor: req.user,
+        action: "organizer_kyc_submitted",
+        targetType: "organization",
+        targetId: req.user._id,
+        targetLabel: req.user.organizationName || req.user.name,
+        details: `Nộp hồ sơ KYC loại: ${typeConfig.shortLabel} (${finalDocuments.length} tài liệu)`
+      });
+
+      const admins = await User.find({ role: "admin", isActive: { $ne: false } }).select("_id").lean();
+      if (admins.length) {
+        await Notification.insertMany(
+          admins.map((a) => ({
+            recipient: a._id,
+            sender: req.user._id,
+            type: "system",
+            title: "Hồ sơ xác minh Ban tổ chức mới",
+            message: `${req.user.organizationName || req.user.name} vừa nộp hồ sơ xác minh (${typeConfig.shortLabel}).`
+          }))
+        ).catch(() => {});
+      }
+
+      const redirectUrl = `${paths.organizer.verification}?noticeType=success&notice=${encodeURIComponent("Đã nộp hồ sơ xác minh thành công! Hồ sơ đang ở trạng thái Chờ duyệt.")}`;
+      return res.status(200).json({
+        ok: true,
+        message: "Đã nộp hồ sơ xác minh thành công!",
+        redirectUrl
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async viewVerificationFile(req, res, next) {
+    try {
+      const slot = String(req.params.slot || "").trim();
+      const kyc = await OrganizationKyc.findOne({ organizer: req.user._id }).lean();
+      const doc = kyc && (kyc.documents || []).find((d) => d.slot === slot);
+      if (!doc || !doc.dataUrl) {
+        return res.status(404).type("text/plain").send("Không tìm thấy tệp minh chứng.");
+      }
+      const match = String(doc.dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+      if (!match) {
+        return res.status(400).type("text/plain").send("Dữ liệu tệp không hợp lệ.");
+      }
+      const buf = Buffer.from(match[2], "base64");
+      res.setHeader("Content-Type", match[1]);
+      res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(doc.fileName || "document")}"`);
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.send(buf);
     } catch (error) {
       next(error);
     }
