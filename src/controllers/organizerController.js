@@ -1708,12 +1708,20 @@ module.exports = {
         _id: contributionId,
         organizer: req.user._id
       })
-        .select("proofImage kind transactionCode")
+        .select("proofImage proofImages kind transactionCode")
         .lean();
-      if (!contribution || !contribution.proofImage) {
+      const images =
+        contribution && Array.isArray(contribution.proofImages) && contribution.proofImages.length
+          ? contribution.proofImages.filter(Boolean)
+          : contribution && contribution.proofImage
+            ? [contribution.proofImage]
+            : [];
+      const idx = Math.max(0, Number.parseInt(req.query.index, 10) || 0);
+      const targetImg = images[idx] || images[0] || "";
+      if (!targetImg) {
         return res.status(404).type("text/plain").send("Bản ghi đóng góp này chưa có ảnh đính kèm.");
       }
-      const match = String(contribution.proofImage).match(/^data:(image\/(?:png|jpe?g|webp));base64,(.+)$/i);
+      const match = String(targetImg).match(/^data:(image\/(?:png|jpe?g|webp));base64,(.+)$/i);
       if (!match) {
         return res.status(400).type("text/plain").send("Định dạng ảnh minh chứng không hợp lệ.");
       }

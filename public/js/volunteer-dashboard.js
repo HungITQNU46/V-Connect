@@ -36,6 +36,7 @@
   ];
 
   let donationHistoryMode = "money";
+  let pendingSupportProofs = []; // [{ name, dataUrl }] (tối đa 6 ảnh)
 
   const statusLabels = {
     pending: "Chờ duyệt",
@@ -1813,18 +1814,17 @@
               </div>
             </div>
 
-            <!-- Trường chung: Ảnh minh chứng + Lời nhắn -->
+            <!-- Trường chung: Ảnh minh chứng (nhiều ảnh) + Lời nhắn -->
             <div class="vol-sup-field">
-              <span id="support-proof-caption">Ảnh chụp biên lai / giao dịch (tùy chọn)</span>
+              <span id="support-proof-caption">Ảnh chụp biên lai / giao dịch (tùy chọn · tối đa 6 ảnh)</span>
               <div class="vol-sup-upload-row">
                 <label class="vol-mini-btn is-approve" style="cursor:pointer;">
-                  <i data-lucide="image-up"></i>Chọn ảnh từ thiết bị
-                  <input id="support-proof-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                  <i data-lucide="image-plus"></i>Chọn ảnh từ thiết bị
+                  <input id="support-proof-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
                 </label>
-                <span id="support-proof-filename" class="vol-field-hint">Chưa chọn ảnh (JPG, PNG, WebP)</span>
+                <span id="support-proof-filename" class="vol-field-hint">Chưa chọn ảnh (JPG, PNG, WebP · có thể chọn nhiều ảnh)</span>
               </div>
-              <input id="support-proof-value" name="proofImage" type="hidden" value="">
-              <img id="support-proof-preview" alt="Xem trước ảnh đính kèm" hidden style="margin-top:8px;max-height:150px;border-radius:10px;border:1px solid #d7e5dd;object-fit:contain;">
+              <div id="support-proof-gallery" class="vol-sup-proof-gallery" hidden></div>
             </div>
 
             <label class="vol-sup-field">
@@ -1851,6 +1851,7 @@
       `;
 
       dialog.dataset.campaignId = campaignId;
+      pendingSupportProofs = [];
 
       dialog.showModal();
       window.lucide?.createIcons();
@@ -1894,8 +1895,8 @@
     if (proofCaption) {
       proofCaption.textContent =
         kind === "money"
-          ? "Ảnh chụp biên lai / chuyển khoản (tùy chọn)"
-          : "Hình ảnh hiện vật đính kèm (tùy chọn)";
+          ? "Ảnh chụp biên lai / chuyển khoản (tùy chọn · tối đa 6 ảnh)"
+          : "Hình ảnh hiện vật đính kèm (tùy chọn · tối đa 6 ảnh)";
     }
     if (hasChoice) {
       formBody.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1939,6 +1940,33 @@
     });
   }
 
+  function renderPendingSupportProofs() {
+    const gallery = document.getElementById("support-proof-gallery");
+    const countLabel = document.getElementById("support-proof-filename");
+    if (!gallery) return;
+
+    if (!pendingSupportProofs.length) {
+      gallery.hidden = true;
+      gallery.innerHTML = "";
+      if (countLabel) {
+        countLabel.textContent = "Chưa chọn ảnh (JPG, PNG, WebP · có thể chọn nhiều ảnh)";
+      }
+      return;
+    }
+
+    gallery.hidden = false;
+    gallery.innerHTML = pendingSupportProofs.map((item, idx) => `
+      <div class="vol-sup-proof-thumb">
+        <img src="${escapeHtml(item.dataUrl)}" alt="${escapeHtml(item.name || `Ảnh ${idx + 1}`)}">
+        <button type="button" class="vol-sup-proof-remove" data-remove-proof-index="${idx}" aria-label="Xóa ảnh">&times;</button>
+      </div>
+    `).join("");
+
+    if (countLabel) {
+      countLabel.textContent = `Đã chọn ${pendingSupportProofs.length}/6 ảnh (bấm để thêm nữa)`;
+    }
+  }
+
   async function submitDonation(event) {
     event.preventDefault();
 
@@ -1953,7 +1981,8 @@
       return;
     }
     const note = form.elements.note ? form.elements.note.value.trim() : "";
-    const proofImage = document.getElementById("support-proof-value")?.value || "";
+    const proofImages = pendingSupportProofs.map(p => p.dataUrl);
+    const proofImage = proofImages[0] || "";
 
     let payload;
     if (kind === "money") {
@@ -1962,7 +1991,7 @@
         showToast("Số tiền quyên góp tối thiểu là 10.000 VNĐ.");
         return;
       }
-      payload = { kind: "money", amount, note, proofImage };
+      payload = { kind: "money", amount, note, proofImage, proofImages };
     } else {
       const itemRows = [...form.querySelectorAll("[data-donation-item-row]")];
       const itemsList = itemRows
@@ -1997,7 +2026,8 @@
         deliveryStatus,
         appointmentTime: form.elements.appointmentTime?.value.trim() || "",
         note,
-        proofImage
+        proofImage,
+        proofImages
       };
     }
 
@@ -2012,6 +2042,7 @@
         }
       );
 
+      pendingSupportProofs = [];
       dialog.close();
 
       showToast(
@@ -2278,13 +2309,24 @@
         </a>`
       : "";
 
-    const proofBlock = donation.proofImage
+    const proofList =
+      Array.isArray(donation.proofImages) && donation.proofImages.length
+        ? donation.proofImages
+        : donation.proofImage
+          ? [donation.proofImage]
+          : [];
+
+    const proofBlock = proofList.length
       ? `
         <div class="vol-detail-section vol-dh-proof-box">
-          <strong>${isMoney ? "Ảnh chụp biên lai / giao dịch" : "Hình ảnh hiện vật đính kèm"}</strong>
-          <a href="${escapeHtml(donation.proofImage)}" target="_blank" rel="noopener" title="Mở ảnh kích thước đầy đủ">
-            <img src="${escapeHtml(donation.proofImage)}" alt="Ảnh đính kèm quyên góp">
-          </a>
+          <strong>${isMoney ? "Ảnh chụp biên lai / giao dịch" : "Hình ảnh hiện vật đính kèm"} (${proofList.length} ảnh)</strong>
+          <div class="vol-dh-proof-grid">
+            ${proofList.map((imgUrl, idx) => `
+              <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener" title="Mở ảnh ${idx + 1} kích thước đầy đủ">
+                <img src="${escapeHtml(imgUrl)}" alt="Ảnh đính kèm ${idx + 1}">
+              </a>
+            `).join("")}
+          </div>
         </div>
       `
       : "";
@@ -3189,6 +3231,16 @@
         return;
       }
 
+      const removeProofBtn = event.target.closest("[data-remove-proof-index]");
+      if (removeProofBtn) {
+        const idx = Number.parseInt(removeProofBtn.dataset.removeProofIndex, 10);
+        if (Number.isInteger(idx) && idx >= 0 && idx < pendingSupportProofs.length) {
+          pendingSupportProofs.splice(idx, 1);
+          renderPendingSupportProofs();
+        }
+        return;
+      }
+
       const selectSupportKindBtn = event.target.closest("[data-select-support-kind]");
       if (selectSupportKindBtn) {
         updateSupportFields(selectSupportKindBtn.dataset.selectSupportKind);
@@ -3318,33 +3370,34 @@
           return;
         }
         if (event.target.id === "support-proof-file") {
-          const file = event.target.files?.[0];
-          const hiddenInput = document.getElementById("support-proof-value");
-          const preview = document.getElementById("support-proof-preview");
-          const fileNameEl = document.getElementById("support-proof-filename");
-          if (!file) {
-            if (hiddenInput) hiddenInput.value = "";
-            if (preview) { preview.hidden = true; preview.removeAttribute("src"); }
-            if (fileNameEl) fileNameEl.textContent = "Chưa chọn ảnh (JPG, PNG, WebP)";
+          const files = [...(event.target.files || [])];
+          event.target.value = "";
+          if (!files.length) return;
+
+          const remaining = Math.max(0, 6 - pendingSupportProofs.length);
+          if (remaining <= 0) {
+            showToast("Bạn chỉ có thể đính kèm tối đa 6 ảnh cho mỗi lần quyên góp.");
             return;
           }
-          if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-            showToast("Vui lòng chọn ảnh định dạng JPG, PNG hoặc WebP.");
-            event.target.value = "";
-            return;
+
+          const toProcess = files.slice(0, remaining);
+          if (files.length > remaining) {
+            showToast(`Tối đa 6 ảnh — hệ thống đã chọn ${remaining} ảnh tiếp theo.`);
           }
-          try {
-            const compressed = await compressSupportProofImage(file, 1100);
-            if (hiddenInput) hiddenInput.value = compressed;
-            if (preview) {
-              preview.src = compressed;
-              preview.hidden = false;
+
+          for (const file of toProcess) {
+            if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+              showToast(`Bỏ qua "${file.name}": chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.`);
+              continue;
             }
-            if (fileNameEl) fileNameEl.textContent = file.name;
-          } catch (err) {
-            showToast(err.message || "Không thể xử lý tệp ảnh đã chọn.");
-            event.target.value = "";
+            try {
+              const compressed = await compressSupportProofImage(file, 1000);
+              pendingSupportProofs.push({ name: file.name, dataUrl: compressed });
+            } catch {
+              showToast(`Không thể xử lý ảnh "${file.name}".`);
+            }
           }
+          renderPendingSupportProofs();
         }
       }
     );

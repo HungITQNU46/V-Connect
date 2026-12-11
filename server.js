@@ -15,6 +15,8 @@ app.set("views", path.join(__dirname, "src", "views"));
 
 // Cho phép payload lớn hơn (tối đa 25MB) riêng cho endpoint nộp hồ sơ KYC (nhiều ảnh/PDF)
 app.use(paths.organizer.verification, express.json({ limit: "25mb" }));
+// Cho phép gửi nhiều ảnh minh chứng quyên góp (tối đa 10MB)
+app.use("/api/volunteer", express.json({ limit: "10mb" }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use("/uploads/images", express.static(path.join(__dirname, "uploads", "images")));

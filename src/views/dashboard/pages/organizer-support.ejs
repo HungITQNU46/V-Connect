@@ -399,15 +399,22 @@
                 <% if (c.note) { %><div class="vol-cell-sub"><%= c.note %></div><% } %>
               </td>
               <td>
-                <% if (c.proofImage) { %>
+                <%
+                  const proofArr = (Array.isArray(c.proofImages) && c.proofImages.length)
+                    ? c.proofImages.filter(Boolean)
+                    : (c.proofImage ? [c.proofImage] : []);
+                  const proofUrls = proofArr.map((_, idx) => `${paths.organizer.supportContributionProof(c._id)}?index=${idx}`);
+                %>
+                <% if (proofUrls.length) { %>
                   <button
                     type="button"
                     class="vol-mini-btn"
-                    data-kyc-preview-url="<%= paths.organizer.supportContributionProof(c._id) %>"
+                    data-kyc-preview-url="<%= proofUrls[0] %>"
+                    data-kyc-preview-gallery="<%= JSON.stringify(proofUrls) %>"
                     data-kyc-preview-mime="image/jpeg"
                     data-kyc-preview-title="<%= c.kind === 'money' ? 'Ảnh chuyển khoản' : 'Ảnh hiện vật quyên góp' %> · <%= c.donorName %>"
                     data-kyc-preview-name="<%= c.transactionCode ? `Mã GD: ${c.transactionCode}` : (c.campaign ? c.campaign.title : '') %>">
-                    <i data-lucide="image"></i>Xem ảnh
+                    <i data-lucide="images"></i>Xem ảnh<%= proofUrls.length > 1 ? ` (${proofUrls.length})` : "" %>
                   </button>
                 <% } else { %>
                   <span class="vol-cell-sub">Không có ảnh</span>

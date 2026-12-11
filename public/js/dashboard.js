@@ -663,25 +663,52 @@
     const previewOpenTab = document.getElementById("kyc-preview-open-tab");
     const previewStage = document.getElementById("kyc-preview-stage");
 
-    const openKycPreview = ({ url, mime, title, fileName }) => {
+    const openKycPreview = ({ url, gallery, mime, title, fileName }) => {
       if (!url || !previewStage) return;
+      const urls = Array.isArray(gallery) && gallery.length ? gallery : [url];
       if (previewTitle) previewTitle.textContent = title || "Tài liệu minh chứng";
-      if (previewFileName) previewFileName.textContent = fileName || "";
-      if (previewOpenTab) previewOpenTab.href = url;
+      if (previewFileName) {
+        previewFileName.textContent = urls.length > 1
+          ? `${fileName ? `${fileName} · ` : ""}${urls.length} ảnh`
+          : fileName || "";
+      }
+      if (previewOpenTab) previewOpenTab.href = urls[0];
       previewStage.replaceChildren();
 
       if (mime === "application/pdf") {
         const iframe = document.createElement("iframe");
         iframe.className = "vol-kyc-pdf-frame";
-        iframe.src = url;
+        iframe.src = urls[0];
         iframe.title = title || "Tài liệu PDF";
         previewStage.appendChild(iframe);
       } else {
         const img = document.createElement("img");
         img.className = "vol-kyc-img-frame";
-        img.src = url;
+        img.src = urls[0];
         img.alt = title || "Ảnh minh chứng";
         previewStage.appendChild(img);
+
+        if (urls.length > 1) {
+          const strip = document.createElement("div");
+          strip.className = "vol-kyc-gallery-strip";
+          urls.forEach((srcUrl, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `vol-kyc-gallery-thumb${idx === 0 ? " is-active" : ""}`;
+            const thumb = document.createElement("img");
+            thumb.src = srcUrl;
+            thumb.alt = `Ảnh ${idx + 1}`;
+            btn.appendChild(thumb);
+            btn.addEventListener("click", () => {
+              img.src = srcUrl;
+              if (previewOpenTab) previewOpenTab.href = srcUrl;
+              strip.querySelectorAll(".vol-kyc-gallery-thumb").forEach((b) => b.classList.remove("is-active"));
+              btn.classList.add("is-active");
+            });
+            strip.appendChild(btn);
+          });
+          previewStage.appendChild(strip);
+        }
       }
       kycPreviewDialog.showModal();
       if (window.lucide) window.lucide.createIcons();
@@ -701,8 +728,17 @@
       }
       const trigger = target.closest("[data-kyc-preview-url]");
       if (trigger) {
+        let gallery = [];
+        try {
+          if (trigger.dataset.kycPreviewGallery) {
+            gallery = JSON.parse(trigger.dataset.kycPreviewGallery);
+          }
+        } catch {
+          gallery = [];
+        }
         openKycPreview({
           url: trigger.dataset.kycPreviewUrl,
+          gallery,
           mime: trigger.dataset.kycPreviewMime || "",
           title: trigger.dataset.kycPreviewTitle || "",
           fileName: trigger.dataset.kycPreviewName || ""

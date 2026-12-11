@@ -293,7 +293,10 @@ function normalizeDonation(contrib) {
     bankCode: isMoney ? bankCode : "",
     accountNumber: isMoney ? accountNumber : "",
     accountName: isMoney ? accountName : "",
-    proofImage: data.proofImage || "",
+    proofImage: data.proofImage || (Array.isArray(data.proofImages) && data.proofImages[0]) || "",
+    proofImages: Array.isArray(data.proofImages) && data.proofImages.length
+      ? data.proofImages.filter(Boolean)
+      : (data.proofImage ? [data.proofImage] : []),
     itemCategory: isMoney ? "" : data.itemCategory || "Hiện vật tiếp sức",
     itemDescription: isMoney ? undefined : [data.itemName, data.itemUnit ? `(${data.itemUnit})` : ""].filter(Boolean).join(" "),
     itemName: isMoney ? undefined : data.itemName || "",
@@ -1023,16 +1026,25 @@ module.exports = {
     const user = await User.findById(req.user._id).select("name email phone").lean();
     if (!user) throw new HttpError(404, "Không tìm thấy tài khoản.");
 
-    let safeProofImage = "";
-    if (req.body.proofImage) {
-      const rawImg = String(req.body.proofImage).trim();
+    const rawProofList = [];
+    if (Array.isArray(req.body.proofImages)) {
+      req.body.proofImages.slice(0, 6).forEach((item) => {
+        if (item) rawProofList.push(String(item).trim());
+      });
+    } else if (req.body.proofImage) {
+      rawProofList.push(String(req.body.proofImage).trim());
+    }
+
+    const safeProofImages = [];
+    for (const rawImg of rawProofList) {
       const match = rawImg.match(/^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/);
       const byteLen = match ? Buffer.byteLength(match[2].replace(/\s+/g, ""), "base64") : 0;
       if (!match || byteLen === 0 || byteLen > 1200 * 1024) {
-        throw new HttpError(400, "Ảnh đính kèm phải là PNG/JPG/WebP dung lượng tối đa 1.2MB.");
+        throw new HttpError(400, "Mỗi ảnh đính kèm phải là PNG/JPG/WebP dung lượng tối đa 1.2MB (tối đa 6 ảnh).");
       }
-      safeProofImage = `data:image/${match[1]};base64,${match[2].replace(/\s+/g, "")}`;
+      safeProofImages.push(`data:image/${match[1]};base64,${match[2].replace(/\s+/g, "")}`);
     }
+    const safeProofImage = safeProofImages[0] || "";
 
     const txSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const contribData = {
@@ -1044,6 +1056,7 @@ module.exports = {
       kind: isMoney ? "money" : "items",
       transactionCode: `${isMoney ? "VC-TX" : "VC-HV"}-${new Date().getFullYear()}-${txSuffix}`,
       proofImage: safeProofImage,
+      proofImages: safeProofImages,
       note: optionalText(req.body.note, "Ghi chú", 300),
       deliveryMethod: optionalText(req.body.deliveryMethod, "Phương thức bàn giao", 100),
       status: "pending"

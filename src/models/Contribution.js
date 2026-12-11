@@ -29,6 +29,7 @@ const contributionSchema = new mongoose.Schema(
     accountNumber: { type: String, trim: true, default: "" },
     accountName: { type: String, trim: true, default: "" },
     proofImage: { type: String, default: "" },
+    proofImages: [{ type: String }],
     itemCategory: { type: String, trim: true, default: "" },
     itemName: { type: String, trim: true, default: "" },
     itemQuantity: { type: Number, min: 0, default: 0 },
