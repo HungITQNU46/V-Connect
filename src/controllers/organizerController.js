@@ -12,6 +12,7 @@ const paths = require("../utils/routePaths");
 const { renderDashboard, redirectWithFlash, readFlash, formatDisplayName } = require("../utils/dashboardView");
 const { recordAudit } = require("../utils/auditLogger");
 const vietqr = require("../utils/vietqr");
+const paymentGateway = require("../utils/paymentGateway");
 const {
   confirmContributionRecord,
   recalculateCampaignProgress: sharedRecalcCampaign,
@@ -1340,20 +1341,28 @@ module.exports = {
       const editId = isValidId(req.query.edit) ? req.query.edit : "";
       const selectedCampaignId = isValidId(req.query.campaignId) ? req.query.campaignId : "";
 
-      const [campaigns, contributions, editingCampaign] = await Promise.all([
+      const [campaigns, contributions, editingCampaign, orgAccount] = await Promise.all([
         SupportCampaign.find({ organizer: organizerId }).sort({ createdAt: -1 }).lean(),
         Contribution.find({ organizer: organizerId })
           .populate("campaign", "title")
           .sort({ createdAt: -1 })
           .lean(),
-        editId ? SupportCampaign.findOne({ _id: editId, organizer: organizerId }).lean() : Promise.resolve(null)
+        editId ? SupportCampaign.findOne({ _id: editId, organizer: organizerId }).lean() : Promise.resolve(null),
+        User.findById(organizerId).select("sepayApiKey sepayConnectedAt").lean()
       ]);
 
       const filteredContributions = selectedCampaignId
         ? contributions.filter((c) => String(c.campaign?._id || c.campaign) === selectedCampaignId)
         : contributions;
       const origin = String(process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
-      const webhookConfigured = Boolean(String(process.env.SEPAY_WEBHOOK_API_KEY || "").trim());
+      const sepayApiKey = String(orgAccount?.sepayApiKey || "").trim();
+      const sepayConfig = {
+        connected: Boolean(sepayApiKey),
+        apiKey: sepayApiKey,
+        connectedAt: orgAccount?.sepayConnectedAt || null,
+        webhookUrl: `${origin}/api/webhooks/sepay/${organizerId}`,
+        suggestedKey: `vcon_sepay_${crypto.randomBytes(6).toString("hex")}`
+      };
 
       return renderDashboard(res, "organizer", {
         title: "Quản lý chiến dịch Tiếp sức",
@@ -1366,8 +1375,8 @@ module.exports = {
         selectedCampaignId,
         vietnamBanks: vietqr.VIETNAM_BANKS,
         defaultTransferNote: vietqr.defaultTransferNote,
-        webhookConfigured,
-        webhookUrl: `${origin}/api/webhooks/sepay`,
+        sepayConfig,
+        showSepayPanel: req.query.sepay === "1",
         showCreateForm: req.query.new === "1" || Boolean(editingCampaign),
         formatDateVi,
         formatDateInput
@@ -1918,6 +1927,63 @@ module.exports = {
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", 'attachment; filename="sao-ke-doi-soat-vconnect.csv"');
       return res.send(csv);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async saveSepayConfig(req, res, next) {
+    try {
+      const action = String(req.body.action || "save").trim();
+      if (action === "disconnect") {
+        await User.findByIdAndUpdate(req.user._id, {
+          $set: { sepayApiKey: "", sepayConnectedAt: null }
+        });
+        await recordAudit({
+          actor: req.user,
+          action: "organizer_sepay_disconnected",
+          targetType: "organization",
+          targetId: req.user._id,
+          targetLabel: req.user.organizationName || req.user.name,
+          details: "Ngắt kết nối Webhook SePay tự động"
+        });
+        return redirectWithFlash(
+          res,
+          `${paths.organizer.support}?sepay=1`,
+          "success",
+          "Đã tắt kết nối tự động SePay. Bạn vẫn có thể nhận tiền qua VietQR và dùng Đối soát sao kê CSV."
+        );
+      }
+
+      const rawKey = String(req.body.sepayApiKey || "").trim();
+      if (rawKey.length < 8 || rawKey.length > 80 || !/^[A-Za-z0-9_-]+$/.test(rawKey)) {
+        return redirectWithFlash(
+          res,
+          `${paths.organizer.support}?sepay=1`,
+          "error",
+          "API Key SePay phải dài 8–80 ký tự và chỉ gồm chữ cái không dấu, số, dấu gạch dưới (_) hoặc gạch ngang (-)."
+        );
+      }
+
+      await User.findByIdAndUpdate(req.user._id, {
+        $set: { sepayApiKey: rawKey, sepayConnectedAt: new Date() }
+      });
+
+      await recordAudit({
+        actor: req.user,
+        action: "organizer_sepay_connected",
+        targetType: "organization",
+        targetId: req.user._id,
+        targetLabel: req.user.organizationName || req.user.name,
+        details: "Kích hoạt Webhook SePay tự động cho tài khoản ngân hàng của tổ chức"
+      });
+
+      return redirectWithFlash(
+        res,
+        `${paths.organizer.support}?sepay=1`,
+        "success",
+        "Đã lưu & kích hoạt SePay Tự động! Hãy chắc chắn bạn đã dán đúng Webhook URL và API Key này vào my.sepay.vn."
+      );
     } catch (error) {
       next(error);
     }

@@ -125,7 +125,7 @@
               <th class="vol-col-title">Chiến dịch tiếp sức</th>
               <th class="vol-col-org">Ban tổ chức</th>
               <th class="vol-col-when">Tiến độ gây quỹ</th>
-              <th class="vol-col-bank">Ngân hàng VietQR</th>
+              <th class="vol-col-bank">Ngân hàng VietQR &amp; SePay</th>
               <th class="vol-col-badge">Trạng thái</th>
               <th class="vol-col-mod">Kiểm duyệt</th>
             </tr>
@@ -148,6 +148,11 @@
                 <td class="vol-col-bank">
                   <div><%= camp.bankName || "—" %></div>
                   <div class="vol-cell-sub vol-num-tabular"><%= camp.accountNumber || "Chưa gắn STK" %></div>
+                  <% if (camp.organizer && camp.organizer.sepayConnectedAt) { %>
+                    <div class="vol-cell-sub" style="color:#059669;font-weight:600;">Đã kết nối SePay</div>
+                  <% } else { %>
+                    <div class="vol-cell-sub">VietQR + Đối soát CSV</div>
+                  <% } %>
                 </td>
                 <td class="vol-col-badge">
                   <span class="vol-status-chip <%= camp.status === 'active' ? 'is-open' : 'is-closed' %>">

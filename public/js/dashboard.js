@@ -1421,6 +1421,86 @@
     }
   });
 
+  // =========================================================================
+  // ADMIN ESCROW DISBURSEMENT MODAL (Giải ngân Quỹ trung gian về BTC)
+  // =========================================================================
+  const adminDisburseDialog = document.getElementById("admin-disburse-dialog");
+  if (adminDisburseDialog) {
+    const disburseForm = document.getElementById("admin-disburse-form");
+    const disburseMeta = document.getElementById("admin-disburse-meta");
+    const disburseAmountInput = document.getElementById("admin-disburse-amount-input");
+    const disburseTitleInput = document.getElementById("admin-disburse-title-input");
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      if (target.closest("[data-close-admin-disburse]")) {
+        adminDisburseDialog.close();
+        return;
+      }
+      const btn = target.closest("[data-open-admin-disburse]");
+      if (!btn || !disburseForm) return;
+      disburseForm.action = btn.dataset.openAdminDisburse || "";
+      const campTitle = btn.dataset.disburseTitle || "Chiến dịch Tiếp sức";
+      const bankInfo = btn.dataset.disburseBank || "";
+      const suggestedAmount = Number.parseInt(btn.dataset.disburseAmount || "0", 10) || 0;
+      if (disburseMeta) {
+        disburseMeta.innerHTML = `Chiến dịch: <strong>${campTitle.replace(/[<>&"]/g, "")}</strong><br>Tài khoản nhận giải ngân BTC: <strong>${bankInfo.replace(/[<>&"]/g, "")}</strong>`;
+      }
+      if (disburseAmountInput) disburseAmountInput.value = suggestedAmount > 0 ? String(suggestedAmount) : "";
+      if (disburseTitleInput) disburseTitleInput.value = `Giải ngân Quỹ trung gian · ${campTitle.slice(0, 90)}`;
+      adminDisburseDialog.showModal();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    adminDisburseDialog.addEventListener("click", (event) => {
+      if (event.target === adminDisburseDialog) adminDisburseDialog.close();
+    });
+  }
+
+  // Generate random SePay API Key & copy from input on Organizer Support page
+  document.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const genBtn = target.closest("[data-generate-sepay-key]");
+    if (genBtn) {
+      const input = document.getElementById("organizer-sepay-key-input");
+      if (input) {
+        const bytes = new Uint8Array(6);
+        if (window.crypto?.getRandomValues) {
+          window.crypto.getRandomValues(bytes);
+        } else {
+          for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+        }
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+        input.value = `vcon_sepay_${hex}`;
+        input.focus();
+      }
+      return;
+    }
+
+    const copyInputBtn = target.closest("[data-copy-input-value]");
+    if (copyInputBtn) {
+      const inputId = copyInputBtn.getAttribute("data-copy-input-value");
+      const input = inputId ? document.getElementById(inputId) : null;
+      const val = input ? String(input.value || "").trim() : "";
+      if (!val || !navigator.clipboard) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        const orig = copyInputBtn.innerHTML;
+        copyInputBtn.innerHTML = '<i data-lucide="check"></i>Đã chép';
+        if (window.lucide) window.lucide.createIcons();
+        window.setTimeout(() => {
+          copyInputBtn.innerHTML = orig;
+          if (window.lucide) window.lucide.createIcons();
+        }, 1400);
+      } catch {
+        // ignore clipboard error
+      }
+    }
+  });
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

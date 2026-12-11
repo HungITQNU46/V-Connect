@@ -10481,3 +10481,309 @@ html[data-theme="dark"] .vol-live-proof-optional {
   background: #15221c;
   border-color: #253a31;
 }
+
+/* Admin Platform Escrow Fund Panel (Kiểu 2 - Quỹ trung gian V-CONNECT) */
+.vol-admin-escrow-panel {
+  margin: 0 18px 16px;
+  padding: 16px 18px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #f3fbf7 0%, #f8fcfa 100%);
+  border: 1px solid #d1e7dc;
+}
+
+.vol-admin-escrow-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+html[data-theme="dark"] .vol-admin-escrow-panel {
+  background: linear-gradient(135deg, #13221b 0%, #111b17 100%);
+  border-color: #244034;
+}
+
+/* Online Payment Gateway Checkout & Result Pages (VNPay Sandbox / PayOS) */
+.vol-pay-gateway-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 16px;
+  box-sizing: border-box;
+}
+
+.vol-pay-gateway-card {
+  width: min(640px, 100%);
+  background: #ffffff;
+  border: 1px solid #d5e5dc;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  display: grid;
+  gap: 18px;
+}
+
+.vol-pay-gateway-top h1,
+.vol-pay-result-hero h1 {
+  margin: 8px 0 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: #10261d;
+}
+
+.vol-pay-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vol-vnp-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #005baa;
+}
+
+.vol-vnp-logo span {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.vol-pay-order-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f6faf8;
+  border: 1px solid #e1ede6;
+}
+
+.vol-pay-order-summary > div {
+  display: grid;
+  gap: 2px;
+}
+
+.vol-pay-order-summary small {
+  font-size: 11.5px;
+  color: #5b7267;
+}
+
+.vol-pay-order-summary strong {
+  font-size: 13.5px;
+  color: #142c21;
+  word-break: break-word;
+}
+
+.vol-pay-form {
+  display: grid;
+  gap: 14px;
+}
+
+.vol-pay-method-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vol-pay-method-pill {
+  position: relative;
+  cursor: pointer;
+}
+
+.vol-pay-method-pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vol-pay-method-pill span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #d5e4dc;
+  background: #ffffff;
+  color: #3a5247;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.vol-pay-method-pill span svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vol-pay-method-pill input:checked + span {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.vol-pay-card-box {
+  display: grid;
+  gap: 12px;
+}
+
+.vol-pay-qr-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f5fbf8;
+  border: 1px dashed #6ee7b7;
+}
+
+.vol-pay-qr-icon {
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  background: #ecfdf5;
+  color: #059669;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.vol-pay-qr-icon svg {
+  width: 42px;
+  height: 42px;
+}
+
+.vol-pay-result-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+html[data-theme="dark"] .vol-pay-gateway-card {
+  background: #131d19;
+  border-color: #24372f;
+}
+
+html[data-theme="dark"] .vol-pay-gateway-top h1,
+html[data-theme="dark"] .vol-pay-result-hero h1,
+html[data-theme="dark"] .vol-pay-order-summary strong {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-pay-order-summary {
+  background: #17241f;
+  border-color: #273c33;
+}
+
+html[data-theme="dark"] .vol-pay-method-pill span {
+  background: #101915;
+  border-color: #273c33;
+  color: #a9bfb4;
+}
+
+html[data-theme="dark"] .vol-pay-method-pill input:checked + span {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-pay-qr-box {
+  background: #12211a;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+@media (max-width: 600px) {
+  .vol-pay-order-summary,
+  .vol-pay-method-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Per-Organizer SePay Key Form & Step-by-Step Guide */
+.vol-sepay-org-drawer {
+  gap: 14px;
+}
+
+.vol-sepay-key-form {
+  display: grid;
+  gap: 8px;
+}
+
+.vol-sepay-key-label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #163024;
+}
+
+.vol-sepay-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vol-sepay-key-row input {
+  flex: 1 1 240px;
+  min-width: 200px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #cde2d6;
+  background: #ffffff;
+  color: #10261d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.vol-sepay-guide-box {
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid #d9eae1;
+  font-size: 13px;
+  color: #2c463a;
+}
+
+.vol-sepay-guide-box a {
+  color: #059669;
+  text-decoration: underline;
+}
+
+html[data-theme="dark"] .vol-sepay-key-label {
+  color: #e6f2ec;
+}
+
+html[data-theme="dark"] .vol-sepay-key-row input {
+  background: #0f1915;
+  border-color: #274035;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-sepay-guide-box {
+  background: #101b16;
+  border-color: #22382e;
+  color: #b8cdc2;
+}
+
+html[data-theme="dark"] .vol-sepay-guide-box a {
+  color: #34d399;
+}

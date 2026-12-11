@@ -1,6 +1,9 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const Contribution = require("../models/Contribution");
+const Notification = require("../models/Notification");
 const SupportCampaign = require("../models/SupportCampaign");
+const User = require("../models/User");
 const {
   extractPaymentCode,
   extractCampaignSuffix,
@@ -60,20 +63,52 @@ function normalizeWebhookTransactions(body) {
 module.exports = {
   async handleBankWebhook(req, res) {
     try {
-      const configuredKey = String(process.env.SEPAY_WEBHOOK_API_KEY || "").trim().replace(/^["']|["']$/g, "");
-      if (!configuredKey) {
-        return res.status(503).json({
-          success: false,
-          error: "Chưa cấu hình biến môi trường SEPAY_WEBHOOK_API_KEY trên máy chủ."
-        });
-      }
-
       const providedKey = readWebhookApiKey(req);
-      if (!safeEqual(providedKey, configuredKey)) {
-        return res.status(401).json({
-          success: false,
-          error: "Khóa xác thực Webhook không hợp lệ."
-        });
+      const paramOrgId = String(req.params.organizerId || "").trim();
+      let scopedOrganizerId = null;
+
+      if (paramOrgId) {
+        if (!mongoose.isValidObjectId(paramOrgId)) {
+          return res.status(404).json({ success: false, error: "Đường dẫn Webhook Ban tổ chức không hợp lệ." });
+        }
+        const orgUser = await User.findOne({ _id: paramOrgId, role: "organizer" })
+          .select("_id sepayApiKey organizationName name")
+          .lean();
+        if (!orgUser || !orgUser.sepayApiKey) {
+          return res.status(503).json({
+            success: false,
+            error: "Ban tổ chức chưa bật hoặc chưa lưu API Key SePay trên hệ thống."
+          });
+        }
+        if (!safeEqual(providedKey, orgUser.sepayApiKey)) {
+          return res.status(401).json({
+            success: false,
+            error: "API Key xác thực Webhook SePay của Ban tổ chức không khớp."
+          });
+        }
+        scopedOrganizerId = orgUser._id;
+      } else {
+        const globalKey = String(process.env.SEPAY_WEBHOOK_API_KEY || "").trim().replace(/^["']|["']$/g, "");
+        if (globalKey && safeEqual(providedKey, globalKey)) {
+          scopedOrganizerId = null;
+        } else if (providedKey) {
+          const matchedOrg = await User.findOne({ role: "organizer", sepayApiKey: providedKey })
+            .select("_id sepayApiKey")
+            .lean();
+          if (matchedOrg && safeEqual(providedKey, matchedOrg.sepayApiKey)) {
+            scopedOrganizerId = matchedOrg._id;
+          } else {
+            return res.status(401).json({
+              success: false,
+              error: "Khóa xác thực Webhook SePay không hợp lệ."
+            });
+          }
+        } else {
+          return res.status(401).json({
+            success: false,
+            error: "Thiếu API Key xác thực Webhook SePay."
+          });
+        }
       }
 
       const transactions = normalizeWebhookTransactions(req.body);
@@ -102,17 +137,16 @@ module.exports = {
 
         const paymentCode = extractPaymentCode(tx.content);
         if (paymentCode) {
-          const contrib = await Contribution.findOne({
-            paymentCode,
-            kind: "money"
-          }).populate("campaign", "title");
+          const contribFilter = { paymentCode, kind: "money" };
+          if (scopedOrganizerId) contribFilter.organizer = scopedOrganizerId;
+          const contrib = await Contribution.findOne(contribFilter).populate("campaign", "title");
 
           if (contrib && contrib.status !== "confirmed") {
             await confirmContributionRecord(contrib, {
               source: "webhook",
               bankTransactionId: tx.referenceCode || `SEPAY-${Date.now()}`,
               actualAmount: tx.amount,
-              organizerNote: `Tự động đối soát qua ngân hàng${tx.gateway ? ` (${tx.gateway})` : ""}`
+              organizerNote: `Tự động xác nhận qua SePay${tx.gateway ? ` (${tx.gateway})` : ""}`
             });
             summary.matched += 1;
             continue;
@@ -122,7 +156,9 @@ module.exports = {
         // Trường hợp người dùng quét trực tiếp mã QR mặc định của chiến dịch ("VCONNECT TIEP SUC XXXXXX")
         const suffix = extractCampaignSuffix(tx.content);
         if (suffix) {
-          const activeCampaigns = await SupportCampaign.find({ status: "active" }).lean();
+          const campFilter = { status: "active" };
+          if (scopedOrganizerId) campFilter.organizer = scopedOrganizerId;
+          const activeCampaigns = await SupportCampaign.find(campFilter).lean();
           const matchedCamp = activeCampaigns.find(
             (c) => String(c._id).slice(-6).toUpperCase() === suffix
           );
@@ -154,6 +190,14 @@ module.exports = {
               confirmedAt: now
             });
             await recalculateCampaignProgress(matchedCamp._id);
+            if (matchedCamp.organizer) {
+              await Notification.create({
+                recipient: matchedCamp.organizer,
+                type: "donation_auto_received",
+                title: `Tự động ghi nhận ${tx.amount.toLocaleString("vi-VN")}đ · ${matchedCamp.title}`,
+                message: `Hệ thống V-CONNECT vừa tự động ghi nhận khoản ủng hộ QR ${tx.amount.toLocaleString("vi-VN")}đ và cập nhật tiến độ chiến dịch.`
+              }).catch(() => {});
+            }
             summary.directCreated += 1;
             continue;
           }

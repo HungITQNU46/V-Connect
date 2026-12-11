@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | V-CONNECT</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261211u">
+</head>
+<body class="vol-qr-landing-body">
+  <main class="vol-pay-gateway-shell">
+    <section class="vol-pay-gateway-card vol-pay-result-card">
+      <div class="vol-pay-result-hero">
+        <span class="vol-qr-state-icon <%= success ? 'is-ok' : 'is-err' %>">
+          <i data-lucide="<%= success ? 'badge-check' : 'circle-x' %>"></i>
+        </span>
+        <span class="vol-status-chip <%= success ? 'is-open' : 'is-closed' %>"><%= providerLabel %></span>
+        <h1><%= success ? "Quyên góp thành công!" : "Giao dịch chưa hoàn tất" %></h1>
+        <p class="vol-field-hint" style="margin:0;max-width:480px;"><%= message %></p>
+      </div>
+
+      <% if (contribution) { %>
+        <div class="vol-pay-order-summary">
+          <div>
+            <small>Chiến dịch tiếp sức</small>
+            <strong><%= contribution.campaign ? contribution.campaign.title : "Chiến dịch V-CONNECT" %></strong>
+          </div>
+          <div>
+            <small>Số tiền quyên góp</small>
+            <strong class="vol-dh-amount vol-num-tabular" style="font-size:18px;"><%= formatMoneyVi(contribution.amount) %></strong>
+          </div>
+          <div>
+            <small>Mã giao dịch</small>
+            <strong class="vol-num-tabular"><%= contribution.paymentCode || contribution.transactionCode %></strong>
+          </div>
+          <% if (contribution.receiptCode) { %>
+            <div>
+              <small>Mã biên nhận điện tử</small>
+              <strong class="vol-num-tabular" style="color:#059669;"><%= contribution.receiptCode %></strong>
+            </div>
+          <% } %>
+          <% if (contribution.bankTransactionId) { %>
+            <div>
+              <small>Mã đối soát cổng thanh toán</small>
+              <strong class="vol-num-tabular"><%= contribution.bankTransactionId %></strong>
+            </div>
+          <% } %>
+          <div>
+            <small>Thời gian</small>
+            <strong class="vol-num-tabular"><%= formatDateTimeVi(contribution.confirmedAt || contribution.updatedAt || contribution.createdAt) %></strong>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="vol-dialog-actions" style="justify-content:center;flex-wrap:wrap;">
+        <a href="<%= backUrl %>" class="vol-button vol-button-muted">
+          <i data-lucide="arrow-left"></i>Về trang Tiếp sức
+        </a>
+        <a href="<%= historyUrl %>" class="vol-button vol-button-primary">
+          <i data-lucide="receipt-text"></i>Xem Lịch sử quyên góp
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+</body>
+</html>

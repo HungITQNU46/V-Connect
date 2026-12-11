@@ -30,6 +30,7 @@ admin.post(`/${a.campaigns}/${a.campActStatus}/:id`, dashboardController.adminUp
 admin.post(`/${a.campaigns}/${a.campActDelete}/:id`, dashboardController.adminDeleteActivity);
 admin.post(`/${a.campaigns}/${a.campSupStatus}/:id`, dashboardController.adminUpdateSupportStatus);
 admin.post(`/${a.campaigns}/${a.campSupDelete}/:id`, dashboardController.adminDeleteSupport);
+admin.post(`/${a.campaigns}/${a.campSupDisburse}/:id`, dashboardController.adminDisburseSupport);
 
 // Legacy admin links redirect cleanly into the 3 consolidated modules
 admin.get(`/${a.organizations}`, (req, res) => res.redirect(`${paths.admin.users}?role=organizer`));
@@ -80,6 +81,7 @@ organizer.get(`/${o.support}/${o.supProof}/:contributionId`, organizerController
 organizer.post(`/${o.support}/${o.supBulk}`, organizerController.bulkDecideContributions);
 organizer.post(`/${o.support}/${o.supReconcile}`, organizerController.reconcileStatementCsv);
 organizer.get(`/${o.support}/${o.supReconcileSample}.csv`, organizerController.downloadReconcileSampleCsv);
+organizer.post(`/${o.support}/${o.supSepay}`, organizerController.saveSepayConfig);
 organizer.post(`/${o.support}/:id/${o.supDisburse}`, organizerController.addDisbursement);
 organizer.get(`/${o.support}/:id/${o.supQr}`, organizerController.supportQr);
 

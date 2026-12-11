@@ -6,6 +6,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const dashboardRoutes = require("./dashboardRoutes");
 const volunteerApiRoutes = require("./volunteerApiRoutes");
 const webhookController = require("../controllers/webhookController");
+const paymentController = require("../controllers/paymentController");
 const paths = require("../utils/routePaths");
 
 const router = express.Router();
@@ -33,7 +34,16 @@ router.get(`${paths.volunteer.donationQrBase}/:campaignId`, volunteerController.
 // Volunteer JSON API
 router.use("/api/volunteer", volunteerApiRoutes);
 
-// Bank transfer auto-reconciliation Webhook (SePay / Casso)
+// Online Payment Gateways (VNPay Sandbox 2.1.0 & PayOS API v2 — Auto-confirm 100%)
+router.get("/api/payments/sandbox/checkout", paymentController.sandboxCheckoutPage);
+router.post("/api/payments/sandbox/confirm", paymentController.sandboxCheckoutConfirm);
+router.get("/api/payments/vnpay/return", paymentController.vnpayReturn);
+router.get("/api/payments/vnpay/ipn", paymentController.vnpayIpn);
+router.get("/api/payments/payos/return", paymentController.payosReturn);
+router.post("/api/payments/payos/webhook", paymentController.payosWebhook);
+
+// Bank transfer auto-reconciliation Webhook (SePay / Casso — per-organizer & global fallback)
+router.post("/api/webhooks/sepay/:organizerId", webhookController.handleBankWebhook);
 router.post("/api/webhooks/sepay", webhookController.handleBankWebhook);
 router.post("/api/webhooks/bank-transfer", webhookController.handleBankWebhook);
 

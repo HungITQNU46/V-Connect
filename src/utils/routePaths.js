@@ -52,6 +52,7 @@ const adminSeg = {
   campActDelete: seg("admin:campActDelete"),
   campSupStatus: seg("admin:campSupStatus"),
   campSupDelete: seg("admin:campSupDelete"),
+  campSupDisburse: seg("admin:campSupDisburse"),
   campPostHide: seg("admin:campPostHide"),
   campPostDelete: seg("admin:campPostDelete"),
   campCommentHide: seg("admin:campCommentHide"),
@@ -103,6 +104,7 @@ const orgSeg = {
   supBulk: seg("org:supBulk"),
   supReconcile: seg("org:supReconcile"),
   supReconcileSample: seg("org:supReconcileSample"),
+  supSepay: seg("org:supSepay"),
   supDisburse: seg("org:supDisburse"),
   supQr: seg("org:supQr"),
 
@@ -170,6 +172,7 @@ const paths = {
     campaignActivityDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campActDelete}/${encodeURIComponent(id)}`,
     campaignSupportStatus: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campSupStatus}/${encodeURIComponent(id)}`,
     campaignSupportDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campSupDelete}/${encodeURIComponent(id)}`,
+    campaignSupportDisburse: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campSupDisburse}/${encodeURIComponent(id)}`,
     campaignPostHide: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campPostHide}/${encodeURIComponent(id)}`,
     campaignPostDelete: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campPostDelete}/${encodeURIComponent(id)}`,
     campaignCommentHide: (id) => `${mount.admin}/${adminSeg.campaigns}/${adminSeg.campCommentHide}/${encodeURIComponent(id)}`,
@@ -222,6 +225,7 @@ const paths = {
     supportContributionsBulk: `${mount.organizer}/${orgSeg.support}/${orgSeg.supBulk}`,
     supportReconcileCsv: `${mount.organizer}/${orgSeg.support}/${orgSeg.supReconcile}`,
     supportReconcileSample: `${mount.organizer}/${orgSeg.support}/${orgSeg.supReconcileSample}.csv`,
+    supportSepayConfig: `${mount.organizer}/${orgSeg.support}/${orgSeg.supSepay}`,
     supportDisbursements: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supDisburse}`,
     supportQr: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supQr}`,
 

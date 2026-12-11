@@ -52,6 +52,8 @@ const userSchema = new mongoose.Schema(
     kycRejectionReason: { type: String, trim: true, default: "" },
     kycSubmittedAt: { type: Date, default: null },
     organizationVerifiedAt: { type: Date, default: null },
+    sepayApiKey: { type: String, trim: true, default: "" },
+    sepayConnectedAt: { type: Date, default: null },
     volunteerProfile: { type: volunteerProfileSchema, default: () => ({}) }
   },
   { timestamps: true }

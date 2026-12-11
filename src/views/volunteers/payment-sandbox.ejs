@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | V-CONNECT</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("vconnect-theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261211u">
+</head>
+<body class="vol-qr-landing-body">
+  <main class="vol-pay-gateway-shell">
+    <section class="vol-pay-gateway-card">
+      <div class="vol-pay-gateway-top">
+        <div class="vol-pay-brand-row">
+          <span class="vol-vnp-logo">VNPAY<span>SANDBOX</span></span>
+          <span class="vol-status-chip is-open">Ký số HMAC-SHA512 · Tự động 100%</span>
+        </div>
+        <h1>Cổng thanh toán trực tuyến VNPay Sandbox</h1>
+        <p class="vol-field-hint" style="margin:4px 0 0;">
+          Hoàn tất thanh toán bên dưới — cổng sẽ tự động trả kết quả về V-CONNECT, xác nhận giao dịch, cộng tiến độ chiến dịch và lưu Lịch sử quyên góp ngay lập tức.
+        </p>
+      </div>
+
+      <% if (error) { %>
+        <div class="notice notice-error" style="margin:0;">
+          <i data-lucide="circle-alert"></i>
+          <span><%= error %></span>
+        </div>
+      <% } %>
+
+      <div class="vol-pay-order-summary">
+        <div>
+          <small>Chiến dịch tiếp sức</small>
+          <strong><%= contribution.campaign ? contribution.campaign.title : "Chiến dịch V-CONNECT" %></strong>
+        </div>
+        <div>
+          <small>Đơn vị tổ chức</small>
+          <strong><%= contribution.organizer ? (contribution.organizer.organizationName || contribution.organizer.name) : "Ban tổ chức" %></strong>
+        </div>
+        <div>
+          <small>Mã giao dịch</small>
+          <strong class="vol-num-tabular"><%= txnRef %></strong>
+        </div>
+        <div>
+          <small>Số tiền thanh toán</small>
+          <strong class="vol-dh-amount vol-num-tabular" style="font-size:18px;"><%= formatMoneyVi(amount) %></strong>
+        </div>
+      </div>
+
+      <form action="/api/payments/sandbox/confirm" method="post" class="vol-pay-form" id="sandbox-pay-form">
+        <input type="hidden" name="txnRef" value="<%= txnRef %>">
+
+        <div class="vol-pay-method-tabs" role="radiogroup" aria-label="Phương thức thanh toán">
+          <label class="vol-pay-method-pill">
+            <input type="radio" name="method" value="card" checked>
+            <span><i data-lucide="credit-card"></i>Thẻ ATM nội địa (Test NCB)</span>
+          </label>
+          <label class="vol-pay-method-pill">
+            <input type="radio" name="method" value="qr">
+            <span><i data-lucide="qr-code"></i>Ứng dụng ngân hàng / VNPAY-QR</span>
+          </label>
+        </div>
+
+        <div id="sandbox-card-fields" class="vol-pay-card-box">
+          <div class="vol-sup-auto-hint" style="margin-bottom:4px;">
+            <i data-lucide="info"></i>
+            <span>Thông tin thẻ test chuẩn VNPay Sandbox đã được điền sẵn (Ngân hàng <b>NCB</b> · Mã OTP: <b>123456</b>).</span>
+          </div>
+          <div class="vol-form-grid">
+            <label>
+              Ngân hàng phát hành
+              <select name="bankCode">
+                <option value="NCB" selected>NCB - Ngân hàng Quốc Dân (Thẻ test VNPay)</option>
+                <option value="VCB">Vietcombank</option>
+                <option value="MB">MB Bank</option>
+                <option value="BIDV">BIDV</option>
+                <option value="TCB">Techcombank</option>
+              </select>
+            </label>
+            <label>
+              Số thẻ ATM
+              <input type="text" name="cardNumber" value="9704198526191432198" readonly class="vol-num-tabular">
+            </label>
+            <label>
+              Tên chủ thẻ
+              <input type="text" name="cardHolder" value="NGUYEN VAN A" readonly>
+            </label>
+            <label>
+              Ngày phát hành
+              <input type="text" name="issueDate" value="07/15" readonly class="vol-num-tabular">
+            </label>
+            <label class="vol-form-field-full">
+              Mã xác thực OTP * (nhập <code>123456</code>)
+              <input type="text" name="otp" value="123456" maxlength="6" inputmode="numeric" required placeholder="Nhập 123456" class="vol-num-tabular">
+            </label>
+          </div>
+        </div>
+
+        <div id="sandbox-qr-fields" class="vol-pay-qr-box" hidden>
+          <% if (contribution.campaign && contribution.campaign._id && contribution.campaign.accountNumber) { %>
+            <img src="<%= paths.publicApi.supportQr(contribution.campaign._id) %>?amount=<%= amount %>&note=<%= encodeURIComponent(txnRef) %>" alt="Mã QR thanh toán" style="width:190px;height:190px;border-radius:12px;border:1px solid #d5e4dc;background:#fff;padding:6px;">
+          <% } else { %>
+            <div class="vol-pay-qr-icon"><i data-lucide="qr-code"></i></div>
+          <% } %>
+          <div>
+            <strong>Thanh toán nhanh bằng ứng dụng Ngân hàng / VNPAY-QR</strong>
+            <p class="vol-field-hint" style="margin:4px 0 0;">Sau khi quét mã trên app ngân hàng (hoặc bấm nút xác nhận ở chế độ Sandbox), cổng thanh toán sẽ tự động gửi kết quả xác nhận về V-CONNECT.</p>
+          </div>
+        </div>
+
+        <div class="vol-dialog-actions" style="margin-top:4px;">
+          <button type="submit" name="action" value="cancel" formnovalidate class="vol-button vol-button-muted">
+            <i data-lucide="x"></i>Hủy giao dịch
+          </button>
+          <button type="submit" name="action" value="pay" class="vol-button vol-button-primary">
+            <i data-lucide="shield-check"></i>Xác nhận thanh toán <%= formatMoneyVi(amount) %>
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+    const cardBox = document.getElementById("sandbox-card-fields");
+    const qrBox = document.getElementById("sandbox-qr-fields");
+    const otpInput = document.querySelector('input[name="otp"]');
+    document.querySelectorAll('input[name="method"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const isQr = radio.value === "qr" && radio.checked;
+        if (cardBox) cardBox.hidden = isQr;
+        if (qrBox) qrBox.hidden = !isQr;
+        if (otpInput) otpInput.required = !isQr;
+      });
+    });
+  </script>
+</body>
+</html>

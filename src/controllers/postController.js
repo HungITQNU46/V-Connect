@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const QRCode = require("qrcode");
 const Activity = require("../models/Activity");
@@ -312,6 +313,8 @@ module.exports = {
         });
       }
 
+      const txSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+      const paymentCode = kind === "money" ? `VCON${txSuffix}` : "";
       await Contribution.create({
         campaign: campaign._id,
         organizer: campaign.organizer,
@@ -319,11 +322,17 @@ module.exports = {
         donorName,
         donorContact,
         kind,
+        transactionCode: `${kind === "money" ? "VC-TX" : "VC-HV"}-${new Date().getFullYear()}-${txSuffix}`,
+        paymentCode,
         amount,
+        bankName: kind === "money" ? (campaign.bankName || "") : "",
+        bankCode: kind === "money" ? (campaign.bankCode || "") : "",
+        accountNumber: kind === "money" ? (campaign.accountNumber || "") : "",
+        accountName: kind === "money" ? (campaign.accountName || "") : "",
         itemName,
         itemQuantity,
         itemUnit,
-        deliveryMethod,
+        deliveryMethod: kind === "money" ? "Chuyển khoản ngân hàng" : deliveryMethod,
         note,
         status: "pending"
       });

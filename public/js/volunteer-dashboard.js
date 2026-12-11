@@ -1727,7 +1727,7 @@
                   <span class="vol-support-choice-icon is-money"><i data-lucide="banknote"></i></span>
                   <span class="vol-support-choice-copy">
                     <strong>Quyên góp Tiền</strong>
-                    <small>Chuyển khoản VietQR nhanh chóng &amp; lưu biên lai</small>
+                    <small>Chuyển khoản VietQR trực tiếp tới STK Ban tổ chức</small>
                   </span>
                   <span class="vol-support-choice-arrow"><i data-lucide="chevron-right"></i></span>
                 </button>
@@ -1746,11 +1746,15 @@
           </div>
 
           <div id="support-form-body" class="vol-support-form-body" hidden>
-            <!-- Nhánh 1: Form Thanh toán Tiền (Tạo mã QR riêng + Tự động xác nhận) -->
+            <!-- Nhánh 1: Form Thanh toán Tiền (VietQR trực tiếp tới STK Ban tổ chức + Tự động SePay) -->
             <div id="support-money-field" class="vol-support-branch" hidden>
               <div class="vol-sup-auto-hint">
                 <i data-lucide="zap"></i>
-                <span>Nhập số tiền rồi bấm <strong>Tạo mã QR chuyển khoản</strong>. Hệ thống sẽ tạo mã nội dung riêng <code>VCONxxxxxx</code> để tự động xác nhận và lưu vào Lịch sử quyên góp ngay khi bạn chuyển khoản.</span>
+                <span>${
+                  campaign.organizerHasSepay
+                    ? 'Ban tổ chức đã kết nối <strong>SePay Tự động</strong>. Nhập số tiền và bấm <strong>Tạo mã QR chuyển khoản</strong> — tiền đi thẳng vào STK Ban tổ chức và tự động xác nhận trong 2–5 giây.'
+                    : 'Tiền ủng hộ được chuyển <strong>trực tiếp vào tài khoản ngân hàng của Ban tổ chức</strong> (không qua trung gian). Nhập số tiền rồi bấm <strong>Tạo mã QR chuyển khoản</strong> kèm mã <code>VCONxxxxxx</code> để đối soát nhanh.'
+                }</span>
               </div>
               <div class="vol-sup-amount-presets" aria-label="Chọn nhanh số tiền">
                 <button type="button" class="vol-mini-btn" data-quick-amount="20000">20.000đ</button>
@@ -1871,6 +1875,7 @@
 
       dialog.dataset.campaignId = campaignId;
       dialog.dataset.hasBankQr = campaign.hasBankQr ? "1" : "";
+      dialog.dataset.organizerHasSepay = campaign.organizerHasSepay ? "1" : "";
       dialog.dataset.bankName = campaign.bankName || "";
       dialog.dataset.bankCode = campaign.bankCode || "";
       dialog.dataset.accountNumber = campaign.accountNumber || "";
@@ -2098,6 +2103,7 @@
 
   function renderLiveVietQrPaymentStep(dialog, donation) {
     stopDonationStatusPolling();
+    const organizerHasSepay = Boolean(donation.organizerHasSepay || dialog.dataset.organizerHasSepay === "1");
     const bankName = donation.bankName || dialog.dataset.bankName || "Ngân hàng tiếp nhận";
     const bankCode = donation.bankCode || dialog.dataset.bankCode || "";
     const accountNumber = donation.accountNumber || dialog.dataset.accountNumber || "";
@@ -2110,7 +2116,7 @@
       <div class="vol-dialog-form vol-support-modal-form vol-live-pay-wrap" data-live-donation-id="${escapeHtml(donation._id)}">
         <div class="vol-dialog-heading">
           <div>
-            <span class="vol-section-kicker">CHUYỂN KHOẢN VIETQR TỰ ĐỘNG</span>
+            <span class="vol-section-kicker">${organizerHasSepay ? "VIETQR TRỰC TIẾP BAN TỔ CHỨC · TỰ ĐỘNG SEPAY" : "CHUYỂN KHOẢN VIETQR TRỰC TIẾP BAN TỔ CHỨC"}</span>
             <h2>${escapeHtml(campaignTitle)}</h2>
           </div>
           <button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng">
@@ -2121,8 +2127,12 @@
         <div id="live-pay-status-banner" class="vol-live-pay-banner is-waiting">
           <span class="vol-live-pulse"></span>
           <div>
-            <strong>Đang chờ hệ thống tự động xác nhận chuyển khoản...</strong>
-            <small>Quét mã QR bên dưới bằng app ngân hàng / MoMo. Giữ nguyên nội dung <b>${escapeHtml(payCode)}</b> để tự động cộng quỹ trong 2–5 giây.</small>
+            <strong>${organizerHasSepay ? "Đang chờ SePay tự động xác nhận chuyển khoản..." : "Quét mã QR để chuyển thẳng vào tài khoản Ban tổ chức"}</strong>
+            <small>${
+              organizerHasSepay
+                ? `Quét mã QR bên dưới bằng app ngân hàng / MoMo. Giữ nguyên nội dung <b>${escapeHtml(payCode)}</b> để tự động cộng quỹ trong 2–5 giây.`
+                : `Giữ nguyên nội dung <b>${escapeHtml(payCode)}</b> khi chuyển khoản để Ban tổ chức đối soát sao kê CSV tự động và cập nhật vào Lịch sử quyên góp.`
+            }</small>
           </div>
         </div>
 
@@ -2137,7 +2147,7 @@
           ` : ""}
 
           <div class="vol-live-pay-details">
-            <span class="vol-status-chip is-open" style="align-self:flex-start;">VietQR NAPAS 247</span>
+            <span class="vol-status-chip is-open" style="align-self:flex-start;">${organizerHasSepay ? "VietQR NAPAS 247 · SePay Tự động" : "VietQR NAPAS 247"}</span>
             <div class="vol-live-pay-row">
               <small>Số tiền cần chuyển</small>
               <strong class="vol-dh-amount vol-num-tabular">${escapeHtml(formatMoney(donation.amount || 0))}</strong>

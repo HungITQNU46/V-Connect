@@ -12,6 +12,7 @@ const authService = require("../services/authService");
 const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
 const vietqr = require("../utils/vietqr");
+const paymentGateway = require("../utils/paymentGateway");
 const { recordAudit } = require("../utils/auditLogger");
 const { formatDisplayName } = require("../utils/dashboardView");
 const HttpError = require("../utils/httpError");
@@ -191,6 +192,8 @@ function normalizeCampaign(camp) {
     createdAt: d.disbursedAt || d.createdAt
   }));
 
+  const organizerHasSepay = Boolean(data.organizer && data.organizer.sepayConnectedAt);
+
   return {
     _id: data._id,
     title: data.title,
@@ -206,6 +209,7 @@ function normalizeCampaign(camp) {
     status: data.status === "active" ? "open" : "closed",
     rawStatus: data.status,
     organizer: data.organizer,
+    organizerHasSepay,
     bankBin: data.bankBin || "",
     bankCode: data.bankCode || "",
     bankName: data.bankName || "",
@@ -291,6 +295,7 @@ function normalizeDonation(contrib) {
         }
       : null,
     organizerName: formatDisplayName(org?.organizationName || org?.name || ""),
+    organizerHasSepay: Boolean(org && org.sepayConnectedAt),
     donor: data.donor,
     donorName: data.donorName,
     kind: isMoney ? "money" : "in_kind",
@@ -976,7 +981,7 @@ module.exports = {
 
     const [rawCampaigns, total] = await Promise.all([
       SupportCampaign.find(filter)
-        .populate("organizer", "name organizationName avatar isActive organizationStatus")
+        .populate("organizer", "name organizationName avatar isActive organizationStatus sepayConnectedAt")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -996,7 +1001,7 @@ module.exports = {
   async getCampaign(req, res) {
     const campaignId = objectId(req.params.campaignId, "Chiến dịch");
     const campaign = await SupportCampaign.findById(campaignId)
-      .populate("organizer", "name organizationName avatar")
+      .populate("organizer", "name organizationName avatar sepayConnectedAt")
       .lean();
 
     if (!campaign) throw new HttpError(404, "Không tìm thấy chiến dịch.");
@@ -1077,7 +1082,7 @@ module.exports = {
       contribData.bankCode = campaign.bankCode || "";
       contribData.accountNumber = campaign.accountNumber || "";
       contribData.accountName = campaign.accountName || "";
-      contribData.deliveryMethod = "Chuyển khoản ngân hàng";
+      contribData.deliveryMethod = "Chuyển khoản ngân hàng (VietQR)";
     } else {
       const rawItems = Array.isArray(req.body.itemsList) ? req.body.itemsList : [];
       const cleanedItems = rawItems
@@ -1133,10 +1138,12 @@ module.exports = {
     const created = await Contribution.create(contribData);
     const populated = await Contribution.findById(created._id)
       .populate("campaign", "title receiveAddress status bankName bankCode accountNumber accountName")
-      .populate("organizer", "organizationName name")
+      .populate("organizer", "organizationName name sepayConnectedAt")
       .lean();
     res.status(201).json({
-      message: "Đã ghi nhận lịch sử quyên góp thành công! Ban tổ chức sẽ đối soát và xác nhận.",
+      message: isMoney
+        ? "Đã tạo mã VietQR chuyển khoản trực tiếp đến Ban tổ chức!"
+        : "Đã ghi nhận lịch sử quyên góp hiện vật! Ban tổ chức sẽ xác nhận khi tiếp nhận.",
       donation: normalizeDonation(populated || created)
     });
   },

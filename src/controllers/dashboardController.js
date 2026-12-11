@@ -9,6 +9,7 @@ const User = require("../models/User");
 const authService = require("../services/authService");
 const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
+const paymentGateway = require("../utils/paymentGateway");
 const { recordAudit } = require("../utils/auditLogger");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
 
@@ -814,7 +815,7 @@ module.exports = {
       } else {
         const [rawCampaigns, contribCounts] = await Promise.all([
           SupportCampaign.find(supFilter)
-            .populate("organizer", "name organizationName email")
+            .populate("organizer", "name organizationName email sepayConnectedAt")
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(PAGE_SIZE)
@@ -822,8 +823,19 @@ module.exports = {
           Contribution.aggregate([{ $group: { _id: "$campaign", total: { $sum: 1 } } }])
         ]);
         const contribMap = new Map(contribCounts.map((c) => [String(c._id), c.total]));
-        supportCampaigns = rawCampaigns.map((c) => ({ ...c, contributionCount: contribMap.get(String(c._id)) || 0 }));
+        supportCampaigns = rawCampaigns.map((c) => {
+          const disbursedAmount = (c.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0);
+          const raisedAmount = Number(c.raisedAmount) || 0;
+          return {
+            ...c,
+            contributionCount: contribMap.get(String(c._id)) || 0,
+            disbursedAmount,
+            pendingEscrowAmount: Math.max(0, raisedAmount - disbursedAmount)
+          };
+        });
       }
+
+      const gatewayStatus = paymentGateway.getGatewayStatus(req);
 
       return renderDashboard(res, "admin", {
         title: "Kiểm duyệt chiến dịch",
@@ -837,6 +849,7 @@ module.exports = {
         supportCampaigns,
         activitiesTotal,
         supportTotal,
+        gatewayStatus,
         pagination: pagination(page, activeTotal, paths.admin.campaigns, { section, q: query, status }),
         formatDateVi,
         formatDateTimeVi
@@ -988,6 +1001,72 @@ module.exports = {
       });
 
       return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "success", `Đã xóa chiến dịch "${deleted.title}".`);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async adminDisburseSupport(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "error", "Mã chiến dịch không hợp lệ.");
+      }
+
+      const campaign = await SupportCampaign.findById(id);
+      if (!campaign) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "error", "Không tìm thấy chiến dịch Tiếp sức.");
+      }
+
+      const amount = Math.max(0, Number.parseInt(req.body.amount, 10) || 0);
+      const title = String(req.body.title || "").trim().slice(0, 140) || "Giải ngân từ Quỹ trung gian V-CONNECT";
+      const note = String(req.body.note || "").trim().slice(0, 500);
+      if (amount < 1000) {
+        return redirectWithFlash(res, `${paths.admin.campaigns}?section=support`, "error", "Số tiền giải ngân tối thiểu là 1.000đ.");
+      }
+
+      const bankNote = [
+        campaign.bankName ? `${campaign.bankName}` : "",
+        campaign.accountNumber ? `STK ${campaign.accountNumber}` : "",
+        campaign.accountName ? `(${campaign.accountName})` : ""
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const fullNote = [note, bankNote ? `Chuyển về BTC: ${bankNote}` : ""].filter(Boolean).join(" | ").slice(0, 500);
+
+      campaign.disbursements.unshift({
+        title,
+        amount,
+        itemSummary: "",
+        note: fullNote,
+        evidenceImage: "",
+        disbursedAt: new Date()
+      });
+      await campaign.save();
+
+      await Notification.create({
+        recipient: campaign.organizer,
+        sender: req.user._id,
+        type: "system",
+        title: `Đã giải ngân ${amount.toLocaleString("vi-VN")}đ · ${campaign.title}`,
+        message: `Quản trị viên V-CONNECT đã ghi nhận giải ngân ${amount.toLocaleString("vi-VN")}đ từ Quỹ trung gian về tài khoản Ban tổ chức (${bankNote || "theo hồ sơ chiến dịch"}). ${note}`.trim()
+      }).catch(() => {});
+
+      await recordAudit({
+        actor: req.user,
+        action: "admin_escrow_disbursed",
+        targetType: "campaign",
+        targetId: campaign._id,
+        targetLabel: campaign.title,
+        details: `Giải ngân ${amount.toLocaleString("vi-VN")}đ từ Quỹ trung gian → ${bankNote || "BTC"}`
+      });
+
+      return redirectWithFlash(
+        res,
+        `${paths.admin.campaigns}?section=support`,
+        "success",
+        `Đã ghi nhận giải ngân ${amount.toLocaleString("vi-VN")}đ cho chiến dịch "${campaign.title}".`
+      );
     } catch (error) {
       next(error);
     }

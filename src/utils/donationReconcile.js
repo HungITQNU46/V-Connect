@@ -80,7 +80,9 @@ async function confirmContributionRecord(contribution, options = {}) {
   const now = new Date();
   contribution.status = "confirmed";
   contribution.deliveryStatus = "received";
-  contribution.reconcileSource = ["manual", "webhook", "statement", "bulk"].includes(source) ? source : "manual";
+  contribution.reconcileSource = ["manual", "webhook", "vnpay", "payos", "statement", "bulk"].includes(source)
+    ? source
+    : "manual";
   contribution.confirmedAt = now;
 
   if (bankTransactionId) {
@@ -114,11 +116,15 @@ async function confirmContributionRecord(contribution, options = {}) {
         ? `${(contribution.amount || 0).toLocaleString("vi-VN")}đ`
         : `${contribution.itemQuantity} ${contribution.itemUnit || "phần"} ${contribution.itemName}`;
     const sourceText =
-      source === "webhook"
-        ? "Hệ thống đã tự động ghi nhận chuyển khoản ngân hàng"
-        : source === "statement"
-          ? "Ban tổ chức đã đối soát tự động từ sao kê ngân hàng"
-          : "Ban tổ chức đã xác nhận khoản tiếp sức";
+      source === "vnpay"
+        ? "Cổng thanh toán VNPay đã tự động xác nhận giao dịch quyên góp"
+        : source === "payos"
+          ? "Cổng thanh toán PayOS đã tự động xác nhận giao dịch quyên góp"
+          : source === "webhook"
+            ? "Hệ thống đã tự động ghi nhận chuyển khoản ngân hàng"
+            : source === "statement"
+              ? "Ban tổ chức đã đối soát tự động từ sao kê ngân hàng"
+              : "Ban tổ chức đã xác nhận khoản tiếp sức";
 
     await Notification.create({
       recipient: contribution.donor,
@@ -126,6 +132,19 @@ async function confirmContributionRecord(contribution, options = {}) {
       type: "donation_confirmed",
       title: `Đã xác nhận đóng góp · ${campaignTitle}`,
       message: `${sourceText} (${detail}). Mã biên nhận: ${contribution.receiptCode}. Bạn có thể xem chi tiết và tải biên nhận trong mục Lịch sử quyên góp.`
+    }).catch(() => {});
+  }
+
+  if (["webhook", "vnpay", "payos"].includes(source) && contribution.organizer) {
+    const amountText = `${(contribution.amount || 0).toLocaleString("vi-VN")}đ`;
+    const payRef = contribution.paymentCode || contribution.transactionCode || "";
+    const channelLabel = source === "vnpay" ? "Cổng VNPay" : source === "payos" ? "Cổng PayOS" : "Hệ thống tự động";
+    await Notification.create({
+      recipient: contribution.organizer,
+      sender: contribution.donor || null,
+      type: "donation_auto_received",
+      title: `${channelLabel} tự động ghi nhận ${amountText} · ${campaignTitle}`,
+      message: `${channelLabel} vừa tự động xác nhận khoản ủng hộ ${amountText} từ ${contribution.donorName}${payRef ? ` (mã ${payRef})` : ""} và cộng trực tiếp vào tiến độ chiến dịch.`
     }).catch(() => {});
   }
 
