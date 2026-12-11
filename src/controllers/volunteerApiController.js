@@ -272,6 +272,12 @@ function normalizeDonation(contrib) {
   return {
     _id: data._id,
     transactionCode: data.transactionCode || fallbackTxCode,
+    paymentCode: isMoney ? (data.paymentCode || `VCON${String(data._id || "").slice(-6).toUpperCase()}`) : "",
+    reconcileSource: data.reconcileSource || "manual",
+    bankTransactionId: data.bankTransactionId || "",
+    qrUrl: isMoney && camp
+      ? `${paths.publicApi.supportQr(camp._id || camp)}?amount=${Number(data.amount) || 0}&note=${encodeURIComponent(data.paymentCode || `VCON${String(data._id || "").slice(-6).toUpperCase()}`)}`
+      : "",
     campaign: camp
       ? {
           _id: camp._id || camp,
@@ -1047,6 +1053,7 @@ module.exports = {
     const safeProofImage = safeProofImages[0] || "";
 
     const txSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const paymentCode = isMoney ? `VCON${txSuffix}` : "";
     const contribData = {
       campaign: campaign._id,
       organizer: campaign.organizer,
@@ -1055,6 +1062,8 @@ module.exports = {
       donorContact: user.phone || user.email || "",
       kind: isMoney ? "money" : "items",
       transactionCode: `${isMoney ? "VC-TX" : "VC-HV"}-${new Date().getFullYear()}-${txSuffix}`,
+      paymentCode,
+      reconcileSource: "manual",
       proofImage: safeProofImage,
       proofImages: safeProofImages,
       note: optionalText(req.body.note, "Ghi chú", 300),
@@ -1152,6 +1161,60 @@ module.exports = {
     res.json({
       donations: rawDonations.map(normalizeDonation),
       pagination: { page, limit, total }
+    });
+  },
+
+  async getDonationStatus(req, res) {
+    const donationId = objectId(req.params.donationId, "Khoản quyên góp");
+    const contrib = await Contribution.findOne({ _id: donationId, donor: req.user._id })
+      .populate("campaign", "title receiveAddress status bankName bankCode accountNumber accountName raisedAmount targetAmount")
+      .populate("organizer", "organizationName name")
+      .lean();
+    if (!contrib) throw new HttpError(404, "Không tìm thấy khoản quyên góp.");
+    res.json({
+      status: contrib.status,
+      reconcileSource: contrib.reconcileSource || "manual",
+      receiptCode: contrib.receiptCode || "",
+      confirmedAt: contrib.confirmedAt || null,
+      donation: normalizeDonation(contrib)
+    });
+  },
+
+  async attachDonationProof(req, res) {
+    requireObject(req.body);
+    const donationId = objectId(req.params.donationId, "Khoản quyên góp");
+    const contrib = await Contribution.findOne({ _id: donationId, donor: req.user._id });
+    if (!contrib) throw new HttpError(404, "Không tìm thấy khoản quyên góp.");
+
+    const rawList = Array.isArray(req.body.proofImages)
+      ? req.body.proofImages.slice(0, 6)
+      : req.body.proofImage
+        ? [req.body.proofImage]
+        : [];
+    if (!rawList.length) {
+      throw new HttpError(400, "Vui lòng chọn ít nhất 1 ảnh chụp biên lai.");
+    }
+
+    const safeImages = [];
+    for (const rawImg of rawList) {
+      const str = String(rawImg || "").trim();
+      const match = str.match(/^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+      const byteLen = match ? Buffer.byteLength(match[2].replace(/\s+/g, ""), "base64") : 0;
+      if (!match || byteLen === 0 || byteLen > 1200 * 1024) {
+        throw new HttpError(400, "Mỗi ảnh biên lai phải là PNG/JPG/WebP dung lượng tối đa 1.2MB.");
+      }
+      safeImages.push(`data:image/${match[1]};base64,${match[2].replace(/\s+/g, "")}`);
+    }
+
+    const existing = Array.isArray(contrib.proofImages) ? contrib.proofImages.filter(Boolean) : [];
+    const merged = [...existing, ...safeImages].slice(0, 6);
+    contrib.proofImages = merged;
+    contrib.proofImage = merged[0] || "";
+    await contrib.save();
+
+    res.json({
+      message: `Đã đính kèm ${safeImages.length} ảnh biên lai vào giao dịch.`,
+      proofCount: merged.length
     });
   },
 

@@ -1334,6 +1334,93 @@
     }
   });
 
+  // =========================================================================
+  // ORGANIZER BULK CONTRIBUTION APPROVAL & CSV STATEMENT AUTO-RECONCILIATION
+  // =========================================================================
+  const bulkForm = document.getElementById("bulk-contrib-form");
+  const selectAllCheck = document.getElementById("bulk-contrib-select-all");
+  const bulkCountEl = document.getElementById("bulk-contrib-count");
+  const bulkHiddenWrap = document.getElementById("bulk-contrib-hidden-ids");
+  const bulkActionInput = document.getElementById("bulk-contrib-action");
+
+  if (bulkForm) {
+    const getChecks = () => [...document.querySelectorAll(".vol-bulk-contrib-check")];
+    const syncBulkBar = () => {
+      const checks = getChecks();
+      const checked = checks.filter((c) => c.checked);
+      if (bulkCountEl) bulkCountEl.textContent = String(checked.length);
+      bulkForm.hidden = checked.length === 0;
+      if (selectAllCheck) {
+        selectAllCheck.checked = checks.length > 0 && checked.length === checks.length;
+        selectAllCheck.indeterminate = checked.length > 0 && checked.length < checks.length;
+      }
+    };
+
+    selectAllCheck?.addEventListener("change", () => {
+      getChecks().forEach((c) => { c.checked = Boolean(selectAllCheck.checked); });
+      syncBulkBar();
+    });
+
+    document.addEventListener("change", (event) => {
+      if (event.target instanceof HTMLInputElement && event.target.classList.contains("vol-bulk-contrib-check")) {
+        syncBulkBar();
+      }
+    });
+
+    document.getElementById("bulk-contrib-clear")?.addEventListener("click", () => {
+      getChecks().forEach((c) => { c.checked = false; });
+      syncBulkBar();
+    });
+
+    bulkForm.querySelectorAll("[data-bulk-submit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selected = getChecks().filter((c) => c.checked).map((c) => c.value);
+        if (!selected.length) return;
+        const action = btn.dataset.bulkSubmit === "reject" ? "reject" : "confirm";
+        const confirmMsg = action === "confirm"
+          ? `Xác nhận hàng loạt ${selected.length} khoản đóng góp đã chọn?`
+          : `Từ chối hàng loạt ${selected.length} khoản đóng góp đã chọn?`;
+        if (!window.confirm(confirmMsg)) return;
+        if (bulkActionInput) bulkActionInput.value = action;
+        if (bulkHiddenWrap) {
+          bulkHiddenWrap.replaceChildren();
+          selected.forEach((id) => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "contributionIds";
+            input.value = id;
+            bulkHiddenWrap.appendChild(input);
+          });
+        }
+        bulkForm.submit();
+      });
+    });
+  }
+
+  const csvFileInput = document.getElementById("statement-csv-file");
+  const csvFileName = document.getElementById("statement-csv-filename");
+  const csvContentInput = document.getElementById("statement-csv-content");
+  const csvSubmitBtn = document.getElementById("statement-csv-submit");
+
+  csvFileInput?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      if (csvFileName) csvFileName.textContent = "Chưa chọn file sao kê";
+      if (csvContentInput) csvContentInput.value = "";
+      if (csvSubmitBtn) csvSubmitBtn.disabled = true;
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (csvContentInput) csvContentInput.value = text;
+      if (csvFileName) csvFileName.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      if (csvSubmitBtn) csvSubmitBtn.disabled = !text.trim();
+    } catch {
+      if (csvFileName) csvFileName.textContent = "Không thể đọc tệp CSV đã chọn.";
+      if (csvSubmitBtn) csvSubmitBtn.disabled = true;
+    }
+  });
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

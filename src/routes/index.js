@@ -5,6 +5,7 @@ const volunteerController = require("../controllers/volunteerController");
 const authMiddleware = require("../middleware/authMiddleware");
 const dashboardRoutes = require("./dashboardRoutes");
 const volunteerApiRoutes = require("./volunteerApiRoutes");
+const webhookController = require("../controllers/webhookController");
 const paths = require("../utils/routePaths");
 
 const router = express.Router();
@@ -31,6 +32,10 @@ router.get(`${paths.volunteer.donationQrBase}/:campaignId`, volunteerController.
 
 // Volunteer JSON API
 router.use("/api/volunteer", volunteerApiRoutes);
+
+// Bank transfer auto-reconciliation Webhook (SePay / Casso)
+router.post("/api/webhooks/sepay", webhookController.handleBankWebhook);
+router.post("/api/webhooks/bank-transfer", webhookController.handleBankWebhook);
 
 // Auth, Admin & Organizer routers (encoded)
 router.use(paths.mount.auth, authRoutes);

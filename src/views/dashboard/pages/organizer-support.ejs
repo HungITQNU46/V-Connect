@@ -355,23 +355,102 @@
 <div class="vol-panel vol-org-panel-gap">
   <div class="vol-panel-heading vol-org-card-heading">
     <div>
-      <span class="vol-section-kicker">Danh sách đóng góp</span>
+      <span class="vol-section-kicker">Danh sách đóng góp · Đối soát tự động &amp; hàng loạt</span>
       <h2>Theo dõi &amp; xác nhận tiếp nhận (<span class="vol-num-tabular"><%= contributions.length %></span>)</h2>
     </div>
-    <a class="vol-text-link" href="<%= paths.organizer.reportExport('donations') %>">Xuất Excel ủng hộ <i data-lucide="download"></i></a>
+    <div class="vol-inline-actions" style="flex-wrap:wrap;">
+      <span class="vol-status-chip <%= webhookConfigured ? 'is-open' : 'is-warn' %>" title="Trạng thái nhận biến động số dư tự động qua Webhook SePay">
+        <i data-lucide="webhook" style="width:13px;height:13px;"></i>
+        <%= webhookConfigured ? "SePay Tự động: Đã bật" : "SePay Tự động: Chưa gắn khóa" %>
+      </span>
+      <button type="button" class="vol-mini-btn" data-toggle-panel="sepay-guide-drawer">
+        <i data-lucide="link-2"></i>Cấu hình SePay
+      </button>
+      <button type="button" class="vol-mini-btn is-approve" data-toggle-panel="statement-reconcile-drawer">
+        <i data-lucide="file-spreadsheet"></i>Đối soát sao kê CSV
+      </button>
+      <a class="vol-text-link" href="<%= paths.organizer.reportExport('donations') %>">Xuất Excel <i data-lucide="download"></i></a>
+    </div>
+  </div>
+
+  <!-- Khung hướng dẫn kết nối SePay Webhook tự động (Cách 1) -->
+  <div id="sepay-guide-drawer" class="vol-inline-drawer vol-reconcile-drawer" hidden>
+    <div class="vol-reconcile-head">
+      <div>
+        <strong>Tự động xác nhận 100% khi có người chuyển khoản (SePay / Casso Webhook)</strong>
+        <p class="vol-field-hint" style="margin:3px 0 0;">Khi kết nối SePay, hệ thống tự động nhận tiền, tự đổi trạng thái sang <b>Đã tiếp nhận</b>, cộng tiến độ quỹ và lưu Lịch sử quyên góp trong 2–5 giây kể cả 1.000 người chuyển cùng lúc.</p>
+      </div>
+    </div>
+    <div class="vol-reconcile-url-row">
+      <small>Webhook URL:</small>
+      <code id="sepay-webhook-url"><%= webhookUrl %></code>
+      <button type="button" class="vol-mini-btn" data-copy-session-code="<%= webhookUrl %>"><i data-lucide="copy"></i>Sao chép URL</button>
+    </div>
+    <ol class="vol-reconcile-steps">
+      <li>Đăng ký tài khoản miễn phí tại <strong>my.sepay.vn</strong> và liên kết tài khoản ngân hàng nhận quỹ của tổ chức.</li>
+      <li>Vào mục <strong>Webhooks → Thêm Webhook</strong>, dán Webhook URL ở trên, chọn xác thực <strong>API Key</strong> và tự tạo một khóa bí mật (VD: <code>vconnect_sepay_2026</code>).</li>
+      <li>Thêm biến môi trường <code>SEPAY_WEBHOOK_API_KEY</code> trên Render / file <code>.env</code> đúng bằng khóa đó rồi lưu lại.</li>
+    </ol>
+  </div>
+
+  <!-- Khung đối soát tự động bằng file sao kê CSV (Cách 2) -->
+  <div id="statement-reconcile-drawer" class="vol-inline-drawer vol-reconcile-drawer" hidden>
+    <div class="vol-reconcile-head">
+      <div>
+        <strong>Đối soát hàng loạt bằng file sao kê ngân hàng (.CSV)</strong>
+        <p class="vol-field-hint" style="margin:3px 0 0;">Tải file sao kê CSV xuất từ app ngân hàng (VCB, MB, BIDV, Techcombank, ACB...). Hệ thống tự quét mã <code>VCONxxxxxx</code> + số tiền để xác nhận cùng lúc hàng trăm giao dịch.</p>
+      </div>
+      <a class="vol-mini-btn" href="<%= paths.organizer.supportReconcileSample %>">
+        <i data-lucide="download"></i>Tải CSV mẫu để test
+      </a>
+    </div>
+    <form action="<%= paths.organizer.supportReconcileCsv %>" method="post" id="statement-reconcile-form" class="vol-reconcile-form">
+      <label class="vol-mini-btn is-approve" style="cursor:pointer;">
+        <i data-lucide="upload"></i>Chọn file sao kê (.csv)
+        <input type="file" id="statement-csv-file" accept=".csv,text/csv,text/plain" hidden>
+      </label>
+      <span id="statement-csv-filename" class="vol-field-hint">Chưa chọn file sao kê</span>
+      <input type="hidden" name="csvContent" id="statement-csv-content" value="">
+      <button type="submit" class="vol-button vol-button-primary" id="statement-csv-submit" disabled>
+        <i data-lucide="check-check"></i>Đối soát &amp; xác nhận tự động
+      </button>
+    </form>
   </div>
 
   <% if (!contributions.length) { %>
     <div class="vol-empty-state">
       <i data-lucide="hand-coins"></i>
       <strong>Chưa có khoản đóng góp nào</strong>
-      <span>Sử dụng nút "Ghi nhận ủng hộ" trên từng chiến dịch để theo dõi tiền và hiện vật.</span>
+      <span>Sử dụng nút "Ghi nhận ủng hộ" trên từng chiến dịch hoặc để tình nguyện viên quyên góp trực tiếp.</span>
     </div>
   <% } else { %>
+    <% const actionableCount = contributions.filter((c) => c.status !== "confirmed").length; %>
+    <% if (actionableCount > 0) { %>
+      <form id="bulk-contrib-form" action="<%= paths.organizer.supportContributionsBulk %>" method="post" class="vol-bulk-bar" hidden>
+        <input type="hidden" name="bulkAction" id="bulk-contrib-action" value="confirm">
+        <div id="bulk-contrib-hidden-ids"></div>
+        <span class="vol-bulk-count">Đã chọn <strong id="bulk-contrib-count" class="vol-num-tabular">0</strong> khoản đóng góp</span>
+        <div class="vol-inline-actions">
+          <button type="button" class="vol-mini-btn is-approve" data-bulk-submit="confirm">
+            <i data-lucide="check-check"></i>Xác nhận hàng loạt
+          </button>
+          <button type="button" class="vol-mini-btn is-reject" data-bulk-submit="reject">
+            <i data-lucide="x-circle"></i>Từ chối hàng loạt
+          </button>
+          <button type="button" class="vol-mini-btn" id="bulk-contrib-clear">Bỏ chọn</button>
+        </div>
+      </form>
+    <% } %>
+
     <div class="vol-table-wrap">
       <table>
         <thead>
           <tr>
+            <th style="width:40px;">
+              <% if (actionableCount > 0) { %>
+                <input type="checkbox" id="bulk-contrib-select-all" aria-label="Chọn tất cả khoản chờ duyệt" title="Chọn tất cả khoản chờ duyệt">
+              <% } %>
+            </th>
             <th>Nhà hảo tâm</th>
             <th>Chiến dịch</th>
             <th>Nội dung đóng góp</th>
@@ -383,7 +462,22 @@
         </thead>
         <tbody>
           <% contributions.forEach((c) => { %>
+            <%
+              const payCode = c.kind === "money" ? (c.paymentCode || `VCON${String(c._id).slice(-6).toUpperCase()}`) : "";
+              const sourceLabel = c.reconcileSource === "webhook"
+                ? "Tự động SePay"
+                : c.reconcileSource === "statement"
+                  ? "Đối soát sao kê"
+                  : c.reconcileSource === "bulk"
+                    ? "Duyệt hàng loạt"
+                    : "";
+            %>
             <tr>
+              <td>
+                <% if (c.status !== "confirmed") { %>
+                  <input type="checkbox" class="vol-bulk-contrib-check" value="<%= c._id %>" aria-label="Chọn đóng góp của <%= c.donorName %>">
+                <% } %>
+              </td>
               <td>
                 <div class="vol-primary-cell"><%= c.donorName %></div>
                 <div class="vol-cell-sub"><%= c.donorContact || "—" %></div>
@@ -392,6 +486,7 @@
               <td>
                 <% if (c.kind === "money") { %>
                   <strong class="vol-num-tabular"><%= (c.amount || 0).toLocaleString("vi-VN") %>đ</strong>
+                  <% if (payCode) { %><div class="vol-cell-sub vol-num-tabular">Mã CK: <b><%= payCode %></b></div><% } %>
                 <% } else { %>
                   <strong><%= c.itemQuantity %> <%= c.itemUnit %> <%= c.itemName %></strong>
                   <% if (c.deliveryMethod) { %><div class="vol-cell-sub"><%= c.deliveryMethod %><%= c.appointmentTime ? ` · Hẹn: ${c.appointmentTime}` : "" %></div><% } %>
@@ -413,7 +508,7 @@
                     data-kyc-preview-gallery="<%= JSON.stringify(proofUrls) %>"
                     data-kyc-preview-mime="image/jpeg"
                     data-kyc-preview-title="<%= c.kind === 'money' ? 'Ảnh chuyển khoản' : 'Ảnh hiện vật quyên góp' %> · <%= c.donorName %>"
-                    data-kyc-preview-name="<%= c.transactionCode ? `Mã GD: ${c.transactionCode}` : (c.campaign ? c.campaign.title : '') %>">
+                    data-kyc-preview-name="<%= payCode || c.transactionCode || (c.campaign ? c.campaign.title : '') %>">
                     <i data-lucide="images"></i>Xem ảnh<%= proofUrls.length > 1 ? ` (${proofUrls.length})` : "" %>
                   </button>
                 <% } else { %>
@@ -426,6 +521,7 @@
                   <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : c.status === 'rejected' ? 'Từ chối' : 'Chờ xác nhận' %>
                 </span>
                 <% if (c.receiptCode) { %><div class="vol-cell-sub vol-num-tabular">Mã: <%= c.receiptCode %></div><% } %>
+                <% if (c.status === "confirmed" && sourceLabel) { %><div class="vol-cell-sub" style="color:#059669;font-weight:600;"><%= sourceLabel %></div><% } %>
               </td>
               <td>
                 <% if (c.status === "confirmed") { %>

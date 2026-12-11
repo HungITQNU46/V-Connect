@@ -23,6 +23,13 @@ const contributionSchema = new mongoose.Schema(
       required: true
     },
     transactionCode: { type: String, trim: true, default: "" },
+    paymentCode: { type: String, trim: true, uppercase: true, default: "", index: true },
+    bankTransactionId: { type: String, trim: true, default: "" },
+    reconcileSource: {
+      type: String,
+      enum: ["manual", "webhook", "statement", "bulk"],
+      default: "manual"
+    },
     amount: { type: Number, min: 0, default: 0 },
     bankName: { type: String, trim: true, default: "" },
     bankCode: { type: String, trim: true, default: "" },

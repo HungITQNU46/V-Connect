@@ -77,6 +77,9 @@ organizer.post(`/${o.support}/:id/${o.supContrib}`, organizerController.addContr
 organizer.post(`/${o.support}/${o.supConfirm}/:contributionId`, organizerController.confirmContribution);
 organizer.post(`/${o.support}/${o.supReject}/:contributionId`, organizerController.rejectContribution);
 organizer.get(`/${o.support}/${o.supProof}/:contributionId`, organizerController.viewContributionProof);
+organizer.post(`/${o.support}/${o.supBulk}`, organizerController.bulkDecideContributions);
+organizer.post(`/${o.support}/${o.supReconcile}`, organizerController.reconcileStatementCsv);
+organizer.get(`/${o.support}/${o.supReconcileSample}.csv`, organizerController.downloadReconcileSampleCsv);
 organizer.post(`/${o.support}/:id/${o.supDisburse}`, organizerController.addDisbursement);
 organizer.get(`/${o.support}/:id/${o.supQr}`, organizerController.supportQr);
 

@@ -100,6 +100,9 @@ const orgSeg = {
   supConfirm: seg("org:supConfirm"),
   supReject: seg("org:supReject"),
   supProof: seg("org:supProof"),
+  supBulk: seg("org:supBulk"),
+  supReconcile: seg("org:supReconcile"),
+  supReconcileSample: seg("org:supReconcileSample"),
   supDisburse: seg("org:supDisburse"),
   supQr: seg("org:supQr"),
 
@@ -216,6 +219,9 @@ const paths = {
     supportContributionConfirm: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supConfirm}/${encodeURIComponent(id)}`,
     supportContributionReject: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supReject}/${encodeURIComponent(id)}`,
     supportContributionProof: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supProof}/${encodeURIComponent(id)}`,
+    supportContributionsBulk: `${mount.organizer}/${orgSeg.support}/${orgSeg.supBulk}`,
+    supportReconcileCsv: `${mount.organizer}/${orgSeg.support}/${orgSeg.supReconcile}`,
+    supportReconcileSample: `${mount.organizer}/${orgSeg.support}/${orgSeg.supReconcileSample}.csv`,
     supportDisbursements: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supDisburse}`,
     supportQr: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supQr}`,
 

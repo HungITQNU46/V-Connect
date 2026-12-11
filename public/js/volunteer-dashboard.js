@@ -37,6 +37,14 @@
 
   let donationHistoryMode = "money";
   let pendingSupportProofs = []; // [{ name, dataUrl }] (tối đa 6 ảnh)
+  let donationPollTimer = 0;
+
+  function stopDonationStatusPolling() {
+    if (donationPollTimer) {
+      window.clearInterval(donationPollTimer);
+      donationPollTimer = 0;
+    }
+  }
 
   const statusLabels = {
     pending: "Chờ duyệt",
@@ -1738,12 +1746,23 @@
           </div>
 
           <div id="support-form-body" class="vol-support-form-body" hidden>
-            <!-- Nhánh 1: Form Thanh toán Tiền -->
+            <!-- Nhánh 1: Form Thanh toán Tiền (Tạo mã QR riêng + Tự động xác nhận) -->
             <div id="support-money-field" class="vol-support-branch" hidden>
-              ${bankHtml}
+              <div class="vol-sup-auto-hint">
+                <i data-lucide="zap"></i>
+                <span>Nhập số tiền rồi bấm <strong>Tạo mã QR chuyển khoản</strong>. Hệ thống sẽ tạo mã nội dung riêng <code>VCONxxxxxx</code> để tự động xác nhận và lưu vào Lịch sử quyên góp ngay khi bạn chuyển khoản.</span>
+              </div>
+              <div class="vol-sup-amount-presets" aria-label="Chọn nhanh số tiền">
+                <button type="button" class="vol-mini-btn" data-quick-amount="20000">20.000đ</button>
+                <button type="button" class="vol-mini-btn" data-quick-amount="50000">50.000đ</button>
+                <button type="button" class="vol-mini-btn" data-quick-amount="100000">100.000đ</button>
+                <button type="button" class="vol-mini-btn" data-quick-amount="200000">200.000đ</button>
+                <button type="button" class="vol-mini-btn" data-quick-amount="500000">500.000đ</button>
+              </div>
               <label class="vol-sup-field">
                 <span>Số tiền quyên góp (VNĐ) *</span>
                 <input name="amount"
+                  id="support-amount-input"
                   type="number"
                   min="10000"
                   step="1000"
@@ -1815,8 +1834,8 @@
             </div>
 
             <!-- Trường chung: Ảnh minh chứng (nhiều ảnh) + Lời nhắn -->
-            <div class="vol-sup-field">
-              <span id="support-proof-caption">Ảnh chụp biên lai / giao dịch (tùy chọn · tối đa 6 ảnh)</span>
+            <div class="vol-sup-field" id="support-proof-field-wrap">
+              <span id="support-proof-caption">Hình ảnh đính kèm (tùy chọn · tối đa 6 ảnh)</span>
               <div class="vol-sup-upload-row">
                 <label class="vol-mini-btn is-approve" style="cursor:pointer;">
                   <i data-lucide="image-plus"></i>Chọn ảnh từ thiết bị
@@ -1829,7 +1848,7 @@
 
             <label class="vol-sup-field">
               <span>Lời nhắn / ghi chú gửi ban tổ chức (tùy chọn)</span>
-              <input name="note" maxlength="300" placeholder="VD: Chúc các em mùa đông ấm áp, đã chuyển khoản lúc 10h...">
+              <input name="note" maxlength="300" placeholder="VD: Chúc các em mùa đông ấm áp...">
             </label>
           </div>
 
@@ -1851,7 +1870,14 @@
       `;
 
       dialog.dataset.campaignId = campaignId;
+      dialog.dataset.hasBankQr = campaign.hasBankQr ? "1" : "";
+      dialog.dataset.bankName = campaign.bankName || "";
+      dialog.dataset.bankCode = campaign.bankCode || "";
+      dialog.dataset.accountNumber = campaign.accountNumber || "";
+      dialog.dataset.accountName = campaign.accountName || "";
+      dialog.dataset.campaignTitle = campaign.title || "";
       pendingSupportProofs = [];
+      stopDonationStatusPolling();
 
       dialog.showModal();
       window.lucide?.createIcons();
@@ -1889,8 +1915,13 @@
       submitBtn.hidden = !hasChoice;
       const span = submitBtn.querySelector("span");
       if (span) {
-        span.textContent = kind === "money" ? "Xác nhận quyên góp tiền" : "Xác nhận quyên góp hiện vật";
+        span.textContent = kind === "money" ? "Tạo mã QR chuyển khoản" : "Xác nhận quyên góp hiện vật";
       }
+    }
+    const proofWrap = document.getElementById("support-proof-field-wrap");
+    if (proofWrap) {
+      // Ở nhánh Tiền: người dùng quét QR trước rồi mới có thể đính kèm biên lai bổ sung (nếu muốn) ở bước QR
+      proofWrap.hidden = kind === "money";
     }
     if (proofCaption) {
       proofCaption.textContent =
@@ -2034,7 +2065,7 @@
     try {
       button.disabled = true;
 
-      await api(
+      const createdRes = await api(
         `/api/volunteer/campaigns/${encodeURIComponent(campaignId)}/donations`,
         {
           method: "POST",
@@ -2043,6 +2074,13 @@
       );
 
       pendingSupportProofs = [];
+
+      if (kind === "money" && createdRes?.donation) {
+        renderLiveVietQrPaymentStep(dialog, createdRes.donation);
+        await refreshDashboard();
+        return;
+      }
+
       dialog.close();
 
       showToast(
@@ -2056,6 +2094,146 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  function renderLiveVietQrPaymentStep(dialog, donation) {
+    stopDonationStatusPolling();
+    const bankName = donation.bankName || dialog.dataset.bankName || "Ngân hàng tiếp nhận";
+    const bankCode = donation.bankCode || dialog.dataset.bankCode || "";
+    const accountNumber = donation.accountNumber || dialog.dataset.accountNumber || "";
+    const accountName = donation.accountName || dialog.dataset.accountName || "";
+    const campaignTitle = donation.campaign?.title || dialog.dataset.campaignTitle || "Chiến dịch Tiếp sức";
+    const payCode = donation.paymentCode || "";
+    const qrUrl = donation.qrUrl || "";
+
+    dialog.innerHTML = `
+      <div class="vol-dialog-form vol-support-modal-form vol-live-pay-wrap" data-live-donation-id="${escapeHtml(donation._id)}">
+        <div class="vol-dialog-heading">
+          <div>
+            <span class="vol-section-kicker">CHUYỂN KHOẢN VIETQR TỰ ĐỘNG</span>
+            <h2>${escapeHtml(campaignTitle)}</h2>
+          </div>
+          <button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div id="live-pay-status-banner" class="vol-live-pay-banner is-waiting">
+          <span class="vol-live-pulse"></span>
+          <div>
+            <strong>Đang chờ hệ thống tự động xác nhận chuyển khoản...</strong>
+            <small>Quét mã QR bên dưới bằng app ngân hàng / MoMo. Giữ nguyên nội dung <b>${escapeHtml(payCode)}</b> để tự động cộng quỹ trong 2–5 giây.</small>
+          </div>
+        </div>
+
+        <div class="vol-detail-section vol-qr-inline vol-live-qr-card" style="margin:0;">
+          ${qrUrl ? `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;">
+              <img src="${escapeHtml(qrUrl)}" alt="Mã VietQR chuyển khoản ${escapeHtml(payCode)}" style="width:204px;height:204px;border-radius:12px;border:1px solid #d7e5dd;background:#fff;padding:6px;image-rendering:pixelated;">
+              <a class="vol-mini-btn" href="${escapeHtml(qrUrl)}" download="vietqr-${escapeHtml(payCode)}.png" style="width:100%;justify-content:center;">
+                <i data-lucide="download"></i>Tải ảnh QR
+              </a>
+            </div>
+          ` : ""}
+
+          <div class="vol-live-pay-details">
+            <span class="vol-status-chip is-open" style="align-self:flex-start;">VietQR NAPAS 247</span>
+            <div class="vol-live-pay-row">
+              <small>Số tiền cần chuyển</small>
+              <strong class="vol-dh-amount vol-num-tabular">${escapeHtml(formatMoney(donation.amount || 0))}</strong>
+            </div>
+            <div class="vol-live-pay-row">
+              <small>Ngân hàng &amp; Số tài khoản</small>
+              <div>
+                <strong>${escapeHtml(bankName)}${bankCode ? ` (${escapeHtml(bankCode)})` : ""}</strong>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                  <b class="vol-num-tabular">${escapeHtml(accountNumber || "Chưa cấu hình")}</b>
+                  ${accountNumber ? `<button type="button" class="vol-mini-btn" data-copy-text="${escapeHtml(accountNumber)}">Sao chép STK</button>` : ""}
+                </div>
+              </div>
+            </div>
+            ${accountName ? `
+              <div class="vol-live-pay-row">
+                <small>Chủ tài khoản</small>
+                <strong>${escapeHtml(accountName)}</strong>
+              </div>
+            ` : ""}
+            <div class="vol-live-pay-code-box">
+              <small>Nội dung chuyển khoản (bắt buộc giữ nguyên)</small>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                <strong class="vol-num-tabular">${escapeHtml(payCode)}</strong>
+                <button type="button" class="vol-mini-btn is-approve" data-copy-text="${escapeHtml(payCode)}">
+                  <i data-lucide="copy"></i>Sao chép mã
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vol-live-proof-optional">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="vol-field-hint">Tùy chọn: Đính kèm ảnh biên lai chuyển khoản để Ban tổ chức lưu đối chiếu bổ sung</span>
+            <label class="vol-mini-btn" style="cursor:pointer;">
+              <i data-lucide="image-plus"></i>Đính kèm ảnh biên lai
+              <input id="live-pay-proof-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-attach-proof-for="${escapeHtml(donation._id)}">
+            </label>
+          </div>
+          <small id="live-pay-proof-status" class="vol-field-hint" hidden></small>
+        </div>
+
+        <div class="vol-dialog-actions" id="live-pay-actions">
+          <button type="button" class="vol-button vol-button-muted" data-close-dialog>Đóng</button>
+          <button type="button" class="vol-button vol-button-primary" data-go-donation-history>
+            <i data-lucide="receipt-text"></i>Đã chuyển khoản · Xem Lịch sử
+          </button>
+        </div>
+      </div>
+    `;
+
+    window.lucide?.createIcons();
+
+    const donationId = donation._id;
+    let pollTicks = 0;
+    donationPollTimer = window.setInterval(async () => {
+      if (!dialog.open || pollTicks > 90) {
+        stopDonationStatusPolling();
+        return;
+      }
+      pollTicks += 1;
+      try {
+        const res = await api(`/api/volunteer/donations/${encodeURIComponent(donationId)}/status`);
+        if (res.status === "confirmed") {
+          stopDonationStatusPolling();
+          const banner = document.getElementById("live-pay-status-banner");
+          if (banner) {
+            banner.className = "vol-live-pay-banner is-confirmed";
+            banner.innerHTML = `
+              <i data-lucide="badge-check" style="width:24px;height:24px;flex-shrink:0;"></i>
+              <div>
+                <strong>Thanh toán thành công! Đã tự động ghi nhận vào Lịch sử quyên góp.</strong>
+                <small>Mã biên nhận điện tử: <b class="vol-num-tabular">${escapeHtml(res.receiptCode || "")}</b> · Tiến độ quỹ đã được cập nhật tự động.</small>
+              </div>
+            `;
+          }
+          const actions = document.getElementById("live-pay-actions");
+          if (actions) {
+            actions.innerHTML = `
+              <a class="vol-button vol-button-muted" href="/api/volunteer/donations/${encodeURIComponent(donationId)}/receipt/download" target="_blank" rel="noopener">
+                <i data-lucide="file-down"></i>Tải biên nhận
+              </a>
+              <button type="button" class="vol-button vol-button-primary" data-go-donation-history>
+                <i data-lucide="receipt-text"></i>Xem Lịch sử quyên góp
+              </button>
+            `;
+          }
+          window.lucide?.createIcons();
+          showToast("Hệ thống đã tự động xác nhận khoản chuyển khoản của bạn!");
+          await refreshDashboard();
+        }
+      } catch {
+        // ignore transient polling error
+      }
+    }, 4000);
   }
 
   // ==========================================
@@ -2352,6 +2530,7 @@
           <div class="vol-dh-modal-badges">
             <span class="vol-status-chip ${st.cls}">${escapeHtml(st.label)}</span>
             <span class="vol-status-chip is-offline vol-num-tabular">Mã GD: ${escapeHtml(donation.transactionCode || "—")}</span>
+            ${donation.paymentCode ? `<span class="vol-status-chip is-done vol-num-tabular">Mã CK: ${escapeHtml(donation.paymentCode)}</span>` : ""}
             ${donation.receiptCode ? `<span class="vol-status-chip is-open vol-num-tabular">Biên nhận: ${escapeHtml(donation.receiptCode)}</span>` : ""}
           </div>
 
@@ -3231,6 +3410,25 @@
         return;
       }
 
+      const quickAmountBtn = event.target.closest("[data-quick-amount]");
+      if (quickAmountBtn) {
+        const input = document.getElementById("support-amount-input");
+        if (input) {
+          input.value = quickAmountBtn.dataset.quickAmount || "";
+          input.focus();
+        }
+        return;
+      }
+
+      if (event.target.closest("[data-go-donation-history]")) {
+        stopDonationStatusPolling();
+        document.getElementById("support-dialog")?.close();
+        donationHistoryMode = "money";
+        activateFunction("lich-su-quyen-gop");
+        renderDonationHistory();
+        return;
+      }
+
       const removeProofBtn = event.target.closest("[data-remove-proof-index]");
       if (removeProofBtn) {
         const idx = Number.parseInt(removeProofBtn.dataset.removeProofIndex, 10);
@@ -3369,6 +3567,35 @@
           }
           return;
         }
+        if (event.target.id === "live-pay-proof-input") {
+          const donationId = event.target.dataset.attachProofFor || "";
+          const files = [...(event.target.files || [])].slice(0, 6);
+          event.target.value = "";
+          if (!donationId || !files.length) return;
+          const statusEl = document.getElementById("live-pay-proof-status");
+          if (statusEl) { statusEl.hidden = false; statusEl.textContent = "Đang tải ảnh biên lai lên..."; }
+          try {
+            const proofImages = [];
+            for (const f of files) {
+              if (!f.type.startsWith("image/") || f.type === "image/svg+xml") continue;
+              proofImages.push(await compressSupportProofImage(f, 1000));
+            }
+            if (!proofImages.length) {
+              if (statusEl) statusEl.textContent = "Vui lòng chọn tệp ảnh JPG, PNG hoặc WebP.";
+              return;
+            }
+            const res = await api(`/api/volunteer/donations/${encodeURIComponent(donationId)}/proof`, {
+              method: "POST",
+              body: JSON.stringify({ proofImages })
+            });
+            if (statusEl) statusEl.textContent = `✓ ${res.message || "Đã đính kèm ảnh biên lai."}`;
+            showToast(res.message || "Đã đính kèm ảnh biên lai.");
+            await refreshDashboard();
+          } catch (err) {
+            if (statusEl) statusEl.textContent = err.message || "Không thể đính kèm ảnh biên lai.";
+          }
+          return;
+        }
         if (event.target.id === "support-proof-file") {
           const files = [...(event.target.files || [])];
           event.target.value = "";
@@ -3460,6 +3687,11 @@
       const file = event.target.files?.[0];
       event.target.value = "";
       if (file) await decodeQrFromUploadedImage(file);
+    });
+
+    // Dừng polling kiểm tra thanh toán khi đóng support-dialog
+    document.getElementById("support-dialog")?.addEventListener("close", () => {
+      stopDonationStatusPolling();
     });
 
     // Đóng dialog khi bấm bên ngoài nội dung

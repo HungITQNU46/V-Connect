@@ -27,6 +27,8 @@ router.get("/campaigns", asyncRoute(controller.listCampaigns));
 router.get("/campaigns/:campaignId", asyncRoute(controller.getCampaign));
 router.post("/campaigns/:campaignId/donations", asyncRoute(controller.createDonation));
 router.get("/donations", asyncRoute(controller.listDonations));
+router.get("/donations/:donationId/status", asyncRoute(controller.getDonationStatus));
+router.post("/donations/:donationId/proof", asyncRoute(controller.attachDonationProof));
 router.get("/donations/:donationId/receipt", asyncRoute(controller.getReceipt));
 router.get("/donations/:donationId/receipt/download", asyncRoute(controller.downloadReceipt));
 

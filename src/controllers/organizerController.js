@@ -12,6 +12,11 @@ const paths = require("../utils/routePaths");
 const { renderDashboard, redirectWithFlash, readFlash, formatDisplayName } = require("../utils/dashboardView");
 const { recordAudit } = require("../utils/auditLogger");
 const vietqr = require("../utils/vietqr");
+const {
+  confirmContributionRecord,
+  recalculateCampaignProgress: sharedRecalcCampaign,
+  parseStatementCsv
+} = require("../utils/donationReconcile");
 
 const CATEGORIES = ["Môi trường", "Cứu trợ khẩn cấp", "Giáo dục", "Y tế cộng đồng", "An sinh xã hội"];
 const BADGES = [
@@ -1347,6 +1352,8 @@ module.exports = {
       const filteredContributions = selectedCampaignId
         ? contributions.filter((c) => String(c.campaign?._id || c.campaign) === selectedCampaignId)
         : contributions;
+      const origin = String(process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+      const webhookConfigured = Boolean(String(process.env.SEPAY_WEBHOOK_API_KEY || "").trim());
 
       return renderDashboard(res, "organizer", {
         title: "Quản lý chiến dịch Tiếp sức",
@@ -1359,6 +1366,8 @@ module.exports = {
         selectedCampaignId,
         vietnamBanks: vietqr.VIETNAM_BANKS,
         defaultTransferNote: vietqr.defaultTransferNote,
+        webhookConfigured,
+        webhookUrl: `${origin}/api/webhooks/sepay`,
         showCreateForm: req.query.new === "1" || Boolean(editingCampaign),
         formatDateVi,
         formatDateInput
@@ -1729,6 +1738,186 @@ module.exports = {
       res.setHeader("Content-Type", match[1]);
       res.setHeader("Cache-Control", "private, max-age=300");
       return res.send(buf);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async bulkDecideContributions(req, res, next) {
+    try {
+      const action = req.body.bulkAction === "reject" ? "reject" : "confirm";
+      const rawIds = toArray(req.body.contributionIds).map((id) => String(id || "").trim()).filter(isValidId);
+      const uniqueIds = [...new Set(rawIds)].slice(0, 500);
+      if (!uniqueIds.length) {
+        return redirectWithFlash(res, paths.organizer.support, "error", "Vui lòng chọn ít nhất 1 khoản đóng góp để xử lý hàng loạt.");
+      }
+
+      const items = await Contribution.find({
+        _id: { $in: uniqueIds },
+        organizer: req.user._id
+      }).populate("campaign", "title");
+
+      if (!items.length) {
+        return redirectWithFlash(res, paths.organizer.support, "error", "Không tìm thấy khoản đóng góp hợp lệ thuộc tổ chức của bạn.");
+      }
+
+      const affectedCampaignIds = new Set();
+      let updatedCount = 0;
+
+      for (const contribution of items) {
+        const campId = String(contribution.campaign?._id || contribution.campaign || "");
+        if (action === "confirm") {
+          if (contribution.status === "confirmed") continue;
+          await confirmContributionRecord(contribution, {
+            source: "bulk",
+            actor: req.user,
+            skipRecalculate: true
+          });
+          updatedCount += 1;
+          if (campId) affectedCampaignIds.add(campId);
+        } else {
+          if (contribution.status === "confirmed" || contribution.status === "rejected") continue;
+          contribution.status = "rejected";
+          contribution.deliveryStatus = "rejected";
+          await contribution.save();
+          updatedCount += 1;
+          if (campId) affectedCampaignIds.add(campId);
+
+          if (contribution.donor) {
+            await Notification.create({
+              recipient: contribution.donor,
+              sender: req.user._id,
+              type: "donation_rejected",
+              title: `Cập nhật khoản đóng góp · ${contribution.campaign?.title || "Chiến dịch Tiếp sức"}`,
+              message: "Ban tổ chức chưa thể xác nhận khoản đóng góp này. Vui lòng kiểm tra lại thông tin chuyển khoản/gửi hiện vật hoặc liên hệ ban tổ chức."
+            }).catch(() => {});
+          }
+        }
+      }
+
+      for (const campId of affectedCampaignIds) {
+        await sharedRecalcCampaign(campId);
+      }
+
+      const msg = action === "confirm"
+        ? `Đã xác nhận hàng loạt thành công ${updatedCount} khoản đóng góp và tự động cập nhật tiến độ chiến dịch!`
+        : `Đã từ chối hàng loạt ${updatedCount} khoản đóng góp.`;
+      return redirectWithFlash(res, paths.organizer.support, "success", msg);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async reconcileStatementCsv(req, res, next) {
+    try {
+      const csvText = String(req.body.csvContent || "").trim();
+      if (!csvText) {
+        return redirectWithFlash(res, paths.organizer.support, "error", "Vui lòng chọn tệp sao kê ngân hàng (.csv) trước khi đối soát.");
+      }
+
+      const parsedTx = parseStatementCsv(csvText);
+      if (!parsedTx.length) {
+        return redirectWithFlash(
+          res,
+          paths.organizer.support,
+          "error",
+          "Không tìm thấy giao dịch nào chứa mã đối soát VCONxxxxxx hợp lệ trong file sao kê. Hãy kiểm tra định dạng CSV hoặc tải file mẫu."
+        );
+      }
+
+      const pendingMoney = await Contribution.find({
+        organizer: req.user._id,
+        kind: "money",
+        status: { $in: ["pending", "rejected"] }
+      }).populate("campaign", "title");
+
+      const byCode = new Map();
+      pendingMoney.forEach((c) => {
+        const code = String(c.paymentCode || `VCON${String(c._id).slice(-6).toUpperCase()}`).trim().toUpperCase();
+        if (code) byCode.set(code, c);
+      });
+
+      const affectedCampaignIds = new Set();
+      let matchedCount = 0;
+      let amountMismatchCount = 0;
+
+      for (const tx of parsedTx) {
+        const target = byCode.get(tx.paymentCode);
+        if (!target || target.status === "confirmed") continue;
+        if (tx.amount < (Number(target.amount) || 0)) {
+          amountMismatchCount += 1;
+          continue;
+        }
+        await confirmContributionRecord(target, {
+          source: "statement",
+          bankTransactionId: tx.referenceCode,
+          actualAmount: tx.amount,
+          actor: req.user,
+          organizerNote: `Tự động đối soát từ sao kê CSV (dòng ${tx.rowNumber})`,
+          skipRecalculate: true
+        });
+        matchedCount += 1;
+        byCode.delete(tx.paymentCode);
+        const campId = String(target.campaign?._id || target.campaign || "");
+        if (campId) affectedCampaignIds.add(campId);
+      }
+
+      for (const campId of affectedCampaignIds) {
+        await sharedRecalcCampaign(campId);
+      }
+
+      if (matchedCount === 0) {
+        const hint = amountMismatchCount > 0
+          ? `Có ${amountMismatchCount} giao dịch khớp mã nhưng số tiền nhỏ hơn số tiền đăng ký.`
+          : "Các mã trong sao kê đều đã xác nhận trước đó hoặc không khớp khoản chờ duyệt nào.";
+        return redirectWithFlash(
+          res,
+          paths.organizer.support,
+          "error",
+          `Đã đọc ${parsedTx.length} giao dịch có mã VCON trong sao kê nhưng chưa khớp thêm khoản chờ duyệt nào. ${hint}`
+        );
+      }
+
+      const extra = amountMismatchCount > 0 ? ` (${amountMismatchCount} giao dịch chưa đủ số tiền bỏ qua)` : "";
+      return redirectWithFlash(
+        res,
+        paths.organizer.support,
+        "success",
+        `Đối soát sao kê tự động thành công! Đã xác nhận ${matchedCount}/${parsedTx.length} giao dịch và tự động cộng tiến độ quỹ${extra}.`
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async downloadReconcileSampleCsv(req, res, next) {
+    try {
+      const pendingMoney = await Contribution.find({
+        organizer: req.user._id,
+        kind: "money",
+        status: "pending"
+      })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean();
+
+      const today = formatDateVi(new Date());
+      const rows = pendingMoney.length
+        ? pendingMoney.map((c, idx) => [
+            `FT${Date.now().toString().slice(-6)}${idx + 1}`,
+            today,
+            Number(c.amount) || 50000,
+            `CHUYEN KHOAN UNG HO ${c.paymentCode || `VCON${String(c._id).slice(-6).toUpperCase()}`}`
+          ])
+        : [
+            ["FT2612110001", today, 50000, "CHUYEN KHOAN UNG HO VCON1A2B3C"],
+            ["FT2612110002", today, 100000, "UNG HO QUY VCON4D5E6F"]
+          ];
+
+      const csv = buildCsv(["Ma GD", "Ngay GD", "So tien ghi co", "Noi dung chuyen khoan"], rows);
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", 'attachment; filename="sao-ke-doi-soat-vconnect.csv"');
+      return res.send(csv);
     } catch (error) {
       next(error);
     }
