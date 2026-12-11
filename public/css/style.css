@@ -10100,15 +10100,16 @@ html[data-theme="dark"] .vol-sup-field select {
 
 
 .vol-campaign-cover {
-  margin: -22px -22px 14px -22px;
-  border-radius: 18px 18px 0 0;
+  position: relative;
+  margin: -14px -14px 12px -14px;
+  border-radius: 15px 15px 0 0;
   overflow: hidden;
-  max-height: 168px;
+  height: 168px;
 }
 
 .vol-campaign-cover img {
   width: 100%;
-  height: 168px;
+  height: 100%;
   object-fit: cover;
   display: block;
 }

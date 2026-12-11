@@ -1565,7 +1565,7 @@
         : "Kêu gọi hiện vật";
 
       const coverHtml = campaign.coverImage
-        ? `<div class="vol-activity-cover vol-campaign-cover"><img src="${escapeHtml(campaign.coverImage)}" alt="Ảnh bìa ${escapeHtml(campaign.title)}" loading="lazy"></div>`
+        ? `<div class="vol-campaign-cover"><img src="${escapeHtml(campaign.coverImage)}" alt="Ảnh bìa ${escapeHtml(campaign.title)}" loading="lazy"></div>`
         : "";
 
       return `
