@@ -171,6 +171,106 @@
   </div>
 <% } %>
 
+<!-- Mục Hướng dẫn & Kết nối SePay ngay trong quy trình Xác minh tổ chức -->
+<div class="vol-panel vol-org-panel-gap" id="kyc-sepay-panel">
+  <div class="vol-admin-escrow-head" style="align-items:center;">
+    <div>
+      <span class="vol-section-kicker">Nhận tiền trực tiếp · Tự động xác nhận 100%</span>
+      <h3 style="margin:4px 0 2px;font-size:17px;">Kết nối SePay cho tài khoản ngân hàng của tổ chức</h3>
+      <p class="vol-field-hint" style="margin:0;">
+        Liên kết tài khoản ngân hàng của tổ chức với <b>SePay</b> ngay lúc xác minh (chỉ làm 1 lần) để mọi khoản quyên góp VietQR sau này tự động cộng quỹ trong 2–5 giây — không qua trung gian, không cần duyệt tay.
+      </p>
+    </div>
+    <div class="vol-inline-actions" style="flex-wrap:wrap;">
+      <span class="vol-status-chip <%= sepayConfig && sepayConfig.connected ? 'is-open' : 'is-warn' %>">
+        <i data-lucide="webhook" style="width:13px;height:13px;"></i>
+        <%= sepayConfig && sepayConfig.connected ? "SePay Tự động: Đã kết nối" : "SePay Tự động: Chưa kết nối" %>
+      </span>
+      <button type="button" class="vol-mini-btn <%= sepayConfig && sepayConfig.connected ? '' : 'is-approve' %>" data-toggle-panel="kyc-sepay-guide-drawer">
+        <i data-lucide="link-2"></i>Hướng dẫn &amp; Kết nối SePay
+      </button>
+    </div>
+  </div>
+
+  <div id="kyc-sepay-guide-drawer" class="vol-inline-drawer vol-reconcile-drawer vol-sepay-org-drawer" style="margin:14px 0 0;" <%= showSepayPanel ? "" : "hidden" %>>
+    <div class="vol-reconcile-head">
+      <div>
+        <strong style="display:block;font-size:14.5px;">Thông tin Webhook SePay riêng của <%= orgDisplay %></strong>
+        <p class="vol-field-hint" style="margin:3px 0 0;">
+          Sao chép Webhook URL &amp; API Key bên dưới để dán vào <b>my.sepay.vn</b> (tùy chọn — nếu chưa kết nối ngay, bạn vẫn có thể thiết lập sau hoặc dùng Đối soát sao kê CSV).
+        </p>
+      </div>
+      <a class="vol-mini-btn is-approve" href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer">
+        <i data-lucide="external-link"></i>Mở trang đăng ký SePay
+      </a>
+    </div>
+
+    <div class="vol-reconcile-url-row">
+      <small>1. Webhook URL riêng của tổ chức bạn:</small>
+      <code><%= sepayConfig ? sepayConfig.webhookUrl : "" %></code>
+      <button type="button" class="vol-mini-btn" data-copy-session-code="<%= sepayConfig ? sepayConfig.webhookUrl : '' %>">
+        <i data-lucide="copy"></i>Sao chép URL
+      </button>
+    </div>
+
+    <form action="<%= paths.organizer.supportSepayConfig %>" method="post" class="vol-sepay-key-form">
+      <input type="hidden" name="returnTo" value="verification">
+      <label class="vol-sepay-key-label">
+        <span>2. API Key xác thực Webhook của tổ chức (dán giống hệt chuỗi này vào SePay)</span>
+        <div class="vol-sepay-key-row">
+          <input
+            type="text"
+            id="organizer-sepay-key-input"
+            name="sepayApiKey"
+            required
+            minlength="8"
+            maxlength="80"
+            pattern="[A-Za-z0-9_-]+"
+            value="<%= sepayConfig && sepayConfig.apiKey ? sepayConfig.apiKey : (sepayConfig ? sepayConfig.suggestedKey : '') %>"
+            placeholder="VD: vcon_sepay_2026_abc123"
+            class="vol-num-tabular">
+          <button type="button" class="vol-mini-btn" data-generate-sepay-key>
+            <i data-lucide="shuffle"></i>Tạo mã mới
+          </button>
+          <button type="button" class="vol-mini-btn" data-copy-input-value="organizer-sepay-key-input">
+            <i data-lucide="copy"></i>Sao chép Key
+          </button>
+          <button type="submit" name="action" value="save" class="vol-button vol-button-primary">
+            <i data-lucide="shield-check"></i><%= sepayConfig && sepayConfig.connected ? "Cập nhật Key" : "Lưu & Kích hoạt SePay" %>
+          </button>
+          <% if (sepayConfig && sepayConfig.connected) { %>
+            <button type="submit" name="action" value="disconnect" formnovalidate class="vol-mini-btn is-reject" onclick="return confirm('Tắt kết nối tự động SePay của tổ chức?')">
+              <i data-lucide="unlink"></i>Ngắt kết nối
+            </button>
+          <% } %>
+        </div>
+      </label>
+    </form>
+
+    <div class="vol-sepay-guide-box">
+      <strong>Hướng dẫn 4 bước đăng ký &amp; liên kết SePay (chỉ làm 1 lần):</strong>
+      <ol class="vol-reconcile-steps" style="margin-top:6px;">
+        <li><strong>Bước 1 — Đăng ký tài khoản SePay miễn phí:</strong> Truy cập <a href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer"><strong>my.sepay.vn</strong></a>, bấm <b>Đăng ký</b> bằng email/SĐT của Ban tổ chức rồi đăng nhập.</li>
+        <li><strong>Bước 2 — Liên kết tài khoản ngân hàng của tổ chức:</strong> Vào mục <b>Ngân hàng → Kết nối tài khoản ngân hàng</b>, chọn ngân hàng của bạn (MB Bank, Vietcombank, BIDV, ACB, TPBank, Techcombank, VietinBank, OCB, KienlongBank...) và liên kết đúng số tài khoản dùng nhận tiền quỹ.</li>
+        <li><strong>Bước 3 — Tạo Webhook tự động trên SePay:</strong> Vào mục <b>Webhooks → + Thêm Webhook</b> và điền:
+          <ul style="margin:4px 0 0 18px;padding:0;list-style:disc;">
+            <li><b>Sự kiện</b>: Chọn <code>Có tiền vào</code></li>
+            <li><b>Tài khoản ngân hàng</b>: Chọn tài khoản ngân hàng vừa liên kết ở Bước 2</li>
+            <li><b>Gọi đến URL</b>: Dán <b>Webhook URL riêng của tổ chức</b> ở mục 1 phía trên</li>
+            <li><b>Kiểu xác thực (Authentication)</b>: Chọn <code>API Key</code> và dán <b>đúng API Key</b> bạn đã lưu ở mục 2 phía trên</li>
+            <li><b>Request Content Type</b>: <code>application/json</code> → Bật trạng thái <b>Kích hoạt</b> rồi bấm <b>Lưu</b>.</li>
+          </ul>
+        </li>
+        <li><strong>Bước 4 — Lưu &amp; Kích hoạt:</strong> Bấm nút <b>Lưu &amp; Kích hoạt SePay</b> ngay phía trên. Khi hồ sơ KYC được Admin duyệt và bạn tạo chiến dịch tiếp sức, tiền ủng hộ sẽ chảy thẳng vào STK của tổ chức và tự động xác nhận trong 2–5 giây.</li>
+      </ol>
+      <p class="vol-field-hint" style="margin:8px 0 0;">
+        <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>
+        <b>Không bắt buộc ngay lúc xác minh:</b> Bạn có thể kết nối sau bất cứ lúc nào tại mục <b>Chiến dịch tiếp sức</b>, hoặc dùng nút <b>Đối soát sao kê CSV</b> để xác nhận hàng loạt.
+      </p>
+    </div>
+  </div>
+</div>
+
 <dialog id="kyc-file-preview-dialog" class="vol-dialog vol-kyc-preview-dialog" aria-labelledby="kyc-preview-title">
   <div class="vol-admin-detail-card">
     <div class="vol-admin-detail-head">

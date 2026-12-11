@@ -1934,6 +1934,9 @@ module.exports = {
 
   async saveSepayConfig(req, res, next) {
     try {
+      const redirectBase = req.body.returnTo === "verification"
+        ? paths.organizer.verification
+        : paths.organizer.support;
       const action = String(req.body.action || "save").trim();
       if (action === "disconnect") {
         await User.findByIdAndUpdate(req.user._id, {
@@ -1949,7 +1952,7 @@ module.exports = {
         });
         return redirectWithFlash(
           res,
-          `${paths.organizer.support}?sepay=1`,
+          `${redirectBase}?sepay=1`,
           "success",
           "Đã tắt kết nối tự động SePay. Bạn vẫn có thể nhận tiền qua VietQR và dùng Đối soát sao kê CSV."
         );
@@ -1959,7 +1962,7 @@ module.exports = {
       if (rawKey.length < 8 || rawKey.length > 80 || !/^[A-Za-z0-9_-]+$/.test(rawKey)) {
         return redirectWithFlash(
           res,
-          `${paths.organizer.support}?sepay=1`,
+          `${redirectBase}?sepay=1`,
           "error",
           "API Key SePay phải dài 8–80 ký tự và chỉ gồm chữ cái không dấu, số, dấu gạch dưới (_) hoặc gạch ngang (-)."
         );
@@ -1980,7 +1983,7 @@ module.exports = {
 
       return redirectWithFlash(
         res,
-        `${paths.organizer.support}?sepay=1`,
+        `${redirectBase}?sepay=1`,
         "success",
         "Đã lưu & kích hoạt SePay Tự động! Hãy chắc chắn bạn đã dán đúng Webhook URL và API Key này vào my.sepay.vn."
       );
@@ -2344,11 +2347,23 @@ module.exports = {
   // =========================================================================
   async verificationPage(req, res, next) {
     try {
-      const kyc = await OrganizationKyc.findOne({ organizer: req.user._id })
-        .select("-documents.dataUrl")
-        .lean();
+      const [kyc, orgAccount] = await Promise.all([
+        OrganizationKyc.findOne({ organizer: req.user._id })
+          .select("-documents.dataUrl")
+          .lean(),
+        User.findById(req.user._id).select("sepayApiKey sepayConnectedAt").lean()
+      ]);
       const orgStatus = req.user.organizationStatus || "verified";
       const rejectionReason = (kyc && kyc.rejectionReason) || req.user.kycRejectionReason || "";
+      const origin = String(process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+      const sepayApiKey = String(orgAccount?.sepayApiKey || "").trim();
+      const sepayConfig = {
+        connected: Boolean(sepayApiKey),
+        apiKey: sepayApiKey,
+        connectedAt: orgAccount?.sepayConnectedAt || null,
+        webhookUrl: `${origin}/api/webhooks/sepay/${req.user._id}`,
+        suggestedKey: `vcon_sepay_${crypto.randomBytes(6).toString("hex")}`
+      };
 
       return renderDashboard(res, "organizer", {
         title: "Xác minh Ban tổ chức (KYC)",
@@ -2359,6 +2374,8 @@ module.exports = {
         kycTypes: OrganizationKyc.KYC_TYPES,
         orgStatus,
         rejectionReason,
+        sepayConfig,
+        showSepayPanel: req.query.sepay === "1",
         formatDateVi
       });
     } catch (error) {
