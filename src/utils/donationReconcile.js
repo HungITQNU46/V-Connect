@@ -6,8 +6,11 @@ const { recordAudit } = require("./auditLogger");
 
 function extractPaymentCode(text) {
   const normalized = String(text || "").toUpperCase();
-  const match = normalized.match(/\b(VCON[A-Z0-9]{6})\b/);
-  return match ? match[1] : "";
+  // Mã giao dịch sinh bởi hệ thống luôn có dạng VCON + 6 ký tự hex (VD: VCONCC0BC5)
+  const hexMatch = normalized.match(/(VCON[0-9A-F]{6})/);
+  if (hexMatch) return hexMatch[1];
+  const wordMatch = normalized.match(/\b(VCON(?!NECT)[A-Z0-9]{6})\b/);
+  return wordMatch ? wordMatch[1] : "";
 }
 
 function extractCampaignSuffix(text) {

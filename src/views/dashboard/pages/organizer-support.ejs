@@ -82,8 +82,9 @@
         </select>
       </label>
       <label>
-        Số tài khoản ngân hàng
-        <input name="accountNumber" maxlength="32" inputmode="numeric" value="<%= editingCampaign ? (editingCampaign.accountNumber || '') : '' %>" placeholder="Nhập đúng số tài khoản nhận tiền">
+        Số tài khoản ngân hàng (hoặc Số VA SePay)
+        <input name="accountNumber" maxlength="32" value="<%= editingCampaign ? (editingCampaign.accountNumber || '') : '' %>" placeholder="VD: 1041504796 hoặc Số VA 96247...">
+        <small class="vol-field-hint">Nếu dùng SePay có cấp Số VA (VD: BIDV <code>96247...</code>), hãy nhập Số VA để tự động xác nhận — tiền thật vẫn vào thẳng STK chính của bạn ngay lập tức.</small>
       </label>
       <label class="vol-form-field-full">
         Chủ tài khoản

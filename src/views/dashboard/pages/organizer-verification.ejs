@@ -251,7 +251,7 @@
       <strong>Hướng dẫn 4 bước đăng ký &amp; liên kết SePay (chỉ làm 1 lần):</strong>
       <ol class="vol-reconcile-steps" style="margin-top:6px;">
         <li><strong>Bước 1 — Đăng ký tài khoản SePay miễn phí:</strong> Truy cập <a href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer"><strong>my.sepay.vn</strong></a>, bấm <b>Đăng ký</b> bằng email/SĐT của Ban tổ chức rồi đăng nhập.</li>
-        <li><strong>Bước 2 — Liên kết tài khoản ngân hàng của tổ chức:</strong> Vào mục <b>Ngân hàng → Kết nối tài khoản ngân hàng</b>, chọn ngân hàng của bạn (MB Bank, Vietcombank, BIDV, ACB, TPBank, Techcombank, VietinBank, OCB, KienlongBank...) và liên kết đúng số tài khoản dùng nhận tiền quỹ.</li>
+        <li><strong>Bước 2 — Liên kết tài khoản ngân hàng của tổ chức:</strong> Vào mục <b>Ngân hàng → Kết nối tài khoản ngân hàng</b>, chọn ngân hàng của bạn (MB Bank, Vietcombank, BIDV, ACB, TPBank, Techcombank, VietinBank, OCB, KienlongBank...). <em>Lưu ý:</em> Nếu SePay cấp <b>Tài khoản ảo (Số VA, VD: <code>96247...</code>)</b> như BIDV, hãy điền <b>Số VA</b> đó vào ô Số tài khoản của chiến dịch V-CONNECT (tiền vẫn tự chảy thẳng về STK chính của bạn và SePay sẽ báo tức thì).</li>
         <li><strong>Bước 3 — Thêm Webhook trên SePay (lần lượt qua 4 tab):</strong> Vào mục <b>Webhooks → Thêm Webhook</b> và điền đúng từng tab:
           <ul style="margin:4px 0 0 18px;padding:0;list-style:disc;">
             <li><b>Tab 1 · Cơ bản</b>:
@@ -268,6 +268,13 @@
         </li>
         <li><strong>Bước 4 — Lưu &amp; Kích hoạt trên V-CONNECT:</strong> Bấm nút <b>Lưu &amp; Kích hoạt SePay</b> ngay phía trên. Khi hồ sơ KYC được Admin duyệt và bạn tạo chiến dịch tiếp sức, tiền ủng hộ sẽ chảy thẳng vào STK của tổ chức và tự động xác nhận trong 2–5 giây.</li>
       </ol>
+      <div class="vol-sup-auto-hint" style="margin-top:10px;">
+        <i data-lucide="shield-check"></i>
+        <span>
+          <strong>Giải đáp nhanh về "Tài khoản ảo (Số VA)" trên SePay (VD: BIDV <code>96247...</code>):</strong>
+          Số VA <b>không phải tiền ảo</b> — đây là số tài khoản định danh do chính ngân hàng cấp gắn liền với STK thật của bạn. Khi tình nguyện viên chuyển khoản vào Số VA, <b>tiền thật chảy thẳng vào tài khoản ngân hàng gốc của bạn ngay lập tức (miễn phí, không cần rút/chuyển lại)</b>; dùng Số VA giúp ngân hàng chỉ báo tự động các khoản ủng hộ sang SePay mà không ảnh hưởng các giao dịch cá nhân khác.
+        </span>
+      </div>
       <p class="vol-field-hint" style="margin:8px 0 0;">
         <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>
         <b>Không bắt buộc ngay lúc xác minh:</b> Bạn có thể kết nối sau bất cứ lúc nào tại mục <b>Xác minh tổ chức</b>, hoặc dùng nút <b>Đối soát sao kê CSV</b> để xác nhận hàng loạt.
