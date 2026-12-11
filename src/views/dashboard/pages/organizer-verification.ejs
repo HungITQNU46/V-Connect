@@ -252,20 +252,25 @@
       <ol class="vol-reconcile-steps" style="margin-top:6px;">
         <li><strong>Bước 1 — Đăng ký tài khoản SePay miễn phí:</strong> Truy cập <a href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer"><strong>my.sepay.vn</strong></a>, bấm <b>Đăng ký</b> bằng email/SĐT của Ban tổ chức rồi đăng nhập.</li>
         <li><strong>Bước 2 — Liên kết tài khoản ngân hàng của tổ chức:</strong> Vào mục <b>Ngân hàng → Kết nối tài khoản ngân hàng</b>, chọn ngân hàng của bạn (MB Bank, Vietcombank, BIDV, ACB, TPBank, Techcombank, VietinBank, OCB, KienlongBank...) và liên kết đúng số tài khoản dùng nhận tiền quỹ.</li>
-        <li><strong>Bước 3 — Tạo Webhook tự động trên SePay:</strong> Vào mục <b>Webhooks → + Thêm Webhook</b> và điền:
+        <li><strong>Bước 3 — Thêm Webhook trên SePay (lần lượt qua 4 tab):</strong> Vào mục <b>Webhooks → Thêm Webhook</b> và điền đúng từng tab:
           <ul style="margin:4px 0 0 18px;padding:0;list-style:disc;">
-            <li><b>Sự kiện</b>: Chọn <code>Có tiền vào</code></li>
-            <li><b>Tài khoản ngân hàng</b>: Chọn tài khoản ngân hàng vừa liên kết ở Bước 2</li>
-            <li><b>Gọi đến URL</b>: Dán <b>Webhook URL riêng của tổ chức</b> ở mục 1 phía trên</li>
-            <li><b>Kiểu xác thực (Authentication)</b>: Chọn <code>API Key</code> và dán <b>đúng API Key</b> bạn đã lưu ở mục 2 phía trên</li>
-            <li><b>Request Content Type</b>: <code>application/json</code> → Bật trạng thái <b>Kích hoạt</b> rồi bấm <b>Lưu</b>.</li>
+            <li><b>Tab 1 · Cơ bản</b>:
+              <b>Tên webhook *</b> đặt tùy ý (VD: <code>Xác thực thanh toán</code>);
+              <b>URL nhận webhook *</b> dán đúng <b>Webhook URL riêng của tổ chức</b> ở mục 1 phía trên;
+              <b>Loại giao dịch *</b> chọn <code>Tiền vào</code>;
+              <b>Định dạng dữ liệu *</b> chọn <code>JSON (khuyến nghị) — application/json</code>;
+              khuyến nghị bật <b>Tự động gửi lại khi server trả lỗi</b> rồi bấm <b>Tiếp tục</b>.
+            </li>
+            <li><b>Tab 2 · Tài khoản</b>: Chọn <b>tài khoản ngân hàng</b> của tổ chức vừa liên kết ở Bước 2 rồi bấm <b>Tiếp tục</b>.</li>
+            <li><b>Tab 3 · Bảo mật</b>: Chọn kiểu xác thực <code>API Key</code> và dán <b>đúng chuỗi API Key</b> ở mục 2 phía trên rồi bấm <b>Tiếp tục</b>.</li>
+            <li><b>Tab 4 · Cảnh báo</b>: Giữ nguyên mặc định rồi bấm <b>Lưu / Hoàn tất</b> để kích hoạt Webhook.</li>
           </ul>
         </li>
-        <li><strong>Bước 4 — Lưu &amp; Kích hoạt:</strong> Bấm nút <b>Lưu &amp; Kích hoạt SePay</b> ngay phía trên. Khi hồ sơ KYC được Admin duyệt và bạn tạo chiến dịch tiếp sức, tiền ủng hộ sẽ chảy thẳng vào STK của tổ chức và tự động xác nhận trong 2–5 giây.</li>
+        <li><strong>Bước 4 — Lưu &amp; Kích hoạt trên V-CONNECT:</strong> Bấm nút <b>Lưu &amp; Kích hoạt SePay</b> ngay phía trên. Khi hồ sơ KYC được Admin duyệt và bạn tạo chiến dịch tiếp sức, tiền ủng hộ sẽ chảy thẳng vào STK của tổ chức và tự động xác nhận trong 2–5 giây.</li>
       </ol>
       <p class="vol-field-hint" style="margin:8px 0 0;">
         <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>
-        <b>Không bắt buộc ngay lúc xác minh:</b> Bạn có thể kết nối sau bất cứ lúc nào tại mục <b>Chiến dịch tiếp sức</b>, hoặc dùng nút <b>Đối soát sao kê CSV</b> để xác nhận hàng loạt.
+        <b>Không bắt buộc ngay lúc xác minh:</b> Bạn có thể kết nối sau bất cứ lúc nào tại mục <b>Xác minh tổ chức</b>, hoặc dùng nút <b>Đối soát sao kê CSV</b> để xác nhận hàng loạt.
       </p>
     </div>
   </div>
