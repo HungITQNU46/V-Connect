@@ -194,6 +194,7 @@ function normalizeCampaign(camp) {
   return {
     _id: data._id,
     title: data.title,
+    coverImage: data.coverImage || "",
     description: data.description || "",
     situation: data.situation || data.description || "",
     supportType: data.supportType || "both",
@@ -237,25 +238,75 @@ function normalizeCampaign(camp) {
 function normalizeDonation(contrib) {
   const data = typeof contrib.toObject === "function" ? contrib.toObject() : contrib;
   const isMoney = data.kind === "money";
+  const camp = data.campaign && typeof data.campaign === "object" ? data.campaign : null;
+  const org = data.organizer && typeof data.organizer === "object" ? data.organizer : null;
+
+  const fallbackTxCode = `${isMoney ? "VC-TX" : "VC-HV"}-${String(data._id || "").slice(-6).toUpperCase()}`;
+  const bankName = data.bankName || camp?.bankName || "";
+  const bankCode = data.bankCode || camp?.bankCode || "";
+  const accountNumber = data.accountNumber || camp?.accountNumber || "";
+  const accountName = data.accountName || camp?.accountName || "";
+
+  let deliveryStatus = data.deliveryStatus || "pending";
+  if (data.status === "confirmed") deliveryStatus = "received";
+  else if (data.status === "rejected" || data.status === "cancelled") deliveryStatus = "rejected";
+
+  const itemsList = !isMoney
+    ? (Array.isArray(data.itemsList) && data.itemsList.length
+        ? data.itemsList.map((it) => ({
+            name: it.name || "",
+            quantity: Number(it.quantity) || 1,
+            unit: it.unit || "phần",
+            condition: it.condition || data.itemCondition || "Mới 100%"
+          }))
+        : [
+            {
+              name: data.itemName || "Hiện vật tiếp sức",
+              quantity: Number(data.itemQuantity) || 1,
+              unit: data.itemUnit || "phần",
+              condition: data.itemCondition || "Mới 100%"
+            }
+          ])
+    : [];
+
   return {
     _id: data._id,
-    campaign: data.campaign
+    transactionCode: data.transactionCode || fallbackTxCode,
+    campaign: camp
       ? {
-          _id: data.campaign._id || data.campaign,
-          title: data.campaign.title || "Chiến dịch Tiếp sức",
-          receivingAddress: data.campaign.receiveAddress || "",
-          status: data.campaign.status || "active"
+          _id: camp._id || camp,
+          title: camp.title || "Chiến dịch Tiếp sức",
+          receivingAddress: camp.receiveAddress || "",
+          status: camp.status || "active",
+          bankName: camp.bankName || "",
+          bankCode: camp.bankCode || "",
+          accountNumber: camp.accountNumber || "",
+          accountName: camp.accountName || ""
         }
       : null,
+    organizerName: formatDisplayName(org?.organizationName || org?.name || ""),
     donor: data.donor,
     donorName: data.donorName,
     kind: isMoney ? "money" : "in_kind",
     amount: isMoney ? Number(data.amount) || 0 : undefined,
+    bankName: isMoney ? bankName : "",
+    bankCode: isMoney ? bankCode : "",
+    accountNumber: isMoney ? accountNumber : "",
+    accountName: isMoney ? accountName : "",
+    proofImage: data.proofImage || "",
+    itemCategory: isMoney ? "" : data.itemCategory || "Hiện vật tiếp sức",
     itemDescription: isMoney ? undefined : [data.itemName, data.itemUnit ? `(${data.itemUnit})` : ""].filter(Boolean).join(" "),
     itemName: isMoney ? undefined : data.itemName || "",
     itemUnit: isMoney ? undefined : data.itemUnit || "phần",
+    itemCondition: isMoney ? "" : data.itemCondition || "Mới 100%",
+    itemsList,
     quantity: isMoney ? undefined : Number(data.itemQuantity) || 0,
+    deliveryMethod: isMoney ? "Chuyển khoản ngân hàng" : data.deliveryMethod || "Gửi trực tiếp tại điểm tập kết",
+    deliveryStatus: isMoney ? undefined : deliveryStatus,
+    appointmentTime: isMoney ? "" : data.appointmentTime || "",
+    deliveryAddress: isMoney ? "" : data.deliveryAddress || camp?.receiveAddress || "",
     note: data.note || "",
+    organizerNote: data.organizerNote || "",
     status: data.status || "pending",
     receiptCode: data.receiptCode || "",
     reviewedAt: data.confirmedAt || null,
@@ -972,6 +1023,18 @@ module.exports = {
     const user = await User.findById(req.user._id).select("name email phone").lean();
     if (!user) throw new HttpError(404, "Không tìm thấy tài khoản.");
 
+    let safeProofImage = "";
+    if (req.body.proofImage) {
+      const rawImg = String(req.body.proofImage).trim();
+      const match = rawImg.match(/^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+      const byteLen = match ? Buffer.byteLength(match[2].replace(/\s+/g, ""), "base64") : 0;
+      if (!match || byteLen === 0 || byteLen > 1200 * 1024) {
+        throw new HttpError(400, "Ảnh đính kèm phải là PNG/JPG/WebP dung lượng tối đa 1.2MB.");
+      }
+      safeProofImage = `data:image/${match[1]};base64,${match[2].replace(/\s+/g, "")}`;
+    }
+
+    const txSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const contribData = {
       campaign: campaign._id,
       organizer: campaign.organizer,
@@ -979,42 +1042,93 @@ module.exports = {
       donorName: requiredText(user.name, "Họ tên người tiếp sức", 80),
       donorContact: user.phone || user.email || "",
       kind: isMoney ? "money" : "items",
+      transactionCode: `${isMoney ? "VC-TX" : "VC-HV"}-${new Date().getFullYear()}-${txSuffix}`,
+      proofImage: safeProofImage,
       note: optionalText(req.body.note, "Ghi chú", 300),
-      deliveryMethod: optionalText(req.body.deliveryMethod, "Phương thức", 100),
+      deliveryMethod: optionalText(req.body.deliveryMethod, "Phương thức bàn giao", 100),
       status: "pending"
     };
 
     if (isMoney) {
       contribData.amount = positiveInteger(req.body.amount, "Số tiền tiếp sức", 1000000000000, 10000);
+      contribData.bankName = campaign.bankName || "";
+      contribData.bankCode = campaign.bankCode || "";
+      contribData.accountNumber = campaign.accountNumber || "";
+      contribData.accountName = campaign.accountName || "";
+      contribData.deliveryMethod = "Chuyển khoản ngân hàng";
     } else {
-      contribData.itemName = requiredText(
-        req.body.itemDescription || req.body.itemName,
-        "Mô tả hiện vật",
-        300
-      );
-      contribData.itemQuantity = positiveInteger(
-        req.body.quantity ?? req.body.itemQuantity,
-        "Số lượng hiện vật",
-        100000,
-        1
-      );
-      contribData.itemUnit = optionalText(req.body.itemUnit, "Đơn vị", 30) || "phần";
+      const rawItems = Array.isArray(req.body.itemsList) ? req.body.itemsList : [];
+      const cleanedItems = rawItems
+        .map((it) => ({
+          name: optionalText(it?.name, "Tên món đồ", 140),
+          quantity: Math.max(1, Math.min(100000, Number.parseInt(it?.quantity, 10) || 1)),
+          unit: optionalText(it?.unit, "Đơn vị", 30) || "phần",
+          condition: optionalText(it?.condition, "Tình trạng", 60) || optionalText(req.body.itemCondition, "Tình trạng", 60) || "Mới 100%"
+        }))
+        .filter((it) => Boolean(it.name))
+        .slice(0, 20);
+
+      if (cleanedItems.length) {
+        contribData.itemsList = cleanedItems;
+        contribData.itemName = cleanedItems.map((it) => it.name).join(", ").slice(0, 300);
+        contribData.itemQuantity = cleanedItems.reduce((sum, it) => sum + it.quantity, 0);
+        contribData.itemUnit = cleanedItems.length === 1 ? cleanedItems[0].unit : "món";
+        contribData.itemCondition = cleanedItems[0].condition;
+      } else {
+        const singleName = requiredText(
+          req.body.itemDescription || req.body.itemName,
+          "Tên hiện vật",
+          300
+        );
+        const singleQty = positiveInteger(
+          req.body.quantity ?? req.body.itemQuantity,
+          "Số lượng hiện vật",
+          100000,
+          1
+        );
+        const singleUnit = optionalText(req.body.itemUnit, "Đơn vị", 30) || "phần";
+        const singleCondition = optionalText(req.body.itemCondition, "Tình trạng", 60) || "Mới 100%";
+        contribData.itemName = singleName;
+        contribData.itemQuantity = singleQty;
+        contribData.itemUnit = singleUnit;
+        contribData.itemCondition = singleCondition;
+        contribData.itemsList = [{ name: singleName, quantity: singleQty, unit: singleUnit, condition: singleCondition }];
+      }
+
+      contribData.itemCategory = optionalText(req.body.itemCategory, "Danh mục vật phẩm", 80) || "Nhu yếu phẩm & Hiện vật";
+      contribData.deliveryMethod =
+        contribData.deliveryMethod === "Ship / Chuyển phát"
+          ? "Ship / Chuyển phát"
+          : "Gửi trực tiếp tại điểm tập kết";
+      contribData.deliveryStatus =
+        contribData.deliveryMethod === "Ship / Chuyển phát" && req.body.deliveryStatus === "in_transit"
+          ? "in_transit"
+          : "pending";
+      contribData.appointmentTime = optionalText(req.body.appointmentTime, "Thời gian hẹn giao nhận", 120);
+      contribData.deliveryAddress = optionalText(req.body.deliveryAddress, "Địa điểm giao nhận", 240) || campaign.receiveAddress || "";
     }
 
     const created = await Contribution.create(contribData);
+    const populated = await Contribution.findById(created._id)
+      .populate("campaign", "title receiveAddress status bankName bankCode accountNumber accountName")
+      .populate("organizer", "organizationName name")
+      .lean();
     res.status(201).json({
-      message: "Đã gửi thông tin tiếp sức thành công. Ban tổ chức sẽ đối soát và xác nhận.",
-      donation: normalizeDonation(created)
+      message: "Đã ghi nhận lịch sử quyên góp thành công! Ban tổ chức sẽ đối soát và xác nhận.",
+      donation: normalizeDonation(populated || created)
     });
   },
 
   async listDonations(req, res) {
     const { page, limit, skip } = pageOptions(req.query);
     const filter = { donor: req.user._id };
+    if (req.query.kind === "money") filter.kind = "money";
+    else if (req.query.kind === "in_kind" || req.query.kind === "items") filter.kind = "items";
 
     const [rawDonations, total] = await Promise.all([
       Contribution.find(filter)
-        .populate("campaign", "title receiveAddress status")
+        .populate("campaign", "title receiveAddress status bankName bankCode accountNumber accountName")
+        .populate("organizer", "organizationName name")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -1104,7 +1218,8 @@ module.exports = {
         .sort({ createdAt: -1 })
         .lean(),
       Contribution.find({ donor: volunteerId })
-        .populate("campaign", "title receiveAddress status")
+        .populate("campaign", "title receiveAddress status bankName bankCode accountNumber accountName")
+        .populate("organizer", "organizationName name")
         .sort({ createdAt: -1 })
         .lean(),
       User.findById(volunteerId).select("volunteerProfile.verifiedSkills skills").lean()

@@ -99,6 +99,7 @@ const orgSeg = {
   supContrib: seg("org:supContrib"),
   supConfirm: seg("org:supConfirm"),
   supReject: seg("org:supReject"),
+  supProof: seg("org:supProof"),
   supDisburse: seg("org:supDisburse"),
   supQr: seg("org:supQr"),
 
@@ -214,6 +215,7 @@ const paths = {
     supportContributions: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supContrib}`,
     supportContributionConfirm: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supConfirm}/${encodeURIComponent(id)}`,
     supportContributionReject: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supReject}/${encodeURIComponent(id)}`,
+    supportContributionProof: (id) => `${mount.organizer}/${orgSeg.support}/${orgSeg.supProof}/${encodeURIComponent(id)}`,
     supportDisbursements: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supDisburse}`,
     supportQr: (id) => `${mount.organizer}/${orgSeg.support}/${encodeURIComponent(id)}/${orgSeg.supQr}`,
 

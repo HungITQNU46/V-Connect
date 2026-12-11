@@ -76,6 +76,7 @@ organizer.post(`/${o.support}/:id/${o.supDelete}`, organizerController.deleteSup
 organizer.post(`/${o.support}/:id/${o.supContrib}`, organizerController.addContribution);
 organizer.post(`/${o.support}/${o.supConfirm}/:contributionId`, organizerController.confirmContribution);
 organizer.post(`/${o.support}/${o.supReject}/:contributionId`, organizerController.rejectContribution);
+organizer.get(`/${o.support}/${o.supProof}/:contributionId`, organizerController.viewContributionProof);
 organizer.post(`/${o.support}/:id/${o.supDisburse}`, organizerController.addDisbursement);
 organizer.get(`/${o.support}/:id/${o.supQr}`, organizerController.supportQr);
 

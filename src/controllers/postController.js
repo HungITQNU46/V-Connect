@@ -148,6 +148,7 @@ module.exports = {
         return {
           id: String(camp._id),
           title: camp.title,
+          coverImage: camp.coverImage || "",
           orgName: camp.organizer?.organizationName || camp.organizer?.name || "Ban tổ chức V-CONNECT",
           supportType: camp.supportType || "both",
           daysLeft,

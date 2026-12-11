@@ -26,6 +26,7 @@ const supportCampaignSchema = new mongoose.Schema(
   {
     organizer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     title: { type: String, required: true, trim: true },
+    coverImage: { type: String, default: "" },
     description: { type: String, trim: true, default: "" },
     situation: { type: String, trim: true, default: "" },
     supportType: {

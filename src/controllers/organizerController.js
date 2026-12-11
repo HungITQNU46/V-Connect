@@ -1389,6 +1389,10 @@ module.exports = {
       const accountNumber = vietqr.sanitizeAccountNumber(req.body.accountNumber);
       const receiveAddress = String(req.body.receiveAddress || "").trim().slice(0, 220);
       const neededItems = parseNeededItemsFromBody(req.body);
+      const coverCheck = validateDataImage(req.body.coverImage);
+      if (!coverCheck.ok) {
+        return redirectWithFlash(res, `${paths.organizer.support}?new=1`, "error", "Ảnh bìa chiến dịch không hợp lệ hoặc vượt quá 1MB.");
+      }
 
       if (!title || !deadline) {
         return redirectWithFlash(res, `${paths.organizer.support}?new=1`, "error", "Vui lòng nhập tên chiến dịch và thời hạn tiếp nhận.");
@@ -1400,6 +1404,7 @@ module.exports = {
       const createdCampaign = await SupportCampaign.create({
         organizer: req.user._id,
         title,
+        coverImage: coverCheck.value,
         description,
         situation,
         supportType,
@@ -1444,11 +1449,18 @@ module.exports = {
 
       const title = String(req.body.title || "").trim().slice(0, 160);
       const deadline = parseDateInput(req.body.deadline, campaign.deadline);
+      const coverCheck = validateDataImage(req.body.coverImage);
+      if (!coverCheck.ok) {
+        return redirectWithFlash(res, `${paths.organizer.support}?edit=${id}`, "error", "Ảnh bìa chiến dịch không hợp lệ hoặc vượt quá 1MB.");
+      }
       if (!title || !deadline) {
         return redirectWithFlash(res, `${paths.organizer.support}?edit=${id}`, "error", "Vui lòng nhập tên chiến dịch và thời hạn hợp lệ.");
       }
 
       campaign.title = title;
+      if (req.body.coverImage !== undefined) {
+        campaign.coverImage = coverCheck.value;
+      }
       campaign.description = String(req.body.description || "").trim().slice(0, 2000);
       campaign.situation = String(req.body.situation || "").trim().slice(0, 1000);
       campaign.supportType = ["both", "money", "items"].includes(req.body.supportType)
@@ -1608,7 +1620,11 @@ module.exports = {
       }
 
       contribution.status = "confirmed";
+      contribution.deliveryStatus = "received";
       contribution.confirmedAt = new Date();
+      if (req.body && req.body.organizerNote) {
+        contribution.organizerNote = String(req.body.organizerNote).trim().slice(0, 300);
+      }
       if (!contribution.receiptCode) {
         const year = new Date().getFullYear();
         contribution.receiptCode = `VC-RCP-${year}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
@@ -1654,6 +1670,10 @@ module.exports = {
       }
 
       contribution.status = "rejected";
+      contribution.deliveryStatus = "rejected";
+      if (req.body && req.body.organizerNote) {
+        contribution.organizerNote = String(req.body.organizerNote).trim().slice(0, 300);
+      }
       await contribution.save();
       await recalculateCampaignProgress(contribution.campaign?._id || contribution.campaign);
 
@@ -1671,8 +1691,36 @@ module.exports = {
         res,
         `${paths.organizer.support}?campaignId=${contribution.campaign?._id || contribution.campaign}`,
         "success",
-        `Đã đánh dấu chưa xác nhận cho khoản đóng góp của "${contribution.donorName}".`
+        `Đã từ chối khoản đóng góp của "${contribution.donorName}".`
       );
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async viewContributionProof(req, res, next) {
+    try {
+      const { contributionId } = req.params;
+      if (!isValidId(contributionId)) {
+        return res.status(404).type("text/plain").send("Không tìm thấy ảnh minh chứng.");
+      }
+      const contribution = await Contribution.findOne({
+        _id: contributionId,
+        organizer: req.user._id
+      })
+        .select("proofImage kind transactionCode")
+        .lean();
+      if (!contribution || !contribution.proofImage) {
+        return res.status(404).type("text/plain").send("Bản ghi đóng góp này chưa có ảnh đính kèm.");
+      }
+      const match = String(contribution.proofImage).match(/^data:(image\/(?:png|jpe?g|webp));base64,(.+)$/i);
+      if (!match) {
+        return res.status(400).type("text/plain").send("Định dạng ảnh minh chứng không hợp lệ.");
+      }
+      const buf = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
+      res.setHeader("Content-Type", match[1]);
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.send(buf);
     } catch (error) {
       next(error);
     }

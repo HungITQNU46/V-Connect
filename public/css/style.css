@@ -9450,3 +9450,672 @@ html[data-theme="dark"] .vol-notif-code-pill {
   border-color: rgba(52, 211, 153, 0.35);
   color: #6ee7b7;
 }
+
+
+/* =========================================================================
+   DONATION HISTORY (MONEY & IN-KIND SEPARATE TABLES + DETAIL MODAL)
+   ========================================================================= */
+.vol-donation-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.vol-dh-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e6efea;
+}
+
+.vol-dh-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f1f6f3;
+  border: 1px solid #deebe4;
+}
+
+.vol-dh-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #4f665b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vol-dh-mode-tab svg {
+  width: 15px;
+  height: 15px;
+}
+
+.vol-dh-mode-tab em {
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+
+.vol-dh-mode-tab.is-active {
+  background: #ffffff;
+  color: #047857;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.vol-dh-mode-tab.is-active em {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.vol-dh-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 360px;
+  justify-content: flex-end;
+}
+
+.vol-dh-filters .vol-toolbar-search,
+.vol-dh-filters .vol-toolbar-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d5e3db;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #324a3e;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vol-dh-filters .vol-toolbar-search:focus-within,
+.vol-dh-filters .vol-toolbar-select:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.vol-dh-filters .vol-toolbar-search {
+  flex: 1 1 240px;
+  max-width: 340px;
+  min-width: 200px;
+}
+
+.vol-dh-filters .vol-toolbar-select {
+  flex: 0 0 auto;
+  min-width: 190px;
+}
+
+.vol-dh-filters .vol-toolbar-search svg,
+.vol-dh-filters .vol-toolbar-select svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: #6b8276;
+}
+
+.vol-dh-filters .vol-toolbar-search input,
+.vol-dh-filters .vol-toolbar-select select {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #162e23;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.vol-dh-filters .vol-toolbar-select select {
+  cursor: pointer;
+  padding-right: 4px;
+}
+
+.vol-dh-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+.vol-dh-table th {
+  padding: 13px 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.vol-dh-table td {
+  padding: 16px 16px;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.vol-dh-amount {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: #047857;
+}
+
+.vol-dh-date {
+  font-size: 12.5px;
+  color: #455c51;
+  white-space: nowrap;
+}
+
+.vol-dh-bank,
+.vol-dh-campaign,
+.vol-dh-item-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #162e23;
+  line-height: 1.4;
+}
+
+.vol-dh-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #61786d;
+}
+
+.vol-dh-cat-pill {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vol-dh-delivery-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.vol-dh-delivery-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #2f483c;
+}
+
+.vol-dh-delivery-method svg {
+  width: 14px;
+  height: 14px;
+  color: #059669;
+  flex: 0 0 auto;
+}
+
+.vol-donation-detail-dialog {
+  width: min(640px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid #d9e6df;
+  border-radius: 22px;
+}
+
+.vol-dh-modal-body {
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+}
+
+.vol-dh-modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vol-dh-subtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.vol-dh-subtable th,
+.vol-dh-subtable td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e6efea;
+  text-align: left;
+}
+
+.vol-dh-subtable th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5e7469;
+  background: #f6faf8;
+}
+
+.vol-dh-proof-box img {
+  margin-top: 8px;
+  max-height: 240px;
+  border-radius: 12px;
+  border: 1px solid #d7e5dd;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* Multi-item rows inside Support Donation Dialog */
+.vol-donation-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  color: #193226;
+}
+
+.vol-donation-items-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.vol-donation-item-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.8fr) 72px 86px 132px 36px;
+  gap: 6px;
+  align-items: center;
+}
+
+.vol-donation-item-row input,
+.vol-donation-item-row select {
+  height: 38px;
+  padding: 0 9px;
+  border: 1px solid #d5e3db;
+  border-radius: 9px;
+  font-size: 12.5px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Dark Mode for Donation History */
+html[data-theme="dark"] .vol-dh-toolbar {
+  border-bottom-color: #22332c;
+}
+
+html[data-theme="dark"] .vol-dh-filters .vol-toolbar-search,
+html[data-theme="dark"] .vol-dh-filters .vol-toolbar-select {
+  background: #101915;
+  border-color: #293e35;
+  color: #e6f0eb;
+}
+
+html[data-theme="dark"] .vol-dh-filters .vol-toolbar-search input,
+html[data-theme="dark"] .vol-dh-filters .vol-toolbar-select select {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-dh-filters .vol-toolbar-select select option {
+  background: #131d19;
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-dh-mode-tabs {
+  background: #0e1613;
+  border-color: #22332c;
+}
+
+html[data-theme="dark"] .vol-dh-mode-tab {
+  color: #93aba0;
+}
+
+html[data-theme="dark"] .vol-dh-mode-tab.is-active {
+  background: #1b2c24;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-dh-mode-tab.is-active em {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-dh-amount {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-dh-bank,
+html[data-theme="dark"] .vol-dh-campaign,
+html[data-theme="dark"] .vol-dh-item-title,
+html[data-theme="dark"] .vol-donation-items-head {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-dh-date,
+html[data-theme="dark"] .vol-dh-sub,
+html[data-theme="dark"] .vol-dh-delivery-method {
+  color: #9cb3a8;
+}
+
+html[data-theme="dark"] .vol-dh-cat-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .vol-donation-detail-dialog {
+  background: #131d19;
+  border-color: #24372f;
+}
+
+html[data-theme="dark"] .vol-dh-subtable th {
+  background: #16221d;
+  color: #93aba0;
+  border-bottom-color: #23342d;
+}
+
+html[data-theme="dark"] .vol-dh-subtable td {
+  border-bottom-color: #20312a;
+}
+
+html[data-theme="dark"] .vol-donation-item-row input,
+html[data-theme="dark"] .vol-donation-item-row select {
+  background: #101915;
+  border-color: #2a3e35;
+  color: #eef5f1;
+}
+
+@media (max-width: 980px) {
+  .vol-donation-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vol-donation-item-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+
+/* =========================================================================
+   SUPPORT DONATION MODAL: 2-CHOICE PROGRESSIVE FLOW (MONEY VS IN-KIND)
+   ========================================================================= */
+.vol-support-modal-form {
+  display: grid;
+  gap: 16px;
+}
+
+.vol-support-desc-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f6faf8;
+  border: 1px solid #e2ede7;
+}
+
+.vol-support-desc-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #2f463b;
+  white-space: pre-line;
+}
+
+.vol-support-modal-progress {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed #d6e4dc;
+}
+
+.vol-support-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vol-support-choice-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1.5px solid #d5e4dc;
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+
+.vol-support-choice-card:hover {
+  border-color: #10b981;
+  background: #f4fcf8;
+  transform: translateY(-1px);
+}
+
+.vol-support-choice-card.is-selected {
+  border-color: #059669;
+  background: #ecfdf5;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.vol-support-choice-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.vol-support-choice-icon.is-money {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.vol-support-choice-icon.is-goods {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.vol-support-choice-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.vol-support-choice-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.vol-support-choice-copy strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #132c21;
+}
+
+.vol-support-choice-copy small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #5b7267;
+}
+
+.vol-support-choice-arrow {
+  color: #7c9489;
+  flex: 0 0 auto;
+}
+
+.vol-support-choice-card.is-selected .vol-support-choice-arrow {
+  color: #059669;
+}
+
+.vol-support-form-body,
+.vol-support-branch {
+  display: grid;
+  gap: 14px;
+}
+
+.vol-support-form-body {
+  padding-top: 14px;
+  border-top: 1px solid #e2ede7;
+}
+
+.vol-support-address-pill {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: #f3fbf7;
+  border: 1px solid #d2e8dc;
+  font-size: 13px;
+  color: #214032;
+}
+
+.vol-support-address-pill svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #059669;
+}
+
+.vol-sup-field {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1f392d;
+}
+
+.vol-sup-field > span {
+  display: block;
+}
+
+.vol-sup-field input:not([type="hidden"]):not([type="file"]),
+.vol-sup-field select {
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid #d5e3db;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #162e23;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vol-sup-field input:focus,
+.vol-sup-field select:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.vol-sup-upload-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dark mode for 2-choice support modal */
+html[data-theme="dark"] .vol-support-desc-box {
+  background: #16231d;
+  border-color: #253a31;
+}
+
+html[data-theme="dark"] .vol-support-desc-text {
+  color: #d0e1d8;
+}
+
+html[data-theme="dark"] .vol-support-modal-progress,
+html[data-theme="dark"] .vol-support-form-body {
+  border-color: #243830;
+}
+
+html[data-theme="dark"] .vol-support-choice-card {
+  background: #15211c;
+  border-color: #283d34;
+}
+
+html[data-theme="dark"] .vol-support-choice-card:hover {
+  background: #1a2a23;
+  border-color: #10b981;
+}
+
+html[data-theme="dark"] .vol-support-choice-card.is-selected {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: #34d399;
+}
+
+html[data-theme="dark"] .vol-support-choice-copy strong,
+html[data-theme="dark"] .vol-sup-field {
+  color: #eef5f1;
+}
+
+html[data-theme="dark"] .vol-support-choice-copy small {
+  color: #9bb2a7;
+}
+
+html[data-theme="dark"] .vol-support-address-pill {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #d0e4da;
+}
+
+html[data-theme="dark"] .vol-sup-field input:not([type="hidden"]):not([type="file"]),
+html[data-theme="dark"] .vol-sup-field select {
+  background: #101915;
+  border-color: #2a3e35;
+  color: #eef5f1;
+}
+
+@media (max-width: 640px) {
+  .vol-support-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.vol-campaign-cover {
+  margin: -22px -22px 14px -22px;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  max-height: 168px;
+}
+
+.vol-campaign-cover img {
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  display: block;
+}
+
+.vol-campaign-card > p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

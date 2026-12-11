@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261211h">
+  <link rel="stylesheet" href="/css/style.css?v=20261211p">
 </head>
 <body class="volunteer-page" data-attendance-qr-base="<%= paths.volunteer.attendanceQrBase %>" data-donation-qr-base="<%= paths.volunteer.donationQrBase %>">
   <%
@@ -70,6 +70,7 @@
         <a class="is-current" href="#hoat-dong" data-function-link="hoat-dong"><i data-lucide="search"></i>Tìm hoạt động</a>
         <a href="#lich-tham-gia" data-function-link="lich-tham-gia"><i data-lucide="calendar-days"></i>Lịch tham gia</a>
         <a href="#tiep-suc" data-function-link="tiep-suc"><i data-lucide="heart-handshake"></i>Tiếp sức yêu thương</a>
+        <a href="#lich-su-quyen-gop" data-function-link="lich-su-quyen-gop"><i data-lucide="receipt-text"></i>Lịch sử quyên góp</a>
         <a href="#hanh-trinh" data-function-link="hanh-trinh"><i data-lucide="route"></i>Hành trình của tôi</a>
       </nav>
       <div class="vol-sidebar-card">
@@ -120,8 +121,112 @@
       <section id="tiep-suc" class="vol-section vol-function-view" hidden>
         <div class="vol-section-heading">
           <div><span class="vol-section-kicker">Cho đi là còn mãi</span><h2>Tiếp sức yêu thương</h2><p>Theo dõi tiến độ gây quỹ và lựa chọn cách bạn muốn sẻ chia.</p></div>
+          <a class="vol-button vol-button-muted" href="#lich-su-quyen-gop" data-function-link="lich-su-quyen-gop">
+            <i data-lucide="receipt-text"></i>Lịch sử quyên góp
+          </a>
         </div>
         <div id="campaign-grid" class="vol-campaign-grid"></div>
+      </section>
+
+      <section id="lich-su-quyen-gop" class="vol-section vol-function-view" hidden>
+        <div class="vol-section-heading">
+          <div>
+            <span class="vol-section-kicker">Minh bạch &amp; đối soát</span>
+            <h2>Lịch sử quyên góp</h2>
+            <p>Theo dõi chi tiết toàn bộ giao dịch quyên góp tiền và đăng ký ủng hộ hiện vật gắn với tài khoản của bạn.</p>
+          </div>
+          <a class="vol-button vol-button-primary" href="#tiep-suc" data-function-link="tiep-suc">
+            <i data-lucide="heart-handshake"></i>Tiếp sức thêm
+          </a>
+        </div>
+
+        <div class="vol-donation-kpi-grid" aria-label="Thống kê lịch sử quyên góp">
+          <article class="vol-support-stat">
+            <span class="vol-support-stat-icon is-money"><i data-lucide="badge-dollar-sign"></i></span>
+            <div><small>Tổng tiền đã quyên góp</small><strong id="dh-stat-money-total" class="vol-num-tabular">0đ</strong></div>
+          </article>
+          <article class="vol-support-stat">
+            <span class="vol-support-stat-icon is-count"><i data-lucide="landmark"></i></span>
+            <div><small>Lượt quyên góp tiền</small><strong id="dh-stat-money-count" class="vol-num-tabular">0 giao dịch</strong></div>
+          </article>
+          <article class="vol-support-stat">
+            <span class="vol-support-stat-icon is-goods"><i data-lucide="package-check"></i></span>
+            <div><small>Lượt quyên góp hiện vật</small><strong id="dh-stat-items-count" class="vol-num-tabular">0 lượt</strong></div>
+          </article>
+        </div>
+
+        <div class="vol-panel vol-panel-table vol-donation-history-panel">
+          <div class="vol-dh-toolbar">
+            <div class="vol-dh-mode-tabs" role="tablist" aria-label="Bộ lọc hình thức quyên góp">
+              <button type="button" class="vol-dh-mode-tab is-active" role="tab" aria-selected="true" data-donation-mode="money">
+                <i data-lucide="banknote"></i>
+                <span>Quyên góp Tiền</span>
+                <em id="dh-tab-money-badge" class="vol-num-tabular">0</em>
+              </button>
+              <button type="button" class="vol-dh-mode-tab" role="tab" aria-selected="false" data-donation-mode="in_kind">
+                <i data-lucide="package"></i>
+                <span>Quyên góp Hiện vật</span>
+                <em id="dh-tab-items-badge" class="vol-num-tabular">0</em>
+              </button>
+            </div>
+
+            <div class="vol-dh-filters">
+              <label class="vol-toolbar-search">
+                <i data-lucide="search"></i>
+                <input id="donation-history-search" type="search" placeholder="Tìm theo tên quỹ, mã giao dịch, hiện vật..." aria-label="Tìm lịch sử quyên góp">
+              </label>
+              <label class="vol-toolbar-select">
+                <i data-lucide="list-filter"></i>
+                <select id="donation-history-status" aria-label="Lọc trạng thái quyên góp">
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="pending">Chờ xác nhận</option>
+                  <option value="in_transit">Đang vận chuyển</option>
+                  <option value="confirmed">Đã xác nhận</option>
+                  <option value="rejected">Từ chối</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Bảng 1: Lịch sử quyên góp Tiền -->
+          <div id="donation-money-panel" class="vol-table-wrap">
+            <table class="vol-dh-table vol-dh-money-table">
+              <thead>
+                <tr>
+                  <th>Số tiền đã quyên góp</th>
+                  <th>Ngày quyên góp</th>
+                  <th>Giờ quyên góp</th>
+                  <th>Số tài khoản &amp; Ngân hàng</th>
+                  <th>Tên quỹ / Chiến dịch</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="donation-money-tbody"></tbody>
+            </table>
+          </div>
+
+          <!-- Bảng 2: Lịch sử quyên góp Hiện vật -->
+          <div id="donation-items-panel" class="vol-table-wrap" hidden>
+            <table class="vol-dh-table vol-dh-items-table">
+              <thead>
+                <tr>
+                  <th>Tên hiện vật / Danh mục</th>
+                  <th>Ngày đăng ký</th>
+                  <th>Giờ đăng ký</th>
+                  <th>Tên quỹ / Chiến dịch tiếp nhận</th>
+                  <th>Phương thức &amp; Trạng thái tiếp nhận</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="donation-items-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="vol-table-footer">
+            <span id="donation-history-summary" class="vol-table-summary vol-num-tabular">Hiển thị <strong>0</strong> giao dịch</span>
+          </div>
+        </div>
       </section>
 
       <section id="hanh-trinh" class="vol-journey-page vol-function-view" hidden>
@@ -220,6 +325,7 @@
 
   <dialog id="activity-dialog" class="vol-dialog"></dialog>
   <dialog id="support-dialog" class="vol-dialog"></dialog>
+  <dialog id="donation-detail-dialog" class="vol-dialog vol-donation-detail-dialog"></dialog>
   <dialog id="certificate-dialog" class="vol-dialog"></dialog>
 
   <dialog id="qr-scanner-dialog" class="vol-dialog vol-qr-scanner-dialog" aria-labelledby="qr-scanner-title">
@@ -277,7 +383,7 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="/js/volunteer-dashboard.js?v=20261211f" defer></script>
+  <script src="/js/volunteer-dashboard.js?v=20261211o" defer></script>
   <script src="/js/theme.js?v=20261210k" defer></script>
 </body>
 </html>

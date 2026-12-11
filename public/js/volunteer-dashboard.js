@@ -31,8 +31,11 @@
     "hoat-dong",
     "lich-tham-gia",
     "tiep-suc",
+    "lich-su-quyen-gop",
     "hanh-trinh"
   ];
+
+  let donationHistoryMode = "money";
 
   const statusLabels = {
     pending: "Chờ duyệt",
@@ -1531,6 +1534,19 @@
   // 7. CAMPAIGNS AND DONATIONS
   // ==========================================
 
+  function formatCampaignProgress(raised, target) {
+    const r = Number(raised) || 0;
+    const t = Number(target) || 0;
+    if (t <= 0 || r <= 0) return { label: "0%", width: 0 };
+    const raw = Math.min(100, (r / t) * 100);
+    let label;
+    if (raw < 0.01) label = "< 0.01%";
+    else if (raw < 1) label = `${raw.toFixed(2).replace(/\.?0+$/, "")}%`;
+    else if (raw < 10) label = `${raw.toFixed(1).replace(/\.0$/, "")}%`;
+    else label = `${Math.round(raw)}%`;
+    return { label, width: Math.max(1.5, raw) };
+  }
+
   function renderCampaigns() {
     const grid = document.getElementById("campaign-grid");
     if (!grid) return;
@@ -1542,15 +1558,18 @@
     }
 
     grid.innerHTML = state.campaigns.map(campaign => {
-      const pct = campaign.target > 0
-        ? Math.min(100, Math.round((campaign.raised / campaign.target) * 100))
-        : 0;
+      const prog = formatCampaignProgress(campaign.raised, campaign.target);
       const raisedLabel = campaign.target > 0
-        ? `${formatMoney(campaign.raised)} (${pct}%)`
+        ? `${formatMoney(campaign.raised)} (${prog.label})`
         : "Kêu gọi hiện vật";
 
+      const coverHtml = campaign.coverImage
+        ? `<div class="vol-activity-cover vol-campaign-cover"><img src="${escapeHtml(campaign.coverImage)}" alt="Ảnh bìa ${escapeHtml(campaign.title)}" loading="lazy"></div>`
+        : "";
+
       return `
-      <article class="vol-campaign-card">
+      <article class="vol-campaign-card${campaign.coverImage ? " has-cover" : ""}">
+        ${coverHtml}
         <div class="vol-campaign-top">
           <span class="vol-campaign-icon ${escapeHtml(campaign.tone)}">
             <i data-lucide="${escapeHtml(campaign.icon)}"></i>
@@ -1572,7 +1591,7 @@
         </div>
 
         <div class="vol-progress-track">
-          <span style="width:${pct}%"></span>
+          <span style="width:${prog.width}%"></span>
         </div>
 
         <div class="vol-card-actions">
@@ -1604,30 +1623,27 @@
       const dialog = document.getElementById("support-dialog");
       const allowMoney = campaign.supportType !== "items";
       const allowItems = campaign.supportType !== "money";
-      const defaultKind = allowMoney ? "money" : "in_kind";
-      const pct = campaign.targetAmount > 0
-        ? Math.min(100, Math.round(((campaign.raisedAmount || 0) / campaign.targetAmount) * 100))
-        : 0;
+      const prog = formatCampaignProgress(campaign.raisedAmount || 0, campaign.targetAmount || 0);
 
       const bankHtml = (campaign.bankName || campaign.accountNumber)
         ? `
-          <div class="vol-detail-section vol-qr-inline" style="margin:10px 0;">
+          <div class="vol-detail-section vol-qr-inline" style="margin:0;">
             ${campaign.hasBankQr && campaign.qrUrl ? `
               <div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;">
-                <img id="support-vietqr-img" data-qr-base="${escapeHtml(campaign.qrUrl)}" src="${escapeHtml(campaign.qrUrl)}" alt="Mã VietQR ủng hộ" style="width:196px;height:196px;border-radius:12px;border:1px solid #d7e5dd;background:#fff;padding:6px;image-rendering:pixelated;">
+                <img id="support-vietqr-img" data-qr-base="${escapeHtml(campaign.qrUrl)}" src="${escapeHtml(campaign.qrUrl)}" alt="Mã VietQR ủng hộ" style="width:186px;height:186px;border-radius:12px;border:1px solid #d7e5dd;background:#fff;padding:6px;image-rendering:pixelated;">
                 <a id="support-vietqr-download" class="vol-mini-btn" href="${escapeHtml(campaign.qrUrl)}" download="vietqr-vconnect-${escapeHtml(campaign.id)}.png" style="width:100%;justify-content:center;">
                   <i data-lucide="download"></i>Tải ảnh QR
                 </a>
               </div>
             ` : ""}
-            <div>
+            <div style="min-width:0;flex:1;">
               ${campaign.hasBankQr ? '<span class="vol-status-chip is-open" style="margin-bottom:6px;display:inline-flex;">VietQR NAPAS 247</span>' : ""}
               <strong>Thông tin chuyển khoản ngân hàng</strong>
-              <p style="margin:4px 0;">${escapeHtml(campaign.bankName || "")}${campaign.bankCode ? ` (${escapeHtml(campaign.bankCode)})` : ""} · STK: <b>${escapeHtml(campaign.accountNumber || "—")}</b>
+              <p style="margin:6px 0 4px;">${escapeHtml(campaign.bankName || "")}${campaign.bankCode ? ` (${escapeHtml(campaign.bankCode)})` : ""} · STK: <b class="vol-num-tabular">${escapeHtml(campaign.accountNumber || "—")}</b>
                 ${campaign.accountNumber ? `<button type="button" class="vol-mini-btn" data-copy-text="${escapeHtml(campaign.accountNumber)}" style="margin-left:6px;">Sao chép STK</button>` : ""}
               </p>
               <p style="margin:0 0 4px;">Chủ TK: <b>${escapeHtml(campaign.accountName || "—")}</b></p>
-              ${campaign.transferNote ? `<p style="margin:0;font-size:12px;">Nội dung CK: <b>${escapeHtml(campaign.transferNote)}</b></p>` : ""}
+              ${campaign.transferNote ? `<p style="margin:0;font-size:12.5px;">Nội dung CK: <b>${escapeHtml(campaign.transferNote)}</b></p>` : ""}
             </div>
           </div>
         `
@@ -1635,10 +1651,10 @@
 
       const itemsHtml = (campaign.neededItems || []).length
         ? `
-          <div class="vol-detail-section">
+          <div class="vol-detail-section" style="margin:0;">
             <strong>Hiện vật đang cần tiếp nhận</strong>
             <ul>
-              ${campaign.neededItems.map(it => `<li>${escapeHtml(it.name)}: <b>${it.receivedQty || 0}/${it.targetQty} ${escapeHtml(it.unit || "phần")}</b></li>`).join("")}
+              ${campaign.neededItems.map(it => `<li>${escapeHtml(it.name)}: <b class="vol-num-tabular">${it.receivedQty || 0}/${it.targetQty} ${escapeHtml(it.unit || "phần")}</b></li>`).join("")}
             </ul>
           </div>
         `
@@ -1646,7 +1662,7 @@
 
       const transparencyHtml = (campaign.transparency || []).length
         ? `
-          <div class="vol-detail-section">
+          <div class="vol-detail-section" style="margin:0;">
             <strong>Sao kê &amp; giải ngân minh bạch (${campaign.transparency.length} đợt)</strong>
             <ul>
               ${campaign.transparency.slice(0, 4).map(t => `
@@ -1662,13 +1678,10 @@
         : "";
 
       dialog.innerHTML = `
-        <form id="support-form" class="vol-dialog-form">
+        <form id="support-form" class="vol-dialog-form vol-support-modal-form" novalidate>
           <div class="vol-dialog-heading">
             <div>
-              <span class="vol-section-kicker">
-                TIẾP SỨC YÊU THƯƠNG
-              </span>
-
+              <span class="vol-section-kicker">TIẾP SỨC YÊU THƯƠNG</span>
               <h2>${escapeHtml(campaign.title)}</h2>
             </div>
 
@@ -1680,55 +1693,145 @@
             </button>
           </div>
 
-          <p>${escapeHtml(campaign.description || "")}</p>
-          ${campaign.targetAmount > 0 ? `<p><strong>Tiến độ gây quỹ:</strong> ${escapeHtml(formatMoney(campaign.raisedAmount || 0))} / ${escapeHtml(formatMoney(campaign.targetAmount))} (${pct}%)</p>` : ""}
+          <div class="vol-support-desc-box">
+            ${campaign.coverImage ? `<img src="${escapeHtml(campaign.coverImage)}" alt="Ảnh bìa ${escapeHtml(campaign.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;">` : ""}
+            <p class="vol-support-desc-text">${escapeHtml(campaign.description || "")}</p>
+            ${campaign.targetAmount > 0 ? `
+              <div class="vol-support-modal-progress">
+                <div class="vol-progress-label">
+                  <span>Tiến độ gây quỹ</span>
+                  <strong class="vol-num-tabular">${escapeHtml(formatMoney(campaign.raisedAmount || 0))} / ${escapeHtml(formatMoney(campaign.targetAmount))} (${prog.label})</strong>
+                </div>
+                <div class="vol-progress-track"><span style="width:${prog.width}%"></span></div>
+              </div>
+            ` : ""}
+          </div>
 
-          ${
-            campaign.receivingAddress
-              ? `<p><strong>Địa chỉ tiếp nhận hiện vật:</strong> ${escapeHtml(campaign.receivingAddress)}</p>`
-              : ""
-          }
-
-          ${bankHtml}
-          ${itemsHtml}
           ${transparencyHtml}
 
-          <label>Hình thức đóng góp
-            <select name="kind" id="support-kind" required>
-              ${allowMoney ? `<option value="money" ${defaultKind === "money" ? "selected" : ""}>Ủng hộ tiền</option>` : ""}
-              ${allowItems ? `<option value="in_kind" ${defaultKind === "in_kind" ? "selected" : ""}>Ủng hộ hiện vật</option>` : ""}
-            </select>
-          </label>
-
-          <div id="support-money-field" ${defaultKind !== "money" ? "hidden" : ""}>
-            <label>Số tiền (VNĐ)
-              <input name="amount"
-                type="number"
-                min="10000"
-                step="1000"
-                placeholder="Ví dụ: 50000">
-            </label>
+          <div class="vol-support-choice-section">
+            <span class="vol-section-kicker" style="margin-bottom:6px;display:block;">Chọn hình thức quyên góp</span>
+            <input type="hidden" name="kind" id="support-kind" value="">
+            <div class="vol-support-choice-grid" role="group" aria-label="Chọn hình thức quyên góp">
+              ${allowMoney ? `
+                <button type="button" class="vol-support-choice-card" data-select-support-kind="money" aria-pressed="false">
+                  <span class="vol-support-choice-icon is-money"><i data-lucide="banknote"></i></span>
+                  <span class="vol-support-choice-copy">
+                    <strong>Quyên góp Tiền</strong>
+                    <small>Chuyển khoản VietQR nhanh chóng &amp; lưu biên lai</small>
+                  </span>
+                  <span class="vol-support-choice-arrow"><i data-lucide="chevron-right"></i></span>
+                </button>
+              ` : ""}
+              ${allowItems ? `
+                <button type="button" class="vol-support-choice-card" data-select-support-kind="in_kind" aria-pressed="false">
+                  <span class="vol-support-choice-icon is-goods"><i data-lucide="package-open"></i></span>
+                  <span class="vol-support-choice-copy">
+                    <strong>Quyên góp Hiện vật</strong>
+                    <small>Đăng ký gửi áo ấm, sách vở, nhu yếu phẩm</small>
+                  </span>
+                  <span class="vol-support-choice-arrow"><i data-lucide="chevron-right"></i></span>
+                </button>
+              ` : ""}
+            </div>
           </div>
 
-          <div id="support-goods-field" ${defaultKind !== "in_kind" ? "hidden" : ""}>
-            <label>Tên hiện vật
-              <input name="itemDescription"
-                maxlength="300"
-                placeholder="Ví dụ: Sách vở, quần áo, mì gói...">
-            </label>
+          <div id="support-form-body" class="vol-support-form-body" hidden>
+            <!-- Nhánh 1: Form Thanh toán Tiền -->
+            <div id="support-money-field" class="vol-support-branch" hidden>
+              ${bankHtml}
+              <label class="vol-sup-field">
+                <span>Số tiền quyên góp (VNĐ) *</span>
+                <input name="amount"
+                  type="number"
+                  min="10000"
+                  step="1000"
+                  placeholder="Ví dụ: 50000 (tối thiểu 10.000đ)">
+              </label>
+            </div>
 
-            <label>Số lượng
-              <input name="quantity"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="Nhập số lượng">
+            <!-- Nhánh 2: Form Quyên góp Hiện vật -->
+            <div id="support-goods-field" class="vol-support-branch" hidden>
+              ${itemsHtml}
+              ${
+                campaign.receivingAddress
+                  ? `<div class="vol-support-address-pill"><i data-lucide="map-pin"></i><span><strong>Địa chỉ tiếp nhận:</strong> ${escapeHtml(campaign.receivingAddress)}</span></div>`
+                  : ""
+              }
+              <div class="vol-form-grid">
+                <label class="vol-sup-field">
+                  <span>Danh mục vật phẩm</span>
+                  <select name="itemCategory">
+                    <option value="Quần áo / Chăn ấm">Quần áo / Chăn ấm</option>
+                    <option value="Sách vở / Đồ dùng học tập">Sách vở / Đồ dùng học tập</option>
+                    <option value="Lương thực / Nhu yếu phẩm">Lương thực / Nhu yếu phẩm</option>
+                    <option value="Y tế / Dụng cụ">Y tế / Dụng cụ</option>
+                    <option value="Hiện vật khác">Hiện vật khác</option>
+                  </select>
+                </label>
+
+                <label class="vol-sup-field">
+                  <span>Phương thức bàn giao</span>
+                  <select name="deliveryMethod" id="support-delivery-method">
+                    <option value="Gửi trực tiếp tại điểm tập kết">Gửi trực tiếp tại điểm tập kết</option>
+                    <option value="Ship / Chuyển phát">Ship / Chuyển phát</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="vol-donation-items-head">
+                <strong>Danh sách hiện vật quyên góp *</strong>
+                <button type="button" class="vol-mini-btn is-approve" id="support-add-item-btn">
+                  <i data-lucide="plus"></i>Thêm món đồ
+                </button>
+              </div>
+              <div id="support-items-rows" class="vol-donation-items-rows">
+                <div class="vol-donation-item-row" data-donation-item-row>
+                  <input name="itemRowName" maxlength="140" placeholder="Tên món đồ (VD: Áo ấm trẻ em)">
+                  <input name="itemRowQty" type="number" min="1" step="1" value="1" placeholder="SL">
+                  <input name="itemRowUnit" maxlength="30" value="phần" placeholder="Đơn vị">
+                  <select name="itemRowCondition">
+                    <option value="Mới 100%">Mới 100%</option>
+                    <option value="Đã qua sử dụng (còn tốt)">Đã qua sử dụng</option>
+                  </select>
+                  <button type="button" class="vol-icon-button" data-remove-donation-item aria-label="Xóa món đồ"><i data-lucide="trash-2"></i></button>
+                </div>
+              </div>
+
+              <div class="vol-form-grid">
+                <label class="vol-sup-field">
+                  <span>Thời gian hẹn giao nhận (tùy chọn)</span>
+                  <input name="appointmentTime" maxlength="120" placeholder="VD: 09:00 ngày 15/12/2026">
+                </label>
+                <label class="vol-sup-field" id="support-shipping-status-wrap" hidden>
+                  <span>Tình trạng gửi hàng</span>
+                  <select name="deliveryStatus">
+                    <option value="pending">Chưa gửi (Chờ xác nhận)</option>
+                    <option value="in_transit">Đã gửi ship (Đang vận chuyển)</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- Trường chung: Ảnh minh chứng + Lời nhắn -->
+            <div class="vol-sup-field">
+              <span id="support-proof-caption">Ảnh chụp biên lai / giao dịch (tùy chọn)</span>
+              <div class="vol-sup-upload-row">
+                <label class="vol-mini-btn is-approve" style="cursor:pointer;">
+                  <i data-lucide="image-up"></i>Chọn ảnh từ thiết bị
+                  <input id="support-proof-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                </label>
+                <span id="support-proof-filename" class="vol-field-hint">Chưa chọn ảnh (JPG, PNG, WebP)</span>
+              </div>
+              <input id="support-proof-value" name="proofImage" type="hidden" value="">
+              <img id="support-proof-preview" alt="Xem trước ảnh đính kèm" hidden style="margin-top:8px;max-height:150px;border-radius:10px;border:1px solid #d7e5dd;object-fit:contain;">
+            </div>
+
+            <label class="vol-sup-field">
+              <span>Lời nhắn / ghi chú gửi ban tổ chức (tùy chọn)</span>
+              <input name="note" maxlength="300" placeholder="VD: Chúc các em mùa đông ấm áp, đã chuyển khoản lúc 10h...">
             </label>
           </div>
-
-          <label>Ghi chú / lời nhắn gửi ban tổ chức (tùy chọn)
-            <input name="note" maxlength="300" placeholder="VD: Đã chuyển khoản lúc 10h, gửi qua Viettel Post...">
-          </label>
 
           <div class="vol-dialog-actions">
             <button type="button"
@@ -1738,8 +1841,10 @@
             </button>
 
             <button type="submit"
-              class="vol-button vol-button-primary">
-              Gửi đóng góp
+              id="support-submit-btn"
+              class="vol-button vol-button-primary"
+              hidden>
+              <i data-lucide="heart-handshake"></i><span>Gửi đóng góp</span>
             </button>
           </div>
         </form>
@@ -1755,19 +1860,83 @@
     }
   }
 
-  function updateSupportFields() {
-    const kind = document.getElementById("support-kind")?.value;
+  function updateSupportFields(selectedKind) {
+    const kindInput = document.getElementById("support-kind");
+    if (selectedKind && kindInput) {
+      kindInput.value = selectedKind;
+    }
+    const kind = kindInput?.value || "";
+    const formBody = document.getElementById("support-form-body");
+    const moneyField = document.getElementById("support-money-field");
+    const goodsField = document.getElementById("support-goods-field");
+    const proofCaption = document.getElementById("support-proof-caption");
+    const submitBtn = document.getElementById("support-submit-btn");
 
-    const moneyField =
-      document.getElementById("support-money-field");
+    document.querySelectorAll("[data-select-support-kind]").forEach(btn => {
+      const active = btn.dataset.selectSupportKind === kind;
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
 
-    const goodsField =
-      document.getElementById("support-goods-field");
+    if (!formBody || !moneyField || !goodsField) return;
 
-    if (!moneyField || !goodsField) return;
-
+    const hasChoice = kind === "money" || kind === "in_kind";
+    formBody.hidden = !hasChoice;
     moneyField.hidden = kind !== "money";
     goodsField.hidden = kind !== "in_kind";
+    if (submitBtn) {
+      submitBtn.hidden = !hasChoice;
+      const span = submitBtn.querySelector("span");
+      if (span) {
+        span.textContent = kind === "money" ? "Xác nhận quyên góp tiền" : "Xác nhận quyên góp hiện vật";
+      }
+    }
+    if (proofCaption) {
+      proofCaption.textContent =
+        kind === "money"
+          ? "Ảnh chụp biên lai / chuyển khoản (tùy chọn)"
+          : "Hình ảnh hiện vật đính kèm (tùy chọn)";
+    }
+    if (hasChoice) {
+      formBody.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function compressSupportProofImage(file, maxDim = 1100) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error("Trình duyệt không hỗ trợ xử lý ảnh."));
+            return;
+          }
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          URL.revokeObjectURL(objectUrl);
+          resolve(dataUrl);
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Tệp ảnh không hợp lệ."));
+      };
+      img.src = objectUrl;
+    });
   }
 
   async function submitDonation(event) {
@@ -1779,39 +1948,57 @@
     const button = form.querySelector('[type="submit"]');
 
     const kind = form.elements.kind.value;
-
-    const note = form.elements.note ? form.elements.note.value.trim() : "";
-    const payload = kind === "money"
-      ? {
-          kind: "money",
-          amount: Number(form.elements.amount.value),
-          note
-        }
-      : {
-          kind: "in_kind",
-          itemDescription: form.elements.itemDescription.value.trim(),
-          quantity: Number(form.elements.quantity.value),
-          note
-        };
-
-    if (
-      kind === "money" &&
-      (!Number.isInteger(payload.amount) || payload.amount < 10000)
-    ) {
-      showToast("Số tiền quyên góp tối thiểu là 10.000 VNĐ.");
+    if (kind !== "money" && kind !== "in_kind") {
+      showToast("Vui lòng chọn hình thức Quyên góp Tiền hoặc Quyên góp Hiện vật trước.");
       return;
     }
+    const note = form.elements.note ? form.elements.note.value.trim() : "";
+    const proofImage = document.getElementById("support-proof-value")?.value || "";
 
-    if (
-      kind === "in_kind" &&
-      (
-        !payload.itemDescription ||
-        !Number.isInteger(payload.quantity) ||
-        payload.quantity < 1
-      )
-    ) {
-      showToast("Vui lòng nhập tên hiện vật và số lượng hợp lệ.");
-      return;
+    let payload;
+    if (kind === "money") {
+      const amount = Number(form.elements.amount.value);
+      if (!Number.isInteger(amount) || amount < 10000) {
+        showToast("Số tiền quyên góp tối thiểu là 10.000 VNĐ.");
+        return;
+      }
+      payload = { kind: "money", amount, note, proofImage };
+    } else {
+      const itemRows = [...form.querySelectorAll("[data-donation-item-row]")];
+      const itemsList = itemRows
+        .map(row => ({
+          name: row.querySelector('[name="itemRowName"]')?.value.trim() || "",
+          quantity: Number.parseInt(row.querySelector('[name="itemRowQty"]')?.value, 10) || 0,
+          unit: row.querySelector('[name="itemRowUnit"]')?.value.trim() || "phần",
+          condition: row.querySelector('[name="itemRowCondition"]')?.value || "Mới 100%"
+        }))
+        .filter(it => it.name && it.quantity >= 1);
+
+      if (!itemsList.length) {
+        showToast("Vui lòng nhập ít nhất 1 hiện vật với tên và số lượng hợp lệ.");
+        return;
+      }
+
+      const deliveryMethod = form.elements.deliveryMethod?.value || "Gửi trực tiếp tại điểm tập kết";
+      const deliveryStatus =
+        deliveryMethod === "Ship / Chuyển phát"
+          ? form.elements.deliveryStatus?.value || "pending"
+          : "pending";
+
+      payload = {
+        kind: "in_kind",
+        itemCategory: form.elements.itemCategory?.value || "Nhu yếu phẩm & Hiện vật",
+        itemCondition: itemsList[0].condition,
+        itemsList,
+        itemDescription: itemsList.map(it => it.name).join(", "),
+        quantity: itemsList.reduce((sum, it) => sum + it.quantity, 0),
+        itemUnit: itemsList.length === 1 ? itemsList[0].unit : "món",
+        deliveryMethod,
+        deliveryStatus,
+        appointmentTime: form.elements.appointmentTime?.value.trim() || "",
+        note,
+        proofImage
+      };
     }
 
     try {
@@ -1828,7 +2015,7 @@
       dialog.close();
 
       showToast(
-        "Đã gửi thông tin đóng góp. Vui lòng chờ ban tổ chức xác nhận."
+        "Đã ghi nhận vào Lịch sử quyên góp! Ban tổ chức sẽ đối soát và xác nhận."
       );
 
       await refreshDashboard();
@@ -1838,6 +2025,441 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  // ==========================================
+  // 8B. DONATION HISTORY (MONEY & IN-KIND TABLES + DETAIL MODAL)
+  // ==========================================
+
+  function formatDateOnly(value) {
+    if (!value) return "—";
+    const d = createDate(value);
+    if (!d) return "—";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    return `${dd}/${mm}/${d.getFullYear()}`;
+  }
+
+  function formatTimeOnly(value) {
+    if (!value) return "—";
+    const d = createDate(value);
+    if (!d) return "—";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${min}`;
+  }
+
+  function formatDateTimeFull(value) {
+    if (!value) return "—";
+    const datePart = formatDateOnly(value);
+    const timePart = formatTimeOnly(value);
+    return datePart === "—" ? "—" : `${datePart} · ${timePart}`;
+  }
+
+  function getMoneyStatusMeta(status) {
+    if (status === "confirmed") return { label: "Đã xác nhận", cls: "is-open" };
+    if (status === "rejected" || status === "cancelled") return { label: "Từ chối", cls: "is-closed" };
+    return { label: "Chờ xác nhận", cls: "is-warn" };
+  }
+
+  function getItemDeliveryMeta(donation) {
+    const ds = donation.deliveryStatus || "pending";
+    if (donation.status === "confirmed" || ds === "received") {
+      return { label: "Đã nhận", cls: "is-open", key: "confirmed" };
+    }
+    if (donation.status === "rejected" || donation.status === "cancelled" || ds === "rejected") {
+      return { label: "Từ chối", cls: "is-closed", key: "rejected" };
+    }
+    if (ds === "in_transit") {
+      return { label: "Đang vận chuyển", cls: "is-done", key: "in_transit" };
+    }
+    return { label: "Chờ xác nhận", cls: "is-warn", key: "pending" };
+  }
+
+  function renderDonationHistory() {
+    const allDonations = Array.isArray(state.donations) ? state.donations : [];
+    const moneyAll = allDonations.filter(d => d.kind === "money");
+    const itemsAll = allDonations.filter(d => d.kind !== "money");
+
+    const totalMoney = moneyAll.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+    const totalItemQty = itemsAll.reduce((sum, d) => sum + (Number(d.quantity) || 0), 0);
+
+    const elMoneyTotal = document.getElementById("dh-stat-money-total");
+    const elMoneyCount = document.getElementById("dh-stat-money-count");
+    const elItemsCount = document.getElementById("dh-stat-items-count");
+    const elItemsQty = document.getElementById("dh-stat-items-qty");
+    const tabMoneyBadge = document.getElementById("dh-tab-money-badge");
+    const tabItemsBadge = document.getElementById("dh-tab-items-badge");
+
+    if (elMoneyTotal) elMoneyTotal.textContent = formatMoney(totalMoney);
+    if (elMoneyCount) elMoneyCount.textContent = `${moneyAll.length} giao dịch`;
+    if (elItemsCount) elItemsCount.textContent = `${itemsAll.length} lượt`;
+    if (elItemsQty) elItemsQty.textContent = `${totalItemQty} hiện vật`;
+    if (tabMoneyBadge) tabMoneyBadge.textContent = String(moneyAll.length);
+    if (tabItemsBadge) tabItemsBadge.textContent = String(itemsAll.length);
+
+    document.querySelectorAll("[data-donation-mode]").forEach(btn => {
+      const active = btn.dataset.donationMode === donationHistoryMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const moneyPanel = document.getElementById("donation-money-panel");
+    const itemsPanel = document.getElementById("donation-items-panel");
+    if (moneyPanel) moneyPanel.hidden = donationHistoryMode !== "money";
+    if (itemsPanel) itemsPanel.hidden = donationHistoryMode !== "in_kind";
+
+    const query = (document.getElementById("donation-history-search")?.value || "").trim().toLowerCase();
+    const statusFilter = document.getElementById("donation-history-status")?.value || "";
+
+    const filterRow = (d) => {
+      if (statusFilter) {
+        if (d.kind === "money") {
+          const st = d.status === "cancelled" ? "rejected" : (d.status || "pending");
+          if (st !== statusFilter) return false;
+        } else {
+          const meta = getItemDeliveryMeta(d);
+          if (meta.key !== statusFilter) return false;
+        }
+      }
+      if (!query) return true;
+      const hay = [
+        d.transactionCode,
+        d.receiptCode,
+        d.campaign?.title,
+        d.organizerName,
+        d.bankName,
+        d.accountNumber,
+        d.itemCategory,
+        d.itemName,
+        d.itemDescription,
+        d.deliveryMethod,
+        d.note
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(query);
+    };
+
+    const moneyRows = moneyAll.filter(filterRow);
+    const itemRows = itemsAll.filter(filterRow);
+
+    const moneyTbody = document.getElementById("donation-money-tbody");
+    if (moneyTbody) {
+      if (!moneyRows.length) {
+        moneyTbody.innerHTML = `
+          <tr>
+            <td colspan="7">
+              <div class="vol-empty-state" style="padding:36px 16px;">
+                <i data-lucide="banknote"></i>
+                <strong>Chưa có giao dịch quyên góp tiền phù hợp</strong>
+                <span>Khi bạn ủng hộ tài chính cho chiến dịch Tiếp sức, thông tin giao dịch sẽ tự động lưu tại đây.</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        moneyTbody.innerHTML = moneyRows.map(d => {
+          const st = getMoneyStatusMeta(d.status);
+          const bankLabel = d.bankName
+            ? `${d.bankName}${d.bankCode ? ` (${d.bankCode})` : ""}`
+            : "Tài khoản chiến dịch";
+          return `
+            <tr>
+              <td>
+                <strong class="vol-dh-amount vol-num-tabular">${escapeHtml(formatMoney(d.amount || 0))}</strong>
+                <div class="vol-dh-sub vol-num-tabular">${escapeHtml(d.transactionCode || "")}</div>
+              </td>
+              <td>
+                <span class="vol-num-tabular vol-dh-date">${escapeHtml(formatDateOnly(d.createdAt))}</span>
+              </td>
+              <td>
+                <span class="vol-num-tabular vol-dh-date">${escapeHtml(formatTimeOnly(d.createdAt))}</span>
+              </td>
+              <td>
+                <strong class="vol-dh-bank">${escapeHtml(bankLabel)}</strong>
+                <div class="vol-dh-sub vol-num-tabular">STK: ${escapeHtml(d.accountNumber || "Chưa cập nhật")}</div>
+              </td>
+              <td>
+                <strong class="vol-dh-campaign">${escapeHtml(d.campaign?.title || "Chiến dịch Tiếp sức")}</strong>
+                ${d.organizerName ? `<div class="vol-dh-sub">${escapeHtml(d.organizerName)}</div>` : ""}
+              </td>
+              <td>
+                <span class="vol-status-chip ${st.cls}">${escapeHtml(st.label)}</span>
+              </td>
+              <td>
+                <button type="button" class="vol-mini-btn is-approve" data-donation-detail="${escapeHtml(d._id)}">
+                  <i data-lucide="eye"></i>Xem chi tiết
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    const itemsTbody = document.getElementById("donation-items-tbody");
+    if (itemsTbody) {
+      if (!itemRows.length) {
+        itemsTbody.innerHTML = `
+          <tr>
+            <td colspan="6">
+              <div class="vol-empty-state" style="padding:36px 16px;">
+                <i data-lucide="package-open"></i>
+                <strong>Chưa có lượt đăng ký quyên góp hiện vật phù hợp</strong>
+                <span>Mọi đăng ký ủng hộ vật phẩm (quần áo, sách vở, nhu yếu phẩm...) sẽ tự động ghi nhận tại đây.</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        itemsTbody.innerHTML = itemRows.map(d => {
+          const delMeta = getItemDeliveryMeta(d);
+          const itemCount = Array.isArray(d.itemsList) && d.itemsList.length ? d.itemsList.length : 1;
+          const mainItemLabel = d.itemName || d.itemDescription || "Hiện vật tiếp sức";
+          const qtyText = `${Number(d.quantity) || 1} ${d.itemUnit || "phần"}`;
+          return `
+            <tr>
+              <td>
+                <span class="vol-dh-cat-pill">${escapeHtml(d.itemCategory || "Hiện vật tiếp sức")}</span>
+                <strong class="vol-dh-item-title">${escapeHtml(mainItemLabel)}</strong>
+                <div class="vol-dh-sub vol-num-tabular">Số lượng: <b>${escapeHtml(qtyText)}</b>${itemCount > 1 ? ` · ${itemCount} món đồ` : ""}</div>
+              </td>
+              <td>
+                <span class="vol-num-tabular vol-dh-date">${escapeHtml(formatDateOnly(d.createdAt))}</span>
+              </td>
+              <td>
+                <span class="vol-num-tabular vol-dh-date">${escapeHtml(formatTimeOnly(d.createdAt))}</span>
+              </td>
+              <td>
+                <strong class="vol-dh-campaign">${escapeHtml(d.campaign?.title || "Chiến dịch Tiếp sức")}</strong>
+                ${d.organizerName ? `<div class="vol-dh-sub">${escapeHtml(d.organizerName)}</div>` : ""}
+              </td>
+              <td>
+                <div class="vol-dh-delivery-stack">
+                  <span class="vol-dh-delivery-method"><i data-lucide="${d.deliveryMethod === "Ship / Chuyển phát" ? "truck" : "map-pin"}"></i>${escapeHtml(d.deliveryMethod || "Gửi trực tiếp tại điểm tập kết")}</span>
+                  <span class="vol-status-chip ${delMeta.cls}">${escapeHtml(delMeta.label)}</span>
+                </div>
+              </td>
+              <td>
+                <button type="button" class="vol-mini-btn is-approve" data-donation-detail="${escapeHtml(d._id)}">
+                  <i data-lucide="eye"></i>Xem chi tiết
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    const summaryEl = document.getElementById("donation-history-summary");
+    if (summaryEl) {
+      const shownCount = donationHistoryMode === "money" ? moneyRows.length : itemRows.length;
+      const modeLabel = donationHistoryMode === "money" ? "giao dịch quyên góp tiền" : "lượt quyên góp hiện vật";
+      summaryEl.innerHTML = `Hiển thị <strong>${shownCount}</strong> ${modeLabel}`;
+    }
+
+    window.lucide?.createIcons();
+  }
+
+  function openDonationDetail(donationId) {
+    const donation = (state.donations || []).find(d => String(d._id) === String(donationId));
+    const dialog = document.getElementById("donation-detail-dialog");
+    if (!donation || !dialog) {
+      showToast("Không tìm thấy thông tin giao dịch quyên góp.");
+      return;
+    }
+
+    const isMoney = donation.kind === "money";
+    const receiptDownloadBtn = donation.status === "confirmed"
+      ? `<a class="vol-button vol-button-primary" href="/api/volunteer/donations/${encodeURIComponent(donation._id)}/receipt/download" target="_blank" rel="noopener">
+          <i data-lucide="file-down"></i>Tải biên nhận điện tử
+        </a>`
+      : "";
+
+    const proofBlock = donation.proofImage
+      ? `
+        <div class="vol-detail-section vol-dh-proof-box">
+          <strong>${isMoney ? "Ảnh chụp biên lai / giao dịch" : "Hình ảnh hiện vật đính kèm"}</strong>
+          <a href="${escapeHtml(donation.proofImage)}" target="_blank" rel="noopener" title="Mở ảnh kích thước đầy đủ">
+            <img src="${escapeHtml(donation.proofImage)}" alt="Ảnh đính kèm quyên góp">
+          </a>
+        </div>
+      `
+      : "";
+
+    if (isMoney) {
+      const st = getMoneyStatusMeta(donation.status);
+      const bankDisplay = donation.bankName
+        ? `${donation.bankName}${donation.bankCode ? ` (${donation.bankCode})` : ""}`
+        : "Chưa cập nhật";
+
+      dialog.innerHTML = `
+        <div class="vol-dialog-form vol-dh-modal-body">
+          <div class="vol-dialog-heading">
+            <div>
+              <span class="vol-section-kicker">CHI TIẾT QUYÊN GÓP TIỀN</span>
+              <h2>${escapeHtml(formatMoney(donation.amount || 0))}</h2>
+            </div>
+            <button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div class="vol-dh-modal-badges">
+            <span class="vol-status-chip ${st.cls}">${escapeHtml(st.label)}</span>
+            <span class="vol-status-chip is-offline vol-num-tabular">Mã GD: ${escapeHtml(donation.transactionCode || "—")}</span>
+            ${donation.receiptCode ? `<span class="vol-status-chip is-open vol-num-tabular">Biên nhận: ${escapeHtml(donation.receiptCode)}</span>` : ""}
+          </div>
+
+          <div class="vol-detail-info-grid">
+            <div class="vol-detail-item is-full">
+              <small>Tên quỹ / Chiến dịch</small>
+              <strong>${escapeHtml(donation.campaign?.title || "Chiến dịch Tiếp sức")}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Thời gian giao dịch</small>
+              <strong class="vol-num-tabular">${escapeHtml(formatDateTimeFull(donation.createdAt))}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Đơn vị tiếp nhận</small>
+              <strong>${escapeHtml(donation.organizerName || "Ban tổ chức V-CONNECT")}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Ngân hàng tiếp nhận</small>
+              <strong>${escapeHtml(bankDisplay)}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Số tài khoản nhận quỹ</small>
+              <strong class="vol-num-tabular">${escapeHtml(donation.accountNumber || "Chưa cập nhật")}</strong>
+            </div>
+            ${donation.accountName ? `
+              <div class="vol-detail-item is-full">
+                <small>Chủ tài khoản tiếp nhận</small>
+                <strong>${escapeHtml(donation.accountName)}</strong>
+              </div>
+            ` : ""}
+            <div class="vol-detail-item is-full">
+              <small>Lời nhắn ủng hộ</small>
+              <strong class="${donation.note ? "" : "is-muted"}">${escapeHtml(donation.note || "Không có lời nhắn kèm theo")}</strong>
+            </div>
+            ${donation.organizerNote ? `
+              <div class="vol-detail-item is-full">
+                <small>Ghi chú từ Ban tổ chức</small>
+                <strong>${escapeHtml(donation.organizerNote)}</strong>
+              </div>
+            ` : ""}
+          </div>
+
+          ${proofBlock}
+
+          <div class="vol-dialog-actions">
+            <button type="button" class="vol-button vol-button-muted" data-close-dialog>Đóng</button>
+            ${receiptDownloadBtn}
+          </div>
+        </div>
+      `;
+    } else {
+      const delMeta = getItemDeliveryMeta(donation);
+      const items = Array.isArray(donation.itemsList) && donation.itemsList.length
+        ? donation.itemsList
+        : [
+            {
+              name: donation.itemName || donation.itemDescription || "Hiện vật tiếp sức",
+              quantity: donation.quantity || 1,
+              unit: donation.itemUnit || "phần",
+              condition: donation.itemCondition || "Mới 100%"
+            }
+          ];
+
+      dialog.innerHTML = `
+        <div class="vol-dialog-form vol-dh-modal-body">
+          <div class="vol-dialog-heading">
+            <div>
+              <span class="vol-section-kicker">CHI TIẾT QUYÊN GÓP HIỆN VẬT</span>
+              <h2>${escapeHtml(donation.campaign?.title || "Chiến dịch Tiếp sức")}</h2>
+            </div>
+            <button type="button" class="vol-icon-button" data-close-dialog aria-label="Đóng">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div class="vol-dh-modal-badges">
+            <span class="vol-status-chip ${delMeta.cls}">${escapeHtml(delMeta.label)}</span>
+            <span class="vol-status-chip is-done">${escapeHtml(donation.itemCategory || "Hiện vật tiếp sức")}</span>
+            <span class="vol-status-chip is-offline vol-num-tabular">Mã ĐK: ${escapeHtml(donation.transactionCode || "—")}</span>
+          </div>
+
+          <div class="vol-detail-section">
+            <strong>Danh sách chi tiết từng món đồ (${items.length})</strong>
+            <div class="vol-table-wrap" style="margin-top:8px;">
+              <table class="vol-dh-subtable">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Tên món đồ</th>
+                    <th>Số lượng</th>
+                    <th>Tình trạng vật phẩm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items.map((it, idx) => `
+                    <tr>
+                      <td class="vol-num-tabular">${idx + 1}</td>
+                      <td><strong>${escapeHtml(it.name)}</strong></td>
+                      <td class="vol-num-tabular">${escapeHtml(`${it.quantity} ${it.unit || "phần"}`)}</td>
+                      <td><span class="vol-detail-tag">${escapeHtml(it.condition || "Mới 100%")}</span></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="vol-detail-info-grid">
+            <div class="vol-detail-item">
+              <small>Thời gian đăng ký</small>
+              <strong class="vol-num-tabular">${escapeHtml(formatDateTimeFull(donation.createdAt))}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Phương thức bàn giao</small>
+              <strong>${escapeHtml(donation.deliveryMethod || "Gửi trực tiếp tại điểm tập kết")}</strong>
+            </div>
+            <div class="vol-detail-item is-full">
+              <small>Địa điểm tiếp nhận / hẹn giao</small>
+              <strong class="${donation.deliveryAddress ? "" : "is-muted"}">${escapeHtml(donation.deliveryAddress || donation.campaign?.receivingAddress || "Liên hệ Ban tổ chức để nhận địa chỉ tập kết")}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Thời gian hẹn giao nhận</small>
+              <strong class="${donation.appointmentTime ? "" : "is-muted"}">${escapeHtml(donation.appointmentTime || "Chưa ấn định lịch hẹn")}</strong>
+            </div>
+            <div class="vol-detail-item">
+              <small>Đơn vị tiếp nhận</small>
+              <strong>${escapeHtml(donation.organizerName || "Ban tổ chức V-CONNECT")}</strong>
+            </div>
+            <div class="vol-detail-item is-full">
+              <small>Lời nhắn người quyên góp</small>
+              <strong class="${donation.note ? "" : "is-muted"}">${escapeHtml(donation.note || "Không có ghi chú")}</strong>
+            </div>
+            <div class="vol-detail-item is-full">
+              <small>Ghi chú từ Ban tổ chức</small>
+              <strong class="${donation.organizerNote ? "" : "is-muted"}">${escapeHtml(donation.organizerNote || "Chưa có ghi chú phản hồi từ Ban tổ chức")}</strong>
+            </div>
+          </div>
+
+          ${proofBlock}
+
+          <div class="vol-dialog-actions">
+            <button type="button" class="vol-button vol-button-muted" data-close-dialog>Đóng</button>
+            ${receiptDownloadBtn}
+          </div>
+        </div>
+      `;
+    }
+
+    dialog.showModal();
+    window.lucide?.createIcons();
   }
 
   // ==========================================
@@ -2392,6 +3014,7 @@
       renderSchedule();
       renderActivities();
       renderCampaigns();
+      renderDonationHistory();
       renderJourney();
       renderNotifications();
 
@@ -2566,6 +3189,53 @@
         return;
       }
 
+      const selectSupportKindBtn = event.target.closest("[data-select-support-kind]");
+      if (selectSupportKindBtn) {
+        updateSupportFields(selectSupportKindBtn.dataset.selectSupportKind);
+        return;
+      }
+
+      const donationDetailBtn = event.target.closest("[data-donation-detail]");
+      if (donationDetailBtn) {
+        openDonationDetail(donationDetailBtn.dataset.donationDetail);
+        return;
+      }
+
+      const donationModeBtn = event.target.closest("[data-donation-mode]");
+      if (donationModeBtn) {
+        donationHistoryMode = donationModeBtn.dataset.donationMode === "in_kind" ? "in_kind" : "money";
+        renderDonationHistory();
+        return;
+      }
+
+      if (event.target.closest("#support-add-item-btn")) {
+        const container = document.getElementById("support-items-rows");
+        if (container && container.children.length < 20) {
+          const row = document.createElement("div");
+          row.className = "vol-donation-item-row";
+          row.setAttribute("data-donation-item-row", "");
+          row.innerHTML =
+            '<input name="itemRowName" maxlength="140" placeholder="Tên món đồ (VD: Sách giáo khoa)">' +
+            '<input name="itemRowQty" type="number" min="1" step="1" value="1" placeholder="SL">' +
+            '<input name="itemRowUnit" maxlength="30" value="phần" placeholder="Đơn vị">' +
+            '<select name="itemRowCondition"><option value="Mới 100%">Mới 100%</option><option value="Đã qua sử dụng (còn tốt)">Đã qua sử dụng</option></select>' +
+            '<button type="button" class="vol-icon-button" data-remove-donation-item aria-label="Xóa món đồ"><i data-lucide="trash-2"></i></button>';
+          container.appendChild(row);
+          window.lucide?.createIcons();
+        }
+        return;
+      }
+
+      const removeItemBtn = event.target.closest("[data-remove-donation-item]");
+      if (removeItemBtn) {
+        const row = removeItemBtn.closest("[data-donation-item-row]");
+        const parent = row?.parentElement;
+        if (row && parent && parent.children.length > 1) {
+          row.remove();
+        }
+        return;
+      }
+
       const openQrBtn = event.target.closest("[data-open-qr-scanner]");
       if (openQrBtn) {
         await openQrScanner(openQrBtn.dataset.openQrScanner || "");
@@ -2627,13 +3297,54 @@
       }
     });
 
-    // Chọn loại quyên góp & tự cập nhật số tiền trên mã VietQR
+    // Bộ lọc tìm kiếm & trạng thái Lịch sử quyên góp
+    document.getElementById("donation-history-search")?.addEventListener("input", renderDonationHistory);
+    document.getElementById("donation-history-status")?.addEventListener("change", renderDonationHistory);
+
+    // Chọn loại quyên góp, phương thức giao, ảnh đính kèm & tự cập nhật số tiền trên mã VietQR
     let qrAmountTimer;
     document.getElementById("support-dialog")?.addEventListener(
       "change",
-      event => {
+      async event => {
         if (event.target.id === "support-kind") {
           updateSupportFields();
+          return;
+        }
+        if (event.target.id === "support-delivery-method") {
+          const shipWrap = document.getElementById("support-shipping-status-wrap");
+          if (shipWrap) {
+            shipWrap.hidden = event.target.value !== "Ship / Chuyển phát";
+          }
+          return;
+        }
+        if (event.target.id === "support-proof-file") {
+          const file = event.target.files?.[0];
+          const hiddenInput = document.getElementById("support-proof-value");
+          const preview = document.getElementById("support-proof-preview");
+          const fileNameEl = document.getElementById("support-proof-filename");
+          if (!file) {
+            if (hiddenInput) hiddenInput.value = "";
+            if (preview) { preview.hidden = true; preview.removeAttribute("src"); }
+            if (fileNameEl) fileNameEl.textContent = "Chưa chọn ảnh (JPG, PNG, WebP)";
+            return;
+          }
+          if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+            showToast("Vui lòng chọn ảnh định dạng JPG, PNG hoặc WebP.");
+            event.target.value = "";
+            return;
+          }
+          try {
+            const compressed = await compressSupportProofImage(file, 1100);
+            if (hiddenInput) hiddenInput.value = compressed;
+            if (preview) {
+              preview.src = compressed;
+              preview.hidden = false;
+            }
+            if (fileNameEl) fileNameEl.textContent = file.name;
+          } catch (err) {
+            showToast(err.message || "Không thể xử lý tệp ảnh đã chọn.");
+            event.target.value = "";
+          }
         }
       }
     );

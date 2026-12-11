@@ -24,6 +24,28 @@
   </div>
 
   <form action="<%= editingCampaign ? paths.organizer.supportEdit(editingCampaign._id) : paths.organizer.support %>" method="post" class="vol-settings-form">
+    <div class="vol-cover-field">
+      <% const currentCover = (editingCampaign && editingCampaign.coverImage) ? editingCampaign.coverImage : ""; %>
+      <span class="vol-cover-label">Hình ảnh chiến dịch (tùy chọn)</span>
+      <div class="vol-cover-upload-box">
+        <div class="vol-cover-preview" id="activity-cover-preview-wrap" <%= currentCover ? "" : "hidden" %>>
+          <img id="activity-cover-preview" src="<%= currentCover %>" alt="Ảnh bìa chiến dịch">
+        </div>
+        <div class="vol-org-avatar-controls">
+          <div class="vol-org-avatar-buttons">
+            <label class="vol-upload-button vol-org-upload-button">
+              <i data-lucide="image-plus" aria-hidden="true"></i>
+              <span>Chọn hình ảnh chiến dịch</span>
+              <input id="activity-cover-file" type="file" accept="image/*" data-cover-file hidden>
+            </label>
+            <button type="button" class="vol-upload-remove" id="activity-cover-remove" data-cover-remove <%= currentCover ? "" : "hidden" %>>Xóa ảnh</button>
+          </div>
+          <small class="vol-field-hint" id="activity-cover-hint" hidden></small>
+        </div>
+        <input type="hidden" id="activity-cover-value" name="coverImage" value="<%= currentCover %>">
+      </div>
+    </div>
+
     <div class="vol-form-grid vol-org-form-grid">
       <label class="vol-form-field-full">
         Tên chiến dịch *
@@ -117,9 +139,18 @@
 <% } else { %>
   <div class="vol-org-card-stack">
     <% campaigns.forEach((camp) => { %>
-      <% const pct = camp.targetAmount > 0 ? Math.min(100, Math.round((camp.raisedAmount / camp.targetAmount) * 100)) : 0; %>
+      <%
+        const rawPct = camp.targetAmount > 0 ? Math.min(100, ((camp.raisedAmount || 0) / camp.targetAmount) * 100) : 0;
+        const pctLabel = rawPct <= 0 ? "0%" : rawPct < 0.01 ? "< 0.01%" : rawPct < 1 ? `${rawPct.toFixed(2).replace(/\.?0+$/, "")}%` : rawPct < 10 ? `${rawPct.toFixed(1).replace(/\.0$/, "")}%` : `${Math.round(rawPct)}%`;
+        const barWidth = rawPct > 0 ? Math.max(1.5, rawPct) : 0;
+      %>
       <% const disbursedTotal = (camp.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0); %>
       <article class="vol-panel vol-org-item-card">
+        <% if (camp.coverImage) { %>
+          <div class="vol-org-item-cover">
+            <img src="<%= camp.coverImage %>" alt="Ảnh bìa <%= camp.title %>">
+          </div>
+        <% } %>
         <div class="vol-org-item-top">
           <div class="vol-org-item-meta">
             <div class="vol-org-chips">
@@ -146,9 +177,9 @@
           <div class="vol-org-progress-box">
             <div class="vol-progress-label">
               <span>Đã huy động</span>
-              <strong><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ / <%= camp.targetAmount.toLocaleString("vi-VN") %>đ (<%= pct %>%)</strong>
+              <strong class="vol-num-tabular"><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ / <%= camp.targetAmount.toLocaleString("vi-VN") %>đ (<%= pctLabel %>)</strong>
             </div>
-            <div class="vol-progress-track"><span style="width:<%= pct %>%"></span></div>
+            <div class="vol-progress-track"><span style="width:<%= barWidth %>%"></span></div>
             <small class="vol-field-hint">Đã giải ngân: <strong><%= disbursedTotal.toLocaleString("vi-VN") %>đ</strong> (<%= (camp.disbursements || []).length %> đợt)</small>
           </div>
         </div>
@@ -344,6 +375,7 @@
             <th>Nhà hảo tâm</th>
             <th>Chiến dịch</th>
             <th>Nội dung đóng góp</th>
+            <th>Ảnh minh chứng</th>
             <th>Ngày</th>
             <th>Trạng thái</th>
             <th>Thao tác</th>
@@ -359,35 +391,50 @@
               <td><%= c.campaign ? c.campaign.title : "Đã xóa" %></td>
               <td>
                 <% if (c.kind === "money") { %>
-                  <strong><%= (c.amount || 0).toLocaleString("vi-VN") %>đ</strong>
+                  <strong class="vol-num-tabular"><%= (c.amount || 0).toLocaleString("vi-VN") %>đ</strong>
                 <% } else { %>
                   <strong><%= c.itemQuantity %> <%= c.itemUnit %> <%= c.itemName %></strong>
+                  <% if (c.deliveryMethod) { %><div class="vol-cell-sub"><%= c.deliveryMethod %><%= c.appointmentTime ? ` · Hẹn: ${c.appointmentTime}` : "" %></div><% } %>
                 <% } %>
                 <% if (c.note) { %><div class="vol-cell-sub"><%= c.note %></div><% } %>
               </td>
-              <td><%= formatDateVi(c.createdAt) %></td>
+              <td>
+                <% if (c.proofImage) { %>
+                  <button
+                    type="button"
+                    class="vol-mini-btn"
+                    data-kyc-preview-url="<%= paths.organizer.supportContributionProof(c._id) %>"
+                    data-kyc-preview-mime="image/jpeg"
+                    data-kyc-preview-title="<%= c.kind === 'money' ? 'Ảnh chuyển khoản' : 'Ảnh hiện vật quyên góp' %> · <%= c.donorName %>"
+                    data-kyc-preview-name="<%= c.transactionCode ? `Mã GD: ${c.transactionCode}` : (c.campaign ? c.campaign.title : '') %>">
+                    <i data-lucide="image"></i>Xem ảnh
+                  </button>
+                <% } else { %>
+                  <span class="vol-cell-sub">Không có ảnh</span>
+                <% } %>
+              </td>
+              <td class="vol-num-tabular"><%= formatDateVi(c.createdAt) %></td>
               <td>
                 <span class="vol-status-chip <%= c.status === 'confirmed' ? 'is-open' : c.status === 'rejected' ? 'is-closed' : 'is-warn' %>">
-                  <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : c.status === 'rejected' ? 'Chưa xác nhận' : 'Chờ xác nhận' %>
+                  <%= c.status === 'confirmed' ? 'Đã tiếp nhận' : c.status === 'rejected' ? 'Từ chối' : 'Chờ xác nhận' %>
                 </span>
-                <% if (c.receiptCode) { %><div class="vol-cell-sub">Mã: <%= c.receiptCode %></div><% } %>
+                <% if (c.receiptCode) { %><div class="vol-cell-sub vol-num-tabular">Mã: <%= c.receiptCode %></div><% } %>
               </td>
               <td>
-                <div class="vol-inline-actions">
-                  <% if (c.status !== "confirmed") { %>
-                    <form action="<%= paths.organizer.supportContributionConfirm(c._id) %>" method="post">
-                      <button type="submit" class="vol-mini-btn is-approve">Xác nhận nhận</button>
-                    </form>
-                  <% } %>
-                  <% if (c.status === "pending") { %>
-                    <form action="<%= paths.organizer.supportContributionReject(c._id) %>" method="post">
-                      <button type="submit" class="vol-mini-btn is-reject">Từ chối</button>
-                    </form>
-                  <% } %>
-                  <% if (c.status === "confirmed") { %>
-                    <span class="vol-cell-sub">Hoàn tất</span>
-                  <% } %>
-                </div>
+                <% if (c.status === "confirmed") { %>
+                  <span class="vol-cell-sub">Hoàn tất</span>
+                <% } else { %>
+                  <select
+                    class="vol-kyc-decision-select <%= c.status === 'rejected' ? 'is-rejected' : 'is-pending' %>"
+                    aria-label="Xử lý đóng góp của <%= c.donorName %>"
+                    data-action-select>
+                    <option value="" selected disabled><%= c.status === "rejected" ? "Từ chối" : "Chọn thao tác" %></option>
+                    <option value="<%= paths.organizer.supportContributionConfirm(c._id) %>" data-confirm="Xác nhận đã tiếp nhận khoản đóng góp của <%= c.donorName %>?">Xác nhận</option>
+                    <% if (c.status === "pending") { %>
+                      <option value="<%= paths.organizer.supportContributionReject(c._id) %>" data-confirm="Từ chối khoản đóng góp của <%= c.donorName %>?">Từ chối</option>
+                    <% } %>
+                  </select>
+                <% } %>
               </td>
             </tr>
           <% }) %>
@@ -396,3 +443,24 @@
     </div>
   <% } %>
 </div>
+
+<dialog id="kyc-file-preview-dialog" class="vol-dialog vol-kyc-preview-dialog" aria-labelledby="kyc-preview-title">
+  <div class="vol-admin-detail-card">
+    <div class="vol-admin-detail-head">
+      <div>
+        <span class="vol-section-kicker">Xem ảnh minh chứng đóng góp</span>
+        <h3 id="kyc-preview-title" style="margin:2px 0 0;font-size:16px;">Ảnh đính kèm</h3>
+        <small class="vol-field-hint" id="kyc-preview-filename"></small>
+      </div>
+      <div class="vol-inline-actions">
+        <a class="vol-mini-btn" id="kyc-preview-open-tab" href="#" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link"></i>Mở tab mới
+        </a>
+        <button type="button" class="vol-icon-button" data-close-kyc-preview aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="vol-kyc-preview-stage" id="kyc-preview-stage"></div>
+  </div>
+</dialog>

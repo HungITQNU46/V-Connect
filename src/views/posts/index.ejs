@@ -816,48 +816,74 @@
       }
 
       grid.innerHTML = homeState.fundraising.map(fc => {
-        const pct = fc.target > 0 ? Math.min(100, Math.round((fc.raised / fc.target) * 100)) : 0;
-        return `
-          <article class="bg-slate-50/70 rounded-3xl border border-slate-200/90 hover:border-emerald-400 hover:bg-white shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col overflow-hidden">
-            <div class="p-5 bg-gradient-to-r ${fc.isUrgent ? 'from-orange-600 to-amber-500' : 'from-emerald-600 to-teal-600'} text-white space-y-2">
+        const rawPct = fc.target > 0 ? Math.min(100, (fc.raised / fc.target) * 100) : 0;
+        const pctLabel = rawPct <= 0 ? '0%' : rawPct < 0.01 ? '< 0.01%' : rawPct < 1 ? `${rawPct.toFixed(2).replace(/\.?0+$/, '')}%` : rawPct < 10 ? `${rawPct.toFixed(1).replace(/\.0$/, '')}%` : `${Math.round(rawPct)}%`;
+        const barWidth = rawPct > 0 ? Math.max(1.5, rawPct) : 0;
+        const topHeader = fc.coverImage
+          ? `
+            <div style="position:relative;height:172px;overflow:hidden;background:#0f172a;">
+              <img src="${escapeHtml(fc.coverImage)}" alt="Ảnh bìa ${escapeHtml(fc.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.38) 0%,rgba(15,23,42,.08) 42%,rgba(15,23,42,.82) 100%);"></div>
+              <div style="position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#fff;">
+                <span style="padding:3px 9px;border-radius:8px;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);">⏳ Còn ${fc.daysLeft} ngày</span>
+                <span style="padding:3px 9px;border-radius:8px;background:${fc.isUrgent ? '#ea580c' : 'rgba(5,150,105,.9)'};color:#fff;">
+                  ${fc.isUrgent ? 'Tiếp sức khẩn cấp' : 'Đang kêu gọi'}
+                </span>
+              </div>
+              <div style="position:absolute;left:14px;right:14px;bottom:12px;color:#fff;">
+                <h3 class="text-base font-extrabold leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(fc.title)}</h3>
+                <p class="text-xs text-white/90 flex items-center gap-1" style="margin-top:2px;">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${escapeHtml(fc.orgName)}
+                </p>
+              </div>
+            </div>
+          `
+          : `
+            <div class="p-4 bg-gradient-to-r ${fc.isUrgent ? 'from-orange-600 to-amber-500' : 'from-emerald-600 to-teal-600'} text-white space-y-1.5">
               <div class="flex items-center justify-between text-[11px] font-bold">
                 <span class="px-2.5 py-0.5 rounded-lg bg-black/20">⏳ Còn ${fc.daysLeft} ngày</span>
                 <span class="px-2.5 py-0.5 rounded-lg ${fc.isUrgent ? 'bg-white text-orange-600' : 'bg-white/20'}">
                   ${fc.isUrgent ? 'Tiếp sức khẩn cấp' : 'Đang kêu gọi'}
                 </span>
               </div>
-              <h3 class="text-base font-extrabold leading-snug">${escapeHtml(fc.title)}</h3>
+              <h3 class="text-base font-extrabold leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(fc.title)}</h3>
               <p class="text-xs text-white/90 flex items-center gap-1">
                 <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${escapeHtml(fc.orgName)}
               </p>
             </div>
+          `;
+        const visibleItems = (fc.items || []).slice(0, 2);
+        const hiddenItemsCount = Math.max(0, (fc.items || []).length - visibleItems.length);
+        return `
+          <article class="bg-slate-50/70 rounded-3xl border border-slate-200/90 hover:border-emerald-400 hover:bg-white shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col overflow-hidden">
+            ${topHeader}
 
-            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-              <div class="space-y-3.5">
-                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(fc.description)}</p>
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div class="space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(fc.description)}</p>
 
                 <!-- Financial Progress -->
-                <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
+                <div class="bg-white p-3 rounded-2xl border border-slate-200/80 space-y-1.5">
                   <div class="flex items-baseline justify-between">
                     <span class="text-sm font-extrabold text-emerald-700">${formatVND(fc.raised)}</span>
-                    <span class="text-xs font-extrabold text-slate-700">${pct}%</span>
+                    <span class="text-xs font-extrabold text-slate-700">${pctLabel}</span>
                   </div>
-                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full ${fc.isUrgent ? 'bg-orange-500' : 'bg-emerald-600'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${fc.isUrgent ? 'bg-orange-500' : 'bg-emerald-600'} rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
                   </div>
                   <p class="text-[11px] text-slate-500">Mục tiêu: <strong>${formatVND(fc.target)}</strong></p>
                 </div>
 
-                ${(fc.items && fc.items.length) ? `
-                  <div class="space-y-2">
-                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Hiện vật / Nhu yếu phẩm đang cần</p>
-                    ${fc.items.map(it => {
+                ${visibleItems.length ? `
+                  <div class="space-y-1.5">
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Hiện vật đang cần</p>
+                    ${visibleItems.map(it => {
                       const iPct = Math.min(100, Math.round((it.current / Math.max(1, it.target)) * 100));
                       return `
                         <div class="text-xs">
-                          <div class="flex justify-between mb-0.5">
-                            <span class="font-medium text-slate-700">${escapeHtml(it.name)}</span>
-                            <span class="font-bold text-slate-900">${it.current}/${it.target} ${escapeHtml(it.unit)}</span>
+                          <div class="flex justify-between gap-2 mb-0.5">
+                            <span class="font-medium text-slate-700" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(it.name)}</span>
+                            <span class="font-bold text-slate-900 shrink-0">${it.current}/${it.target} ${escapeHtml(it.unit)}</span>
                           </div>
                           <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
                             <div class="h-full bg-amber-500 rounded-full" style="width: ${iPct}%"></div>
@@ -865,12 +891,13 @@
                         </div>
                       `;
                     }).join('')}
+                    ${hiddenItemsCount > 0 ? `<p class="text-[11px] text-slate-500">+${hiddenItemsCount} danh mục hiện vật khác</p>` : ''}
                   </div>
                 ` : ''}
               </div>
 
-              <div class="pt-3 border-t border-slate-200/70 flex gap-2">
-                <button type="button" onclick="openSupportModal('${escapeHtml(fc.id)}')" class="flex-1 py-3 px-4 rounded-xl ${fc.isUrgent ? 'bg-orange-600 hover:bg-orange-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <div class="pt-2.5 border-t border-slate-200/70 flex gap-2">
+                <button type="button" onclick="openSupportModal('${escapeHtml(fc.id)}')" class="flex-1 py-2.5 px-4 rounded-xl ${fc.isUrgent ? 'bg-orange-600 hover:bg-orange-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
                   <i data-lucide="heart-handshake" class="w-4 h-4"></i>
                   <span>Tiếp sức ngay</span>
                 </button>
