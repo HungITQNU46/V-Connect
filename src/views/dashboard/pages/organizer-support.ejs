@@ -359,96 +359,14 @@
       <h2>Theo dõi &amp; xác nhận tiếp nhận (<span class="vol-num-tabular"><%= contributions.length %></span>)</h2>
     </div>
     <div class="vol-inline-actions" style="flex-wrap:wrap;">
-      <span class="vol-status-chip <%= sepayConfig && sepayConfig.connected ? 'is-open' : 'is-warn' %>" title="Trạng thái kết nối tài khoản ngân hàng của tổ chức với SePay">
+      <a class="vol-status-chip <%= sepayConfig && sepayConfig.connected ? 'is-open' : 'is-warn' %>" href="<%= paths.organizer.verification %>?sepay=1#kyc-sepay-panel" title="Quản lý kết nối SePay trong mục Xác minh tổ chức" style="text-decoration:none;">
         <i data-lucide="webhook" style="width:13px;height:13px;"></i>
         <%= sepayConfig && sepayConfig.connected ? "SePay Tự động: Đã kết nối" : "SePay Tự động: Chưa kết nối" %>
-      </span>
-      <button type="button" class="vol-mini-btn <%= sepayConfig && sepayConfig.connected ? '' : 'is-approve' %>" data-toggle-panel="sepay-guide-drawer">
-        <i data-lucide="link-2"></i>Hướng dẫn &amp; Kết nối SePay
-      </button>
-      <button type="button" class="vol-mini-btn" data-toggle-panel="statement-reconcile-drawer">
+      </a>
+      <button type="button" class="vol-mini-btn is-approve" data-toggle-panel="statement-reconcile-drawer">
         <i data-lucide="file-spreadsheet"></i>Đối soát sao kê CSV
       </button>
       <a class="vol-text-link" href="<%= paths.organizer.reportExport('donations') %>">Xuất Excel <i data-lucide="download"></i></a>
-    </div>
-  </div>
-
-  <!-- Khung cấu hình & hướng dẫn đăng ký SePay cho riêng Ban tổ chức -->
-  <div id="sepay-guide-drawer" class="vol-inline-drawer vol-reconcile-drawer vol-sepay-org-drawer" <%= showSepayPanel ? "" : "hidden" %>>
-    <div class="vol-reconcile-head">
-      <div>
-        <span class="vol-section-kicker">Nhận tiền thẳng vào STK tổ chức · Tự động xác nhận 100%</span>
-        <strong style="display:block;font-size:15px;margin-top:2px;">Kết nối SePay cho Ban tổ chức (1 lần duy nhất)</strong>
-        <p class="vol-field-hint" style="margin:3px 0 0;">
-          Tiền ủng hộ đi <b>trực tiếp vào tài khoản ngân hàng riêng của tổ chức</b> (không qua V-CONNECT). Sau khi gắn SePay 1 lần, mọi khoản chuyển khoản VietQR có mã <code>VCONxxxxxx</code> sẽ tự động xác nhận trong <b>2–5 giây</b> kể cả 1.000 người chuyển cùng lúc.
-        </p>
-      </div>
-      <a class="vol-mini-btn is-approve" href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer">
-        <i data-lucide="external-link"></i>Mở trang đăng ký SePay
-      </a>
-    </div>
-
-    <div class="vol-reconcile-url-row">
-      <small>1. Webhook URL riêng của tổ chức bạn:</small>
-      <code id="sepay-webhook-url"><%= sepayConfig ? sepayConfig.webhookUrl : "" %></code>
-      <button type="button" class="vol-mini-btn" data-copy-session-code="<%= sepayConfig ? sepayConfig.webhookUrl : '' %>">
-        <i data-lucide="copy"></i>Sao chép URL
-      </button>
-    </div>
-
-    <form action="<%= paths.organizer.supportSepayConfig %>" method="post" class="vol-sepay-key-form">
-      <label class="vol-sepay-key-label">
-        <span>2. API Key xác thực Webhook của tổ chức (dán giống hệt chuỗi này vào SePay)</span>
-        <div class="vol-sepay-key-row">
-          <input
-            type="text"
-            id="organizer-sepay-key-input"
-            name="sepayApiKey"
-            required
-            minlength="8"
-            maxlength="80"
-            pattern="[A-Za-z0-9_-]+"
-            value="<%= sepayConfig && sepayConfig.apiKey ? sepayConfig.apiKey : (sepayConfig ? sepayConfig.suggestedKey : '') %>"
-            placeholder="VD: vcon_sepay_2026_abc123"
-            class="vol-num-tabular">
-          <button type="button" class="vol-mini-btn" data-generate-sepay-key>
-            <i data-lucide="shuffle"></i>Tạo mã mới
-          </button>
-          <button type="button" class="vol-mini-btn" data-copy-input-value="organizer-sepay-key-input">
-            <i data-lucide="copy"></i>Sao chép Key
-          </button>
-          <button type="submit" name="action" value="save" class="vol-button vol-button-primary">
-            <i data-lucide="shield-check"></i><%= sepayConfig && sepayConfig.connected ? "Cập nhật Key" : "Lưu & Kích hoạt SePay" %>
-          </button>
-          <% if (sepayConfig && sepayConfig.connected) { %>
-            <button type="submit" name="action" value="disconnect" formnovalidate class="vol-mini-btn is-reject" onclick="return confirm('Tắt kết nối tự động SePay của tổ chức?')">
-              <i data-lucide="unlink"></i>Ngắt kết nối
-            </button>
-          <% } %>
-        </div>
-      </label>
-    </form>
-
-    <div class="vol-sepay-guide-box">
-      <strong>Hướng dẫn 4 bước đăng ký &amp; liên kết SePay (chỉ làm 1 lần):</strong>
-      <ol class="vol-reconcile-steps" style="margin-top:6px;">
-        <li><strong>Bước 1 — Đăng ký tài khoản SePay miễn phí:</strong> Truy cập <a href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer"><strong>my.sepay.vn</strong></a>, bấm <b>Đăng ký</b> bằng email/SĐT của Ban tổ chức rồi đăng nhập.</li>
-        <li><strong>Bước 2 — Liên kết tài khoản ngân hàng của tổ chức:</strong> Vào mục <b>Ngân hàng → Kết nối tài khoản ngân hàng</b>, chọn ngân hàng của bạn (MB Bank, Vietcombank, BIDV, ACB, TPBank, Techcombank, VietinBank, OCB, KienlongBank...) và liên kết <b>đúng số tài khoản</b> bạn đã nhập trên chiến dịch V-CONNECT.</li>
-        <li><strong>Bước 3 — Tạo Webhook tự động trên SePay:</strong> Vào mục <b>Webhooks → + Thêm Webhook</b> và điền:
-          <ul style="margin:4px 0 0 18px;padding:0;list-style:disc;">
-            <li><b>Sự kiện</b>: Chọn <code>Có tiền vào</code></li>
-            <li><b>Tài khoản ngân hàng</b>: Chọn tài khoản ngân hàng vừa liên kết ở Bước 2</li>
-            <li><b>Gọi đến URL</b>: Dán <b>Webhook URL riêng của tổ chức</b> ở mục 1 phía trên</li>
-            <li><b>Kiểu xác thực (Authentication)</b>: Chọn <code>API Key</code> và dán <b>đúng API Key</b> bạn đã lưu ở mục 2 phía trên</li>
-            <li><b>Request Content Type</b>: <code>application/json</code> → Bật trạng thái <b>Kích hoạt</b> rồi bấm <b>Lưu</b>.</li>
-          </ul>
-        </li>
-        <li><strong>Bước 4 — Hoàn tất &amp; chạy tự động 100%:</strong> Nhấn <b>Lưu &amp; Kích hoạt SePay</b> ngay trên khung này. Từ giờ mỗi khi tình nguyện viên quét mã VietQR chuyển khoản, hệ thống sẽ tự động đổi sang <b>Đã tiếp nhận</b>, cộng `%` quỹ và lưu vào Lịch sử quyên góp trong 2–5 giây.</li>
-      </ol>
-      <p class="vol-field-hint" style="margin:8px 0 0;">
-        <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>
-        <b>Không muốn đăng ký SePay?</b> Không sao cả — bạn vẫn nhận tiền thẳng vào STK qua mã VietQR, sau đó tải file sao kê từ app ngân hàng lên nút <b>Đối soát sao kê CSV</b> bên cạnh để tự động xác nhận hàng loạt trong 1 lần bấm.
-      </p>
     </div>
   </div>
 
