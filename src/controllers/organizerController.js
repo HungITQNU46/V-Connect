@@ -489,6 +489,9 @@ module.exports = {
       if (!title || !location || !startDate) {
         return redirectWithFlash(res, `${paths.organizer.activities}?new=1`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
       }
+      if (endDate && endDate < startDate) {
+        return redirectWithFlash(res, `${paths.organizer.activities}?new=1`, "error", "Ngày kết thúc không được nhỏ hơn ngày bắt đầu.");
+      }
       if (!coverCheck.ok) {
         return redirectWithFlash(res, `${paths.organizer.activities}?new=1`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");
       }
@@ -552,6 +555,9 @@ module.exports = {
 
       if (!title || !location || !startDate) {
         return redirectWithFlash(res, `${paths.organizer.activities}?edit=${id}`, "error", "Vui lòng nhập đầy đủ tên hoạt động, địa điểm và ngày bắt đầu.");
+      }
+      if (endDate && endDate < startDate) {
+        return redirectWithFlash(res, `${paths.organizer.activities}?edit=${id}`, "error", "Ngày kết thúc không được nhỏ hơn ngày bắt đầu.");
       }
       if (!coverCheck.ok) {
         return redirectWithFlash(res, `${paths.organizer.activities}?edit=${id}`, "error", "Hình ảnh hoạt động không hợp lệ (hỗ trợ PNG, JPG, WEBP, GIF ≤ 1 MB).");

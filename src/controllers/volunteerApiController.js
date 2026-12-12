@@ -697,8 +697,7 @@ module.exports = {
       {
         $or: [
           { endDate: { $gte: today } },
-          { endDate: null, startDate: { $gte: today } },
-          { endDate: { $exists: false }, startDate: { $gte: today } }
+          { startDate: { $gte: today } }
         ]
       }
     ];
