@@ -62,9 +62,9 @@ function setSessionCookie(res, token) {
 }
 
 function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+  const now = new Date();
+  const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  return new Date(Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) - 7 * 60 * 60 * 1000);
 }
 
 function safeUser(user) {
@@ -708,7 +708,8 @@ module.exports = {
       {
         $or: [
           { endDate: { $gte: today } },
-          { startDate: { $gte: today } }
+          { endDate: null, startDate: { $gte: today } },
+          { endDate: { $exists: false }, startDate: { $gte: today } }
         ]
       }
     ];
@@ -963,7 +964,7 @@ module.exports = {
 
   async listCampaigns(req, res) {
     const { page, limit, skip } = pageOptions(req.query);
-    const filter = { status: "active" };
+    const filter = { status: "active", deadline: { $gte: startOfToday() } };
 
     if (req.query.q) {
       const keyword = escapeRegex(String(req.query.q).trim().slice(0, 100));

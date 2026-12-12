@@ -48,6 +48,12 @@ function getInitials(name) {
   );
 }
 
+function startOfToday() {
+  const now = new Date();
+  const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  return new Date(Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) - 7 * 60 * 60 * 1000);
+}
+
 function safeJsonForHtml(data) {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 }
@@ -64,15 +70,29 @@ module.exports = {
       let allCampaignsByOrg = [];
 
       if (dbReady) {
+        const today = startOfToday();
+        const activeActivityFilter = {
+          status: "open",
+          $or: [
+            { endDate: { $gte: today } },
+            { endDate: null, startDate: { $gte: today } },
+            { endDate: { $exists: false }, startDate: { $gte: today } }
+          ]
+        };
+        const activeCampaignFilter = {
+          status: "active",
+          deadline: { $gte: today }
+        };
+
         [rawActivities, rawRegs, rawCampaigns, rawOrganizers, allActivitiesByOrg, allCampaignsByOrg] = await Promise.all([
-          Activity.find({ status: "open" })
+          Activity.find(activeActivityFilter)
             .populate("organizer", "name organizationName avatar isActive organizationStatus")
             .sort({ createdAt: -1 })
             .lean(),
           Registration.find({ status: { $in: ["approved", "completed"] } })
             .select("activity taskId")
             .lean(),
-          SupportCampaign.find({ status: "active" })
+          SupportCampaign.find(activeCampaignFilter)
             .populate("organizer", "name organizationName avatar isActive organizationStatus")
             .sort({ createdAt: -1 })
             .lean(),
