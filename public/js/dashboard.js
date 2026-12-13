@@ -1501,6 +1501,283 @@
     }
   });
 
+  // =========================================================================
+  // INLINE FORM VALIDATION & DRAFT PRESERVATION (KHÔNG MẤT DỮ LIỆU KHI NHẬP SAI)
+  // =========================================================================
+  function ensureInlineFormErrorBox(form) {
+    let box = form.querySelector(".vol-inline-form-error");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "notice notice-error vol-inline-form-error";
+      box.setAttribute("role", "alert");
+      box.hidden = true;
+      box.style.marginTop = "14px";
+      const actions = form.querySelector(".vol-dialog-actions");
+      if (actions && actions.parentElement === form) {
+        form.insertBefore(box, actions);
+      } else {
+        form.appendChild(box);
+      }
+    }
+    return box;
+  }
+
+  function showInlineFormError(form, message, fieldEl) {
+    form.querySelectorAll(".is-field-error").forEach((el) => el.classList.remove("is-field-error"));
+    const box = ensureInlineFormErrorBox(form);
+    box.innerHTML = `<i data-lucide="circle-alert"></i><span>${String(message || "Vui lòng kiểm tra lại thông tin đã nhập.")}</span>`;
+    box.hidden = false;
+    if (window.lucide) window.lucide.createIcons();
+    if (fieldEl && typeof fieldEl.focus === "function") {
+      fieldEl.classList.add("is-field-error");
+      fieldEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      fieldEl.focus({ preventScroll: true });
+    } else {
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function clearInlineFormError(form) {
+    const box = form.querySelector(".vol-inline-form-error");
+    if (box) box.hidden = true;
+  }
+
+  document.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.classList.contains("is-field-error")) {
+      target.classList.remove("is-field-error");
+      const form = target.closest("form");
+      if (form && !form.querySelector(".is-field-error")) clearInlineFormError(form);
+    }
+  });
+
+  document.addEventListener("change", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.classList.contains("is-field-error")) {
+      target.classList.remove("is-field-error");
+      const form = target.closest("form");
+      if (form && !form.querySelector(".is-field-error")) clearInlineFormError(form);
+    }
+  });
+
+  function setupFormDraftPersistence(panelId, dynamicConfig = null) {
+    const panel = document.getElementById(panelId);
+    const form = panel ? panel.querySelector("form") : null;
+    if (!panel || !form) return null;
+
+    const draftKey = `vconnect_draft_${panelId}_${window.location.pathname}`;
+    const hasServerError = Boolean(document.querySelector(".vol-content > .vol-section > .notice.notice-error"));
+    const hasServerSuccess = Boolean(document.querySelector(".vol-content > .vol-section > .notice.notice-success"));
+
+    const saveDraft = () => {
+      try {
+        const fields = {};
+        const skipNames = new Set(dynamicConfig ? dynamicConfig.rowFieldNames : []);
+        form.querySelectorAll("input, select, textarea").forEach((el) => {
+          if (!el.name || el.type === "file" || el.type === "password" || skipNames.has(el.name)) return;
+          if (el.type === "checkbox" || el.type === "radio") {
+            if (el.checked) fields[el.name] = el.value;
+          } else {
+            fields[el.name] = el.value;
+          }
+        });
+        let rows = [];
+        if (dynamicConfig) {
+          rows = [...form.querySelectorAll(dynamicConfig.rowSelector)].map((row) => {
+            const item = {};
+            dynamicConfig.rowFieldNames.forEach((name) => {
+              const input = row.querySelector(`[name="${name}"]`);
+              item[name] = input ? input.value : "";
+            });
+            return item;
+          });
+        }
+        window.sessionStorage.setItem(draftKey, JSON.stringify({ fields, rows, savedAt: Date.now() }));
+      } catch {
+        // ignore storage quota errors (e.g. very large base64 cover)
+      }
+    };
+
+    const restoreDraft = () => {
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.fields) return;
+        // Chỉ khôi phục nếu nháp được lưu trong 10 phút gần đây
+        if (parsed.savedAt && Date.now() - parsed.savedAt > 10 * 60 * 1000) {
+          window.sessionStorage.removeItem(draftKey);
+          return;
+        }
+        panel.hidden = false;
+        Object.entries(parsed.fields).forEach(([name, value]) => {
+          const el = form.querySelector(`[name="${name}"]`);
+          if (!el || el.type === "file") return;
+          el.value = value;
+        });
+
+        // Đồng bộ lại ảnh preview nếu có coverImage trong nháp
+        const coverVal = parsed.fields.coverImage;
+        if (coverVal) {
+          const previewImg = form.querySelector("#activity-cover-preview");
+          const previewWrap = form.querySelector("#activity-cover-preview-wrap");
+          const removeBtn = form.querySelector("#activity-cover-remove");
+          if (previewImg) previewImg.src = coverVal;
+          if (previewWrap) previewWrap.hidden = false;
+          if (removeBtn) removeBtn.hidden = false;
+        }
+
+        // Khôi phục lại danh sách đầu việc / hiện vật động
+        if (dynamicConfig && Array.isArray(parsed.rows) && parsed.rows.length) {
+          const addBtn = form.querySelector(dynamicConfig.addBtnSelector);
+          while (form.querySelectorAll(dynamicConfig.rowSelector).length < parsed.rows.length && addBtn) {
+            addBtn.click();
+          }
+          const domRows = [...form.querySelectorAll(dynamicConfig.rowSelector)];
+          parsed.rows.forEach((rowData, idx) => {
+            const rowEl = domRows[idx];
+            if (!rowEl) return;
+            dynamicConfig.rowFieldNames.forEach((name) => {
+              const input = rowEl.querySelector(`[name="${name}"]`);
+              if (input && rowData[name] !== undefined) input.value = rowData[name];
+            });
+          });
+        }
+        window.sessionStorage.removeItem(draftKey);
+      } catch {
+        // ignore malformed draft
+      }
+    };
+
+    if (hasServerSuccess) {
+      try { window.sessionStorage.removeItem(draftKey); } catch {}
+    } else if (hasServerError) {
+      restoreDraft();
+    }
+
+    form.addEventListener("submit", () => {
+      saveDraft();
+    });
+
+    return { form, panel, saveDraft };
+  }
+
+  // 1. Form Tạo / Sửa hoạt động tình nguyện
+  const activityDraft = setupFormDraftPersistence("activity-form-panel", {
+    rowSelector: "[data-task-row]",
+    addBtnSelector: "[data-add-task-row]",
+    rowFieldNames: ["taskId", "taskName", "taskNeeded", "taskRequiredSkills", "taskPreferredSkills"]
+  });
+  if (activityDraft) {
+    const { form } = activityDraft;
+    const startInput = form.querySelector('input[name="startDate"]');
+    const endInput = form.querySelector('input[name="endDate"]');
+    const syncMinEndDate = () => {
+      if (startInput && endInput) {
+        if (startInput.value) endInput.min = startInput.value;
+        else endInput.removeAttribute("min");
+      }
+    };
+    syncMinEndDate();
+    startInput?.addEventListener("change", () => {
+      syncMinEndDate();
+      if (endInput && endInput.value && startInput.value && endInput.value < startInput.value) {
+        showInlineFormError(form, "Ngày kết thúc không được nhỏ hơn ngày bắt đầu. Vui lòng chọn lại ngày kết thúc.", endInput);
+      } else {
+        endInput?.classList.remove("is-field-error");
+        clearInlineFormError(form);
+      }
+    });
+    endInput?.addEventListener("change", () => {
+      if (startInput && startInput.value && endInput.value && endInput.value < startInput.value) {
+        showInlineFormError(form, "Ngày kết thúc không được nhỏ hơn ngày bắt đầu. Vui lòng chọn lại ngày kết thúc.", endInput);
+      } else {
+        endInput.classList.remove("is-field-error");
+        clearInlineFormError(form);
+      }
+    });
+
+    form.addEventListener("submit", (event) => {
+      clearInlineFormError(form);
+      const titleEl = form.querySelector('input[name="title"]');
+      const locEl = form.querySelector('input[name="location"]');
+      if (titleEl && !titleEl.value.trim()) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng nhập tên hoạt động.", titleEl);
+        return;
+      }
+      if (locEl && !locEl.value.trim()) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng nhập địa điểm tổ chức.", locEl);
+        return;
+      }
+      if (startInput && !startInput.value) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng chọn ngày bắt đầu hoạt động.", startInput);
+        return;
+      }
+      if (startInput && endInput && startInput.value && endInput.value && endInput.value < startInput.value) {
+        event.preventDefault();
+        showInlineFormError(form, "Ngày kết thúc không được nhỏ hơn ngày bắt đầu. Bạn chỉ cần chỉnh lại ô Ngày kết thúc rồi bấm lưu lại.", endInput);
+        return;
+      }
+      const taskNameInputs = [...form.querySelectorAll('input[name="taskName"]')];
+      const emptyTask = taskNameInputs.find((inp) => !inp.value.trim());
+      if (emptyTask) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng nhập tên cho tất cả các đầu việc (hoặc xóa dòng đầu việc trống).", emptyTask);
+        return;
+      }
+    });
+  }
+
+  // 2. Form Tạo / Sửa chiến dịch Tiếp sức
+  const supportDraft = setupFormDraftPersistence("support-form-panel", {
+    rowSelector: "[data-item-row]",
+    addBtnSelector: "[data-add-item-row]",
+    rowFieldNames: ["itemId", "itemName", "itemTargetQty", "itemUnit"]
+  });
+  if (supportDraft) {
+    const { form } = supportDraft;
+    form.addEventListener("submit", (event) => {
+      clearInlineFormError(form);
+      const titleEl = form.querySelector('input[name="title"]');
+      const deadlineEl = form.querySelector('input[name="deadline"]');
+      const supportTypeEl = form.querySelector('select[name="supportType"]');
+      const bankEl = form.querySelector('select[name="bankBin"]');
+      const acctEl = form.querySelector('input[name="accountNumber"]');
+
+      if (titleEl && !titleEl.value.trim()) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng nhập tên chiến dịch.", titleEl);
+        return;
+      }
+      if (deadlineEl && !deadlineEl.value) {
+        event.preventDefault();
+        showInlineFormError(form, "Vui lòng chọn thời hạn kết thúc chiến dịch.", deadlineEl);
+        return;
+      }
+      const supportType = supportTypeEl ? supportTypeEl.value : "both";
+      const bankBin = bankEl ? bankEl.value.trim() : "";
+      const acctClean = acctEl ? acctEl.value.replace(/[\s.-]/g, "").replace(/[^A-Za-z0-9]/g, "") : "";
+      if (supportType !== "items" && (bankBin || acctClean)) {
+        if (!bankBin) {
+          event.preventDefault();
+          showInlineFormError(form, "Vui lòng chọn ngân hàng tiếp nhận tương ứng với số tài khoản.", bankEl);
+          return;
+        }
+        if (acctClean.length < 6) {
+          event.preventDefault();
+          showInlineFormError(form, "Số tài khoản ngân hàng (hoặc Số VA) phải có ít nhất 6 ký tự.", acctEl);
+          return;
+        }
+      }
+    });
+  }
+
+  // 3. Form Thêm / Gán ứng viên
+  setupFormDraftPersistence("add-assignment-panel");
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

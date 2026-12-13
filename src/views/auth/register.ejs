@@ -92,13 +92,14 @@
           <p id="register-description"></p>
         </div>
 
+        <% const oldVal = typeof old !== "undefined" && old ? old : {}; %>
         <form class="auth-form auth-register-form" action="<%= paths.auth.register %>" method="post" data-role-form="volunteer" hidden>
           <input type="hidden" name="role" value="volunteer">
           <div class="auth-field">
             <label for="volunteer-name">Họ và tên</label>
             <div class="auth-input-wrap">
               <i data-lucide="user-round" aria-hidden="true"></i>
-              <input id="volunteer-name" name="name" type="text" placeholder="Nguyễn Văn An" autocomplete="name" required>
+              <input id="volunteer-name" name="name" type="text" value="<%= oldVal.role === 'volunteer' ? (oldVal.name || '') : '' %>" placeholder="Nguyễn Văn An" autocomplete="name" required>
             </div>
           </div>
 
@@ -106,7 +107,7 @@
             <label for="volunteer-email">Email</label>
             <div class="auth-input-wrap">
               <i data-lucide="mail" aria-hidden="true"></i>
-              <input id="volunteer-email" name="email" type="email" placeholder="ban@email.com" autocomplete="email" required>
+              <input id="volunteer-email" name="email" type="email" value="<%= oldVal.role === 'volunteer' ? (oldVal.email || '') : '' %>" placeholder="ban@email.com" autocomplete="email" required>
             </div>
           </div>
 
@@ -145,7 +146,7 @@
             <label for="organizer-organization">Tên câu lạc bộ / tổ chức</label>
             <div class="auth-input-wrap">
               <i data-lucide="building-2" aria-hidden="true"></i>
-              <input id="organizer-organization" name="organizationName" type="text" placeholder="Tên đơn vị của bạn" autocomplete="organization" required>
+              <input id="organizer-organization" name="organizationName" type="text" value="<%= oldVal.role === 'organizer' ? (oldVal.organizationName || '') : '' %>" placeholder="Tên đơn vị của bạn" autocomplete="organization" required>
             </div>
           </div>
 
@@ -153,7 +154,7 @@
             <label for="organizer-name">Người đại diện</label>
             <div class="auth-input-wrap">
               <i data-lucide="user-round" aria-hidden="true"></i>
-              <input id="organizer-name" name="name" type="text" placeholder="Họ và tên người đại diện" autocomplete="name" required>
+              <input id="organizer-name" name="name" type="text" value="<%= oldVal.role === 'organizer' ? (oldVal.name || '') : '' %>" placeholder="Họ và tên người đại diện" autocomplete="name" required>
             </div>
           </div>
 
@@ -161,7 +162,7 @@
             <label for="organizer-email">Email liên hệ</label>
             <div class="auth-input-wrap">
               <i data-lucide="mail" aria-hidden="true"></i>
-              <input id="organizer-email" name="email" type="email" placeholder="donvi@email.com" autocomplete="email" required>
+              <input id="organizer-email" name="email" type="email" value="<%= oldVal.role === 'organizer' ? (oldVal.email || '') : '' %>" placeholder="donvi@email.com" autocomplete="email" required>
             </div>
           </div>
 
@@ -169,7 +170,7 @@
             <label for="organizer-phone">Số điện thoại liên hệ</label>
             <div class="auth-input-wrap">
               <i data-lucide="phone" aria-hidden="true"></i>
-              <input id="organizer-phone" name="phone" type="tel" placeholder="09xx xxx xxx" autocomplete="tel" required>
+              <input id="organizer-phone" name="phone" type="tel" value="<%= oldVal.role === 'organizer' ? (oldVal.phone || '') : '' %>" placeholder="09xx xxx xxx" autocomplete="tel" required>
             </div>
           </div>
 
@@ -234,22 +235,31 @@
       }
     };
 
+    function openRegisterRoleStep(role) {
+      const content = roleContent[role];
+      if (!content) return;
+      roleStep.hidden = true;
+      formStep.hidden = false;
+      registerCard.setAttribute("aria-labelledby", "register-form-title");
+      registerKicker.textContent = content.kicker;
+      registerTitle.textContent = content.title;
+      registerDescription.textContent = content.description;
+      document.querySelectorAll("[data-role-form]").forEach((form) => {
+        form.hidden = form.dataset.roleForm !== role;
+      });
+    }
+
     document.querySelectorAll("[data-register-role]").forEach((button) => {
       button.addEventListener("click", () => {
-        const role = button.dataset.registerRole;
-        const content = roleContent[role];
-        roleStep.hidden = true;
-        formStep.hidden = false;
-        registerCard.setAttribute("aria-labelledby", "register-form-title");
-        registerKicker.textContent = content.kicker;
-        registerTitle.textContent = content.title;
-        registerDescription.textContent = content.description;
-        document.querySelectorAll("[data-role-form]").forEach((form) => {
-          form.hidden = form.dataset.roleForm !== role;
-        });
+        openRegisterRoleStep(button.dataset.registerRole);
         formStep.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     });
+
+    const initialRole = "<%= typeof old !== 'undefined' && old && old.role ? old.role : '' %>";
+    if (initialRole && roleContent[initialRole]) {
+      openRegisterRoleStep(initialRole);
+    }
 
     document.getElementById("register-back").addEventListener("click", () => {
       formStep.hidden = true;

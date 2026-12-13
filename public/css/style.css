@@ -10787,3 +10787,16 @@ html[data-theme="dark"] .vol-sepay-guide-box {
 html[data-theme="dark"] .vol-sepay-guide-box a {
   color: #34d399;
 }
+
+/* Inline field error highlight */
+.is-field-error {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16) !important;
+  background-color: #fff5f5 !important;
+}
+
+html[data-theme="dark"] .is-field-error {
+  border-color: #f87171 !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.22) !important;
+  background-color: rgba(239, 68, 68, 0.1) !important;
+}

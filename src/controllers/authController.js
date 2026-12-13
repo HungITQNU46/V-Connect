@@ -56,19 +56,21 @@ module.exports = {
       const selectedRole = String(req.body.role || "").trim();
       const nextUrl = sanitizeNextUrl(req.body.next || req.query.next);
       if (!email || !password || password.length > 256) {
-        return res.status(400).render("auth/login", { error: "Vui lòng nhập email và mật khẩu.", nextUrl });
+        return res.status(400).render("auth/login", { error: "Vui lòng nhập email và mật khẩu.", nextUrl, prefillEmail: email, selectedRole });
       }
 
       const user = await authService.login(email, password);
       if (!user) {
-        return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác.", nextUrl });
+        return res.status(401).render("auth/login", { error: "Email hoặc mật khẩu không chính xác.", nextUrl, prefillEmail: email, selectedRole });
       }
       if (user.isActive === false) {
         return res.status(403).render("auth/login", {
           error: user.lockReason
             ? `Tài khoản đã bị tạm khóa bởi quản trị viên (${user.lockReason}).`
             : "Tài khoản của bạn hiện đang bị tạm khóa bởi quản trị viên.",
-          nextUrl
+          nextUrl,
+          prefillEmail: email,
+          selectedRole
         });
       }
       if (
@@ -77,7 +79,7 @@ module.exports = {
         ["volunteer", "organizer", "admin"].includes(selectedRole) &&
         user.role !== selectedRole
       ) {
-        return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản.", nextUrl });
+        return res.status(401).render("auth/login", { error: "Vai trò đăng nhập không khớp với tài khoản.", nextUrl, prefillEmail: email, selectedRole });
       }
 
       await User.updateOne(
@@ -102,27 +104,35 @@ module.exports = {
       const { name, email, password, confirmPassword, role, organizationName, phone } = req.body;
       const normalizedEmail = String(email || "").trim().toLowerCase();
       const allowedRole = role === "organizer" ? "organizer" : role === "volunteer" ? "volunteer" : null;
+      const old = {
+        role: allowedRole || "volunteer",
+        name: String(name || "").trim(),
+        email: normalizedEmail,
+        organizationName: String(organizationName || "").trim(),
+        phone: String(phone || "").trim()
+      };
       if (
-        !String(name || "").trim() ||
+        !old.name ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
         String(password || "").length < 8 || String(password || "").length > 256 ||
         password !== confirmPassword ||
         !allowedRole ||
         !req.body.agreeToCreateAccount ||
-        (allowedRole === "organizer" && (!String(organizationName || "").trim() || !String(phone || "").trim()))
+        (allowedRole === "organizer" && (!old.organizationName || !old.phone))
       ) {
         return res.status(400).render("auth/register", {
-          error: "Thông tin đăng ký chưa hợp lệ. Hãy kiểm tra các trường bắt buộc và mật khẩu."
+          error: "Thông tin đăng ký chưa hợp lệ. Hãy kiểm tra các trường bắt buộc và mật khẩu.",
+          old
         });
       }
 
       const user = await authService.register({
-        name: String(name).trim(),
+        name: old.name,
         email: normalizedEmail,
         password,
         role: allowedRole,
-        organizationName: String(organizationName || "").trim(),
-        phone: String(phone || "").trim()
+        organizationName: old.organizationName,
+        phone: old.phone
       });
 
       await User.updateOne(
@@ -134,7 +144,16 @@ module.exports = {
       return res.redirect(dashboardPath(user));
     } catch (error) {
       if (error.code === 11000) {
-        return res.status(409).render("auth/register", { error: "Email này đã được đăng ký." });
+        return res.status(409).render("auth/register", {
+          error: "Email này đã được đăng ký. Bạn chỉ cần đổi email khác rồi gửi lại.",
+          old: {
+            role: req.body.role === "organizer" ? "organizer" : "volunteer",
+            name: String(req.body.name || "").trim(),
+            email: String(req.body.email || "").trim().toLowerCase(),
+            organizationName: String(req.body.organizationName || "").trim(),
+            phone: String(req.body.phone || "").trim()
+          }
+        });
       }
       next(error);
     }
