@@ -126,7 +126,6 @@
               <strong><%= s.volunteer.name %></strong>
               <small><%= s.volunteer.email %><%= s.volunteer.region ? ` · ${s.volunteer.region}` : "" %></small>
             </div>
-            <span class="vol-match-pill"><%= s.match.score %>% khớp</span>
           </div>
           <div class="vol-org-skill-line">
             <% if ((s.volunteer.skills || []).length) { %>
@@ -198,7 +197,7 @@
           <tr>
             <th>Ứng viên</th>
             <th>Hoạt động</th>
-            <th>Kỹ năng &amp; độ khớp</th>
+            <th>Kỹ năng</th>
             <th>Phân công đầu việc</th>
             <th>Trạng thái</th>
             <th>Xét duyệt</th>
@@ -216,7 +215,6 @@
                 <div class="vol-cell-sub"><%= reg.activity ? formatDateVi(reg.activity.startDate) : "" %></div>
               </td>
               <td>
-                <span class="vol-match-pill"><%= reg.match.score %>% khớp</span>
                 <div class="vol-cell-sub"><%= (reg.skills || []).length ? reg.skills.join(", ") : "Chưa khai báo" %></div>
               </td>
               <td>

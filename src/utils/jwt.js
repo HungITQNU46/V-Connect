@@ -2,6 +2,43 @@ const crypto = require("crypto");
 const { sessionSecret } = require("../config/app");
 
 const SESSION_DURATION_SECONDS = 8 * 60 * 60;
+const COOKIE_NAME = "vconnect_session";
+const ROLE_COOKIE_NAMES = {
+  volunteer: "vconnect_session_volunteer",
+  organizer: "vconnect_session_organizer",
+  admin: "vconnect_session_admin"
+};
+
+function getCookieNameForRole(role) {
+  return ROLE_COOKIE_NAMES[String(role || "").toLowerCase()] || COOKIE_NAME;
+}
+
+function cookieAttr(maxAge) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+function setSessionCookie(res, token, role) {
+  const encoded = encodeURIComponent(token);
+  const attr = cookieAttr(SESSION_DURATION_SECONDS);
+  const roleCookie = ROLE_COOKIE_NAMES[String(role || "").toLowerCase()];
+  const headers = roleCookie
+    ? [`${roleCookie}=${encoded}; ${attr}`, `${COOKIE_NAME}=${encoded}; ${attr}`]
+    : [`${COOKIE_NAME}=${encoded}; ${attr}`];
+  res.setHeader("Set-Cookie", headers);
+}
+
+function clearSessionCookie(res, role) {
+  const attr = cookieAttr(0);
+  const roleCookie = ROLE_COOKIE_NAMES[String(role || "").toLowerCase()];
+  const headers = roleCookie
+    ? [`${roleCookie}=; ${attr}`, `${COOKIE_NAME}=; ${attr}`]
+    : [
+        `${COOKIE_NAME}=; ${attr}`,
+        ...Object.values(ROLE_COOKIE_NAMES).map((name) => `${name}=; ${attr}`)
+      ];
+  res.setHeader("Set-Cookie", headers);
+}
 
 function getSecret() {
   if (!sessionSecret || sessionSecret.length < 32) {
@@ -47,4 +84,13 @@ function verify(token) {
   }
 }
 
-module.exports = { sign, verify, SESSION_DURATION_SECONDS };
+module.exports = {
+  sign,
+  verify,
+  SESSION_DURATION_SECONDS,
+  COOKIE_NAME,
+  ROLE_COOKIE_NAMES,
+  getCookieNameForRole,
+  setSessionCookie,
+  clearSessionCookie
+};

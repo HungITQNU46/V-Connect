@@ -97,7 +97,10 @@
         <div class="hidden xl:flex items-center gap-2.5 shrink-0">
           <% if (typeof user !== "undefined" && user) { %>
             <% const dashHref = user.role === "admin" ? paths.admin.home : user.role === "organizer" ? paths.organizer.home : paths.volunteer.home; %>
-            <a href="<%= dashHref %>" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <a href="<%= paths.auth.login %>" class="px-3.5 2xl:px-4 py-2.5 2xl:py-3 rounded-xl text-sm font-bold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 border border-slate-200 transition whitespace-nowrap">
+              Đăng nhập vai trò khác
+            </a>
+            <a href="<%= dashHref %>" class="px-4 sm:px-5 2xl:px-6 py-2.5 2xl:py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm 2xl:text-base font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5 whitespace-nowrap">
               <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
               <span>Vào không gian <%= user.role === "organizer" ? "Ban tổ chức" : user.role === "admin" ? "Quản trị" : "Tình nguyện viên" %></span>
             </a>

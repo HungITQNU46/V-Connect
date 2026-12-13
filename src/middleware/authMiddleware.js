@@ -9,8 +9,40 @@ function readCookie(req, name) {
   return value ? decodeURIComponent(value.slice(name.length + 1)) : null;
 }
 
+function resolveTargetRole(req) {
+  const p = String(req.path || "");
+  if (p.startsWith(paths.mount.admin)) return "admin";
+  if (p.startsWith(paths.mount.organizer)) return "organizer";
+  if (
+    p.startsWith(paths.mount.volunteer) ||
+    p.startsWith("/api/volunteer") ||
+    p === paths.publicApi.qrAttendance
+  ) {
+    return "volunteer";
+  }
+  return null;
+}
+
+function resolveSessionToken(req) {
+  const targetRole = resolveTargetRole(req);
+  if (targetRole) {
+    const roleToken = readCookie(req, jwt.getCookieNameForRole(targetRole));
+    if (roleToken) return roleToken;
+    return readCookie(req, jwt.COOKIE_NAME);
+  }
+
+  const defaultToken = readCookie(req, jwt.COOKIE_NAME);
+  if (defaultToken) return defaultToken;
+
+  for (const name of Object.values(jwt.ROLE_COOKIE_NAMES)) {
+    const t = readCookie(req, name);
+    if (t) return t;
+  }
+  return null;
+}
+
 function attachUser(req, res, next) {
-  const token = readCookie(req, "vconnect_session");
+  const token = resolveSessionToken(req);
   if (!token) return next();
 
   let session;

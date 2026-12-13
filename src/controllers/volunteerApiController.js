@@ -54,11 +54,7 @@ function escapeRegex(value) {
 }
 
 function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader(
-    "Set-Cookie",
-    `vconnect_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${jwt.SESSION_DURATION_SECONDS}${secure}`
-  );
+  jwt.setSessionCookie(res, token, "volunteer");
 }
 
 function startOfToday() {

@@ -24,18 +24,28 @@ function sanitizeNextUrl(raw) {
   return val.slice(0, 500);
 }
 
-function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader(
-    "Set-Cookie",
-    `vconnect_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${jwt.SESSION_DURATION_SECONDS}${secure}`
-  );
+function detectLogoutRole(req) {
+  const explicit = String(req.query.role || req.body?.role || "").trim().toLowerCase();
+  if (["volunteer", "organizer", "admin"].includes(explicit)) return explicit;
+  const referer = String(req.headers.referer || "");
+  if (referer.includes(paths.mount.admin)) return "admin";
+  if (referer.includes(paths.mount.organizer)) return "organizer";
+  if (referer.includes(paths.mount.volunteer)) return "volunteer";
+  return "";
+}
+
+function readCookie(req, name) {
+  const cookieHeader = req.headers.cookie || "";
+  const value = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return value ? decodeURIComponent(value.slice(name.length + 1)) : null;
 }
 
 module.exports = {
   loginPage(req, res) {
     const nextUrl = sanitizeNextUrl(req.query.next);
-    if (req.user) return res.redirect(nextUrl || dashboardPath(req.user));
     return res.render("auth/login", { nextUrl });
   },
 
@@ -75,7 +85,7 @@ module.exports = {
         { $set: { isOnline: true, lastActiveAt: new Date() } }
       ).catch(() => {});
 
-      setSessionCookie(res, jwt.sign(user._id));
+      jwt.setSessionCookie(res, jwt.sign(user._id), user.role);
       return res.redirect(nextUrl || dashboardPath(user));
     } catch (error) {
       next(error);
@@ -120,7 +130,7 @@ module.exports = {
         { $set: { isOnline: true, lastActiveAt: new Date() } }
       ).catch(() => {});
 
-      setSessionCookie(res, jwt.sign(user._id));
+      jwt.setSessionCookie(res, jwt.sign(user._id), user.role);
       return res.redirect(dashboardPath(user));
     } catch (error) {
       if (error.code === 11000) {
@@ -131,17 +141,20 @@ module.exports = {
   },
 
   async logout(req, res) {
-    if (req.user && req.user._id) {
+    const logoutRole = detectLogoutRole(req);
+    let logoutUserId = req.user && req.user._id ? req.user._id : null;
+    if (logoutRole) {
+      const roleToken = readCookie(req, jwt.getCookieNameForRole(logoutRole));
+      const parsed = roleToken ? jwt.verify(roleToken) : null;
+      if (parsed && parsed.userId) logoutUserId = parsed.userId;
+    }
+    if (logoutUserId) {
       await User.updateOne(
-        { _id: req.user._id },
+        { _id: logoutUserId },
         { $set: { isOnline: false, lastActiveAt: new Date() } }
       ).catch(() => {});
     }
-    const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-    res.setHeader(
-      "Set-Cookie",
-      `vconnect_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`
-    );
+    jwt.clearSessionCookie(res, logoutRole);
     return res.redirect("/");
   },
 

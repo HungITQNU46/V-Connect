@@ -68,7 +68,7 @@
         <strong><%= role === "organizer" ? "Mỗi chiến dịch minh bạch đều tạo nên khác biệt." : "Mỗi giờ sẻ chia đều tạo nên khác biệt." %></strong>
         <a href="/">Về trang chủ <i data-lucide="arrow-up-right"></i></a>
       </div>
-      <a class="vol-back-home" href="<%= paths.auth.logout %>"><i data-lucide="log-out"></i>Đăng xuất</a>
+      <a class="vol-back-home" href="<%= paths.auth.logout %>?role=<%= role %>"><i data-lucide="log-out"></i>Đăng xuất</a>
     </aside>
 
     <div class="vol-content">

@@ -13,12 +13,8 @@ const paymentGateway = require("../utils/paymentGateway");
 const { recordAudit } = require("../utils/auditLogger");
 const { renderDashboard, redirectWithFlash, readFlash } = require("../utils/dashboardView");
 
-function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader(
-    "Set-Cookie",
-    `vconnect_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${jwt.SESSION_DURATION_SECONDS}${secure}`
-  );
+function setSessionCookie(res, token, role) {
+  jwt.setSessionCookie(res, token, role);
 }
 
 const PAGE_SIZE = 12;
@@ -1234,7 +1230,7 @@ module.exports = {
         return renderPasswordFeedback(400, "Mật khẩu hiện tại không chính xác.", "error");
       }
 
-      setSessionCookie(res, jwt.sign(req.user._id));
+      setSessionCookie(res, jwt.sign(req.user._id), req.user.role);
       await Notification.create({
         recipient: req.user._id,
         type: "security",
