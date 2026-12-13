@@ -1101,7 +1101,7 @@ module.exports = {
       }
 
       const now = new Date();
-      const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 phút
+      const expiresAt = new Date(now.getTime() + 30 * 1000); // 30 giây
       const sessionCode = crypto.randomBytes(5).toString("hex").toUpperCase();
 
       activity.attendanceSessionCode = sessionCode;
@@ -1135,7 +1135,7 @@ module.exports = {
             sender: req.user._id,
             activity: activity._id,
             type: "attendance_code",
-            title: `Mã điểm danh (10 phút) · ${activity.title}`,
+            title: `Mã điểm danh (30 giây) · ${activity.title}`,
             message: `Mã phiên điểm danh 10 ký tự của bạn là: ${sessionCode} (hiệu lực đến ${expiresTimeStr}). Hãy mở mục Lịch tham gia hoặc Chi tiết hoạt động để nhập mã Check-in / Check-out.`,
             attendanceCode: sessionCode,
             expiresAt
@@ -1149,12 +1149,12 @@ module.exports = {
         targetType: "activity",
         targetId: activity._id,
         targetLabel: activity.title,
-        details: `Phát mã phiên 10 ký tự ${sessionCode} (10 phút) tới ${uniqueRecipientIds.length} tình nguyện viên`
+        details: `Phát mã phiên 10 ký tự ${sessionCode} (30 giây) tới ${uniqueRecipientIds.length} tình nguyện viên`
       });
 
       const msg = uniqueRecipientIds.length
-        ? `Đã gửi mã phiên điểm danh ${sessionCode} (hiệu lực 10 phút) tới thông báo của ${uniqueRecipientIds.length} tình nguyện viên đã duyệt.`
-        : `Đã kích hoạt mã phiên điểm danh ${sessionCode} (hiệu lực 10 phút). Hiện chưa có tài khoản tình nguyện viên nào được duyệt để nhận thông báo.`;
+        ? `Đã gửi mã phiên điểm danh ${sessionCode} (hiệu lực 30 giây) tới thông báo của ${uniqueRecipientIds.length} tình nguyện viên đã duyệt.`
+        : `Đã kích hoạt mã phiên điểm danh ${sessionCode} (hiệu lực 30 giây). Hiện chưa có tài khoản tình nguyện viên nào được duyệt để nhận thông báo.`;
 
       return redirectWithFlash(res, `${paths.organizer.attendance}?activityId=${activityId}`, "success", msg);
     } catch (error) {

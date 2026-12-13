@@ -1010,7 +1010,7 @@
                   <span class="vol-status-chip is-open vol-num-tabular" data-vol-countdown="${escapeHtml(new Date(sessionExpMs).toISOString())}" data-countdown-prefix="Mã phiên còn ">Mã phiên còn ${sessionMmSs}</span>
                   <span>Kiểm tra mã 10 ký tự trong mục <b>Thông báo</b> (biểu tượng chuông).</span>
                 </p>`
-              : `<p class="vol-field-hint" style="margin:4px 0 0;">Mã phiên 10 ký tự có hiệu lực 10 phút khi Ban tổ chức nhấn gửi (xem trong mục Thông báo), hoặc bạn có thể quét mã QR bất cứ lúc nào.</p>`
+              : `<p class="vol-field-hint" style="margin:4px 0 0;">Mã phiên 10 ký tự có hiệu lực 30 giây khi Ban tổ chức nhấn gửi (xem trong mục Thông báo), hoặc bạn có thể quét mã QR động bất cứ lúc nào.</p>`
           }
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;">
             <input id="vol-checkin-code" type="text" class="vol-dialog-input" placeholder="Nhập mã phiên 10 ký tự từ Thông báo" maxlength="64" style="flex:1;min-width:200px;">

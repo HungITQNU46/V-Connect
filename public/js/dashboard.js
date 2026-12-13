@@ -1294,7 +1294,7 @@
             box.classList.add("is-expired");
             const hint = box.querySelector("[data-session-code-hint]");
             if (hint) {
-              hint.textContent = "Mã phiên 10 ký tự đã hết hiệu lực sau 10 phút. Nhấn nút bên dưới để gửi mã điểm danh mới.";
+              hint.textContent = "Mã phiên 10 ký tự đã hết hiệu lực sau 30 giây. Nhấn nút bên dưới để gửi mã điểm danh mới.";
             }
             const copyBtn = box.querySelector("[data-copy-session-code]");
             if (copyBtn) copyBtn.hidden = true;
@@ -1306,7 +1306,7 @@
         const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
         const ss = String(diffSec % 60).padStart(2, "0");
         el.textContent = `${prefix}${mm}:${ss}`;
-        if (diffSec <= 60) {
+        if (diffSec <= 10) {
           el.classList.remove("is-open");
           el.classList.add("is-warn");
         }

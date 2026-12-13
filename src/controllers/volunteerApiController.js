@@ -507,10 +507,10 @@ async function performVolunteerAttendanceCheck({ volunteerId, activityId, rawCod
       }
       if (normalizedInput === expectedSession) {
         if (!isSessionActive) {
-          throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hiệu lực sau 10 phút. Vui lòng chờ Ban tổ chức gửi mã điểm danh mới hoặc quét mã QR động.");
+          throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hiệu lực sau 30 giây. Vui lòng chờ Ban tổ chức gửi mã điểm danh mới hoặc quét mã QR động.");
         }
       } else if (!isSessionActive) {
-        throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hạn sau 10 phút hoặc không chính xác. Vui lòng chờ Ban tổ chức gửi mã mới hoặc quét mã QR động.");
+        throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hạn sau 30 giây hoặc không chính xác. Vui lòng chờ Ban tổ chức gửi mã mới hoặc quét mã QR động.");
       } else {
         throw new HttpError(400, "Mã phiên 10 ký tự không chính xác. Vui lòng kiểm tra mã mới nhất trong mục Thông báo hoặc quét mã QR động.");
       }

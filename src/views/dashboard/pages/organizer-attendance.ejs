@@ -2,7 +2,7 @@
   <div>
     <span class="vol-section-kicker">Điểm danh &amp; nghiệm thu</span>
     <h2>QR điểm danh, chốt giờ &amp; cấp chứng nhận</h2>
-    <p>Tạo mã QR theo hoạt động, gửi mã phiên 10 ký tự (10 phút) cho tình nguyện viên tự điểm danh, chốt giờ, đánh giá và cấp chứng nhận điện tử (e-Certificate).</p>
+    <p>Tạo mã QR động xoay vòng 30 giây theo hoạt động, gửi mã phiên 10 ký tự (30 giây) cho tình nguyện viên tự điểm danh, chốt giờ, đánh giá và cấp chứng nhận điện tử (e-Certificate).</p>
   </div>
 </div>
 
@@ -80,7 +80,7 @@
         %>
         <div class="vol-session-code-box <%= isSessionActive ? 'is-active' : 'is-expired' %>" data-session-code-box>
           <div class="vol-session-code-head">
-            <span class="vol-section-kicker" style="margin:0;">Mã phiên 10 ký tự (10 phút)</span>
+            <span class="vol-section-kicker" style="margin:0;">Mã phiên 10 ký tự (30 giây)</span>
             <span
               class="vol-status-chip vol-num-tabular <%= isSessionActive ? 'is-open' : 'is-offline' %>"
               data-countdown-expires="<%= isSessionActive ? new Date(sessionExpiresMs).toISOString() : '' %>"
@@ -101,20 +101,20 @@
             </div>
             <small class="vol-field-hint" data-session-code-hint>
               <% if (isSessionActive) { %>
-                Mã đã gửi vào Thông báo của tất cả TNV đã duyệt. Hết 10 phút mã sẽ tự động ngừng hiệu lực.
+                Mã đã gửi vào Thông báo của tất cả TNV đã duyệt. Hết 30 giây mã sẽ tự động ngừng hiệu lực.
               <% } else { %>
-                Mã phiên gần nhất đã hết hạn sau 10 phút. Nhấn nút bên dưới để phát mã mới cho tình nguyện viên.
+                Mã phiên gần nhất đã hết hạn sau 30 giây. Nhấn nút bên dưới để phát mã mới cho tình nguyện viên.
               <% } %>
             </small>
           <% } else { %>
             <small class="vol-field-hint" data-session-code-hint>
-              Nhấn nút bên dưới để tạo mã phiên 10 ký tự (hiệu lực 10 phút) và gửi ngay vào Thông báo của tình nguyện viên đã duyệt.
+              Nhấn nút bên dưới để tạo mã phiên 10 ký tự (hiệu lực 30 giây) và gửi ngay vào Thông báo của tình nguyện viên đã duyệt.
             </small>
           <% } %>
 
           <form action="<%= paths.organizer.attendanceSendCode(selectedActivity._id) %>" method="post" style="margin-top:10px;">
             <button type="submit" class="vol-button vol-button-primary" style="width:100%;justify-content:center;">
-              <i data-lucide="send"></i><%= sessionCode ? "Gửi mã điểm danh mới (10 phút)" : "Gửi mã điểm danh cho TNV (10 phút)" %>
+              <i data-lucide="send"></i><%= sessionCode ? "Gửi mã điểm danh mới (30 giây)" : "Gửi mã điểm danh cho TNV (30 giây)" %>
             </button>
           </form>
         </div>
