@@ -204,7 +204,9 @@ function computeUnderstaffedTasks(activities, registrations) {
   registrations.forEach((reg) => {
     if (!["approved", "completed"].includes(reg.status)) return;
     if (!reg.taskId) return;
-    const key = `${String(reg.activity)}:${String(reg.taskId)}`;
+    const actId = String(reg.activity?._id || reg.activity || "");
+    if (!actId) return;
+    const key = `${actId}:${String(reg.taskId)}`;
     counts.set(key, (counts.get(key) || 0) + 1);
   });
 
