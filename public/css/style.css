@@ -10844,3 +10844,147 @@ html[data-theme="dark"] .is-field-error {
 html[data-theme="dark"] .vol-dynamic-qr-bar-wrap {
   background: #1f332a;
 }
+
+/* Organizer Support Campaign Card Layout */
+.vol-org-support-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.vol-org-support-hero .vol-org-item-cover {
+  flex: 0 0 300px;
+  width: 300px;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e6eee9;
+  background: #f4f8f5;
+}
+
+.vol-org-support-hero .vol-org-item-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vol-org-support-hero .vol-org-item-meta h3 {
+  font-size: 18px;
+  margin: 10px 0 6px;
+}
+
+.vol-org-support-hero .vol-org-subline {
+  margin-top: 10px;
+}
+
+.vol-org-support-progress {
+  width: 100%;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.vol-org-support-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vol-org-support-progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #496054;
+  white-space: nowrap;
+}
+
+.vol-org-support-pct {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6f7ef;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vol-org-support-amounts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.vol-org-support-raised {
+  color: #047857;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.vol-org-support-target {
+  color: #6b7a71;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vol-org-support-progress .vol-progress-track {
+  height: 8px;
+  margin: 0;
+}
+
+.vol-org-support-progress-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vol-org-support-progress-foot .vol-field-hint {
+  margin: 0;
+}
+
+.vol-org-support-card .vol-org-tasks-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+@media (max-width: 820px) {
+  .vol-org-support-hero {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .vol-org-support-hero .vol-org-item-cover {
+    flex: none;
+    width: 100%;
+    max-height: 220px;
+  }
+}
+
+html[data-theme="dark"] .vol-org-support-hero .vol-org-item-cover {
+  border-color: #334155;
+  background: #0f172a;
+}
+
+html[data-theme="dark"] .vol-org-support-progress-title {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .vol-org-support-pct {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-org-support-raised {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .vol-org-support-target {
+  color: #94a3b8;
+}

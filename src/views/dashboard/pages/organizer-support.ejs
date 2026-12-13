@@ -146,13 +146,13 @@
         const barWidth = rawPct > 0 ? Math.max(1.5, rawPct) : 0;
       %>
       <% const disbursedTotal = (camp.disbursements || []).reduce((s, d) => s + (Number(d.amount) || 0), 0); %>
-      <article class="vol-panel vol-org-item-card">
-        <% if (camp.coverImage) { %>
-          <div class="vol-org-item-cover">
-            <img src="<%= camp.coverImage %>" alt="Ảnh bìa <%= camp.title %>">
-          </div>
-        <% } %>
-        <div class="vol-org-item-top">
+      <article class="vol-panel vol-org-item-card vol-org-support-card">
+        <div class="vol-org-support-hero<%= camp.coverImage ? ' has-cover' : '' %>">
+          <% if (camp.coverImage) { %>
+            <div class="vol-org-item-cover">
+              <img src="<%= camp.coverImage %>" alt="Ảnh bìa <%= camp.title %>">
+            </div>
+          <% } %>
           <div class="vol-org-item-meta">
             <div class="vol-org-chips">
               <span class="vol-status-chip <%= camp.status === 'active' ? 'is-open' : 'is-closed' %>">
@@ -174,16 +174,36 @@
               <% } %>
             </p>
           </div>
+        </div>
 
-          <div class="vol-org-progress-box">
-            <div class="vol-progress-label">
-              <span>Đã huy động</span>
-              <strong class="vol-num-tabular"><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ / <%= camp.targetAmount.toLocaleString("vi-VN") %>đ (<%= pctLabel %>)</strong>
+        <% if (camp.supportType !== 'items' || camp.targetAmount > 0 || camp.raisedAmount > 0) { %>
+          <% const remainingAmount = Math.max(0, (camp.targetAmount || 0) - (camp.raisedAmount || 0)); %>
+          <div class="vol-org-progress-box vol-org-support-progress">
+            <div class="vol-org-support-progress-head">
+              <div class="vol-org-support-progress-title">
+                <span>Đã huy động</span>
+                <span class="vol-org-support-pct vol-num-tabular"><%= pctLabel %></span>
+              </div>
+              <div class="vol-org-support-amounts vol-num-tabular">
+                <strong class="vol-org-support-raised"><%= camp.raisedAmount.toLocaleString("vi-VN") %>đ</strong>
+                <span class="vol-org-support-target">/ <%= camp.targetAmount.toLocaleString("vi-VN") %>đ</span>
+              </div>
             </div>
             <div class="vol-progress-track"><span style="width:<%= barWidth %>%"></span></div>
-            <small class="vol-field-hint">Đã giải ngân: <strong><%= disbursedTotal.toLocaleString("vi-VN") %>đ</strong> (<%= (camp.disbursements || []).length %> đợt)</small>
+            <div class="vol-org-support-progress-foot">
+              <small class="vol-field-hint">Đã giải ngân: <strong><%= disbursedTotal.toLocaleString("vi-VN") %>đ</strong> (<%= (camp.disbursements || []).length %> đợt)</small>
+              <% if (camp.targetAmount > 0) { %>
+                <small class="vol-field-hint vol-num-tabular">
+                  <% if (remainingAmount > 0) { %>
+                    Còn thiếu: <strong><%= remainingAmount.toLocaleString("vi-VN") %>đ</strong>
+                  <% } else { %>
+                    <strong>Đã đạt mục tiêu</strong>
+                  <% } %>
+                </small>
+              <% } %>
+            </div>
           </div>
-        </div>
+        <% } %>
 
         <% if (camp.neededItems && camp.neededItems.length) { %>
           <div class="vol-org-tasks-grid">
