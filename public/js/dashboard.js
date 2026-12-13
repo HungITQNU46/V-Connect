@@ -1778,6 +1778,59 @@
   // 3. Form Thêm / Gán ứng viên
   setupFormDraftPersistence("add-assignment-panel");
 
+  // =========================================================================
+  // DYNAMIC TOTP ATTENDANCE QR AUTO-ROTATOR (Tự xoay vòng mỗi 30 giây)
+  // =========================================================================
+  const dynamicQrImg = document.querySelector("[data-dynamic-qr-img]");
+  if (dynamicQrImg) {
+    const qrBase = dynamicQrImg.getAttribute("data-qr-base") || "";
+    const stepSec = Math.max(10, Number.parseInt(dynamicQrImg.getAttribute("data-qr-step") || "30", 10) || 30);
+    const countdownEl = document.getElementById("dynamic-qr-countdown");
+    const barEl = document.getElementById("dynamic-qr-bar");
+    const qrWrap = document.querySelector("[data-dynamic-qr-wrap]");
+    let lastBucket = Math.floor(Date.now() / (stepSec * 1000));
+
+    const refreshDynamicQrImage = (bucket) => {
+      if (!qrBase) return;
+      const nextUrl = `${qrBase}?b=${bucket}&ts=${Date.now()}`;
+      const preloader = new Image();
+      preloader.onload = () => {
+        dynamicQrImg.src = nextUrl;
+        if (qrWrap) {
+          qrWrap.classList.remove("is-qr-rotated");
+          void qrWrap.offsetWidth;
+          qrWrap.classList.add("is-qr-rotated");
+        }
+      };
+      preloader.src = nextUrl;
+    };
+
+    const tickDynamicQr = () => {
+      const nowMs = Date.now();
+      const stepMs = stepSec * 1000;
+      const bucket = Math.floor(nowMs / stepMs);
+      const remainingSec = Math.max(1, Math.ceil((stepMs - (nowMs % stepMs)) / 1000));
+
+      if (countdownEl) {
+        countdownEl.textContent = `Tự đổi sau ${remainingSec}s`;
+        countdownEl.classList.toggle("is-warn", remainingSec <= 5);
+        countdownEl.classList.toggle("is-open", remainingSec > 5);
+      }
+      if (barEl) {
+        barEl.style.width = `${Math.max(4, Math.round((remainingSec / stepSec) * 100))}%`;
+        barEl.classList.toggle("is-low", remainingSec <= 5);
+      }
+
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        refreshDynamicQrImage(bucket);
+      }
+    };
+
+    tickDynamicQr();
+    window.setInterval(tickDynamicQr, 1000);
+  }
+
   if (window.lucide) {
     window.lucide.createIcons();
   }

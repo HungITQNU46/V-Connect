@@ -40,23 +40,33 @@
   <% if (selectedActivity) { %>
     <div class="vol-attendance-layout">
       <article class="vol-panel vol-qr-panel">
-        <span class="vol-section-kicker">Mã QR điểm danh</span>
+        <div class="vol-dynamic-qr-head">
+          <span class="vol-section-kicker" style="margin:0;">QR động chuẩn TOTP</span>
+          <span class="vol-status-chip is-open vol-num-tabular" id="dynamic-qr-countdown">Tự đổi sau 30s</span>
+        </div>
         <h3><%= selectedActivity.title %></h3>
         <p class="vol-org-subline">
           <span><i data-lucide="map-pin"></i><%= selectedActivity.location %></span>
           <span><i data-lucide="calendar-days"></i><%= formatDateVi(selectedActivity.startDate) %><% if (selectedActivity.timeRange) { %> · <%= selectedActivity.timeRange %><% } %></span>
         </p>
-        <div class="vol-qr-image-box">
-          <img src="<%= paths.organizer.attendanceQr(selectedActivity._id) %>?t=<%= encodeURIComponent(selectedActivity.attendanceToken || '') %>" alt="Mã QR điểm danh <%= selectedActivity.title %>">
+        <div class="vol-qr-image-box" data-dynamic-qr-wrap>
+          <img
+            src="<%= paths.organizer.attendanceQr(selectedActivity._id) %>?ts=<%= Date.now() %>"
+            alt="Mã QR điểm danh động <%= selectedActivity.title %>"
+            data-dynamic-qr-img
+            data-qr-base="<%= paths.organizer.attendanceQr(selectedActivity._id) %>"
+            data-qr-step="30">
         </div>
-        <small class="vol-field-hint" style="display:block;margin-top:4px;">Tình nguyện viên quét trực tiếp bằng Camera điện thoại, Zalo hoặc nút <strong>Quét QR điểm danh</strong> trên web.</small>
+        <div class="vol-dynamic-qr-bar-wrap" aria-hidden="true">
+          <span class="vol-dynamic-qr-bar" id="dynamic-qr-bar" style="width:100%"></span>
+        </div>
+        <small class="vol-field-hint" style="display:block;margin-top:6px;">
+          Mã QR <strong>tự động đổi mới mỗi 30 giây</strong> theo chuẩn TOTP (HMAC-SHA256) — ảnh chụp màn hình gửi cho người ở xa sẽ tự hết hiệu lực. TNV quét trực tiếp bằng Camera điện thoại, Zalo hoặc nút <strong>Quét QR điểm danh</strong> trên web.
+        </small>
         <div class="vol-qr-actions">
-          <a class="vol-button vol-button-muted" href="<%= paths.organizer.attendanceQr(selectedActivity._id) %>" download="qr-diem-danh-<%= selectedActivity._id %>.png">
-            <i data-lucide="download"></i>Tải ảnh QR
-          </a>
-          <form action="<%= paths.organizer.attendanceRegenQr(selectedActivity._id) %>" method="post">
-            <button type="submit" class="vol-button vol-button-muted">
-              <i data-lucide="refresh-cw"></i>Làm mới mã QR
+          <form action="<%= paths.organizer.attendanceRegenQr(selectedActivity._id) %>" method="post" style="width:100%;">
+            <button type="submit" class="vol-button vol-button-muted" style="width:100%;justify-content:center;">
+              <i data-lucide="refresh-cw"></i>Đổi khóa bí mật QR ngay lập tức
             </button>
           </form>
         </div>

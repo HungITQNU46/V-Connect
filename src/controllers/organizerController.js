@@ -13,6 +13,7 @@ const { renderDashboard, redirectWithFlash, readFlash, formatDisplayName } = req
 const { recordAudit } = require("../utils/auditLogger");
 const vietqr = require("../utils/vietqr");
 const paymentGateway = require("../utils/paymentGateway");
+const { generateCurrentQrTotp } = require("../utils/attendanceTotp");
 const {
   confirmContributionRecord,
   recalculateCampaignProgress: sharedRecalcCampaign,
@@ -1042,7 +1043,8 @@ module.exports = {
       }
 
       const origin = String(process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
-      const checkinUrl = `${origin}${paths.publicApi.qrAttendance}?a=${encodeURIComponent(String(activity._id))}&t=${encodeURIComponent(activity.attendanceToken)}`;
+      const totp = generateCurrentQrTotp(activity.attendanceToken, activity._id);
+      const checkinUrl = `${origin}${paths.publicApi.qrAttendance}?a=${encodeURIComponent(String(activity._id))}&t=${encodeURIComponent(totp.token)}`;
       const png = await QRCode.toBuffer(checkinUrl, {
         type: "png",
         width: 360,
@@ -1050,7 +1052,9 @@ module.exports = {
         errorCorrectionLevel: "M"
       });
       res.set("Content-Type", "image/png");
-      res.set("Cache-Control", "no-store");
+      res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+      res.set("Pragma", "no-cache");
+      res.set("Expires", "0");
       return res.send(png);
     } catch (error) {
       next(error);

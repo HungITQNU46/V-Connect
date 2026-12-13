@@ -13,6 +13,7 @@ const jwt = require("../utils/jwt");
 const paths = require("../utils/routePaths");
 const vietqr = require("../utils/vietqr");
 const paymentGateway = require("../utils/paymentGateway");
+const { verifyQrTotpToken } = require("../utils/attendanceTotp");
 const { recordAudit } = require("../utils/auditLogger");
 const { formatDisplayName } = require("../utils/dashboardView");
 const HttpError = require("../utils/httpError");
@@ -485,23 +486,33 @@ async function performVolunteerAttendanceCheck({ volunteerId, activityId, rawCod
   const normalizedInput = String(providedToken || "").trim().toLowerCase();
 
   if (isQrPayload) {
-    if (!expectedQr || !normalizedInput || normalizedInput !== expectedQr) {
-      throw new HttpError(400, "Mã QR điểm danh không chính xác hoặc đã bị làm mới. Vui lòng quét mã QR mới nhất từ ban tổ chức.");
+    const qrCheck = verifyQrTotpToken(activity.attendanceToken, activity._id, normalizedInput);
+    if (!qrCheck.valid) {
+      if (qrCheck.reason === "EXPIRED") {
+        throw new HttpError(
+          400,
+          "Mã QR điểm danh động đã hết hiệu lực (tự động đổi mỗi 30 giây để chống chụp ảnh gửi hộ). Vui lòng quét trực tiếp mã QR mới nhất trên màn hình Ban tổ chức."
+        );
+      }
+      throw new HttpError(
+        400,
+        "Mã QR điểm danh không chính xác hoặc đã bị làm mới. Vui lòng quét mã QR mới nhất từ ban tổ chức."
+      );
     }
   } else {
-    const matchedFullQr = Boolean(expectedQr && normalizedInput === expectedQr);
-    if (!matchedFullQr) {
+    const totpTextCheck = verifyQrTotpToken(activity.attendanceToken, activity._id, normalizedInput);
+    if (!totpTextCheck.valid) {
       if (!expectedSession) {
-        throw new HttpError(400, "Ban tổ chức chưa phát mã phiên điểm danh 10 ký tự. Vui lòng chờ Ban tổ chức gửi mã qua Thông báo hoặc quét mã QR.");
+        throw new HttpError(400, "Ban tổ chức chưa phát mã phiên điểm danh 10 ký tự. Vui lòng chờ Ban tổ chức gửi mã qua Thông báo hoặc quét mã QR động.");
       }
       if (normalizedInput === expectedSession) {
         if (!isSessionActive) {
-          throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hiệu lực sau 10 phút. Vui lòng chờ Ban tổ chức gửi mã điểm danh mới hoặc quét mã QR.");
+          throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hiệu lực sau 10 phút. Vui lòng chờ Ban tổ chức gửi mã điểm danh mới hoặc quét mã QR động.");
         }
       } else if (!isSessionActive) {
-        throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hạn sau 10 phút hoặc không chính xác. Vui lòng chờ Ban tổ chức gửi mã mới hoặc quét mã QR.");
+        throw new HttpError(400, "Mã phiên điểm danh 10 ký tự đã hết hạn sau 10 phút hoặc không chính xác. Vui lòng chờ Ban tổ chức gửi mã mới hoặc quét mã QR động.");
       } else {
-        throw new HttpError(400, "Mã phiên 10 ký tự không chính xác. Vui lòng kiểm tra mã mới nhất trong mục Thông báo hoặc quét mã QR.");
+        throw new HttpError(400, "Mã phiên 10 ký tự không chính xác. Vui lòng kiểm tra mã mới nhất trong mục Thông báo hoặc quét mã QR động.");
       }
     }
   }

@@ -3,6 +3,7 @@ const QRCode = require("qrcode");
 const Activity = require("../models/Activity");
 const Registration = require("../models/Registration");
 const paths = require("../utils/routePaths");
+const { verifyQrTotpToken } = require("../utils/attendanceTotp");
 const { formatDateVi, formatDisplayName } = require("../utils/dashboardView");
 
 function isValidId(id) {
@@ -50,7 +51,14 @@ module.exports = {
         .populate("organizer", "name organizationName")
         .lean();
 
-      if (!activity || !isTokenMatch(activity.attendanceToken, token)) {
+      const qrCheck = activity
+        ? verifyQrTotpToken(activity.attendanceToken, activity._id, token)
+        : { valid: false, reason: "INVALID" };
+
+      if (!activity || !qrCheck.valid) {
+        const reasonMsg = qrCheck.reason === "EXPIRED"
+          ? "Mã QR điểm danh động đã hết hiệu lực (tự động đổi mỗi 30 giây để chống chụp ảnh gửi hộ). Vui lòng quét trực tiếp mã QR mới nhất trên màn hình Ban tổ chức."
+          : "Mã QR điểm danh không đúng hoặc Ban tổ chức đã làm mới mã QR mới. Vui lòng quét lại mã QR mới nhất.";
         return res.status(400).render("volunteers/qr-checkin", {
           user: req.user || null,
           activity: null,
@@ -60,7 +68,7 @@ module.exports = {
           notice,
           noticeType,
           loginRedirectUrl: paths.auth.login,
-          invalidReason: "Mã QR điểm danh không đúng hoặc Ban tổ chức đã làm mới mã QR mới. Vui lòng quét lại mã QR mới nhất.",
+          invalidReason: reasonMsg,
           formatDateVi
         });
       }
@@ -113,8 +121,14 @@ module.exports = {
       }
 
       const activity = await Activity.findById(activityId).lean();
-      if (!activity || !isTokenMatch(activity.attendanceToken, token)) {
-        return res.redirect(`${baseRedirect}&noticeType=error&notice=${encodeURIComponent("Mã QR điểm danh không hợp lệ hoặc đã hết hiệu lực.")}`);
+      const qrCheck = activity
+        ? verifyQrTotpToken(activity.attendanceToken, activity._id, token)
+        : { valid: false, reason: "INVALID" };
+      if (!activity || !qrCheck.valid) {
+        const errMsg = qrCheck.reason === "EXPIRED"
+          ? "Mã QR điểm danh động đã hết hiệu lực (tự động đổi mỗi 30 giây). Vui lòng quét lại mã QR mới nhất trên màn hình Ban tổ chức."
+          : "Mã QR điểm danh không hợp lệ hoặc đã hết hiệu lực.";
+        return res.redirect(`${baseRedirect}&noticeType=error&notice=${encodeURIComponent(errMsg)}`);
       }
 
       const registration = await Registration.findOne({
